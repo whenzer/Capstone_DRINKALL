@@ -1,0 +1,45 @@
+POST http://localhost:3000/api/user/register
+Content-Type: application/json
+
+{
+    "firstname": "Sample",
+    "lastname": "User",
+    "email": "sampleemail@gmail.com",
+    "password": "SamplePassword123!",
+    "dateofbirth": "2000-01-01",
+    "contact": "1234567890",
+    "address": "123 Sample St, Sample City, Country"
+}
+
+###
+
+POST http://localhost:3000/api/user/login
+Content-Type: application/json
+
+{
+    "email": "sampleemail@gmail.com",
+    "password": "SamplePassword123!"
+}
+
+###
+
+POST http://localhost:3000/api/user/token
+Content-Type: application/json
+
+{
+    "refreshToken": ""
+}
+
+###
+
+DELETE http://localhost:3000/api/user/logout
+Content-Type: application/json
+
+{
+    "token": ""
+}
+
+###
+
+GET http://localhost:3000/protected
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmaXJzdG5hbWUiOiJTYW1wbGUiLCJsYXN0bmFtZSI6IlVzZXIiLCJlbWFpbCI6InNhbXBsZWVtYWlsQGdtYWlsLmNvbSIsImNvbnRhY3QiOiIxMjM0NTY3ODkwIiwiYWRkcmVzcyI6IjEyMyBTYW1wbGUgU3QsIFNhbXBsZSBDaXR5LCBDb3VudHJ5IiwiZGF0ZW9mYmlydGgiOiIyMDAwLTAxLTAxVDAwOjAwOjAwLjAwMFoiLCJpYXQiOjE3NTg5NzQ2NzgsImV4cCI6MTc1ODk3NDY5M30.50Zu8XJ9V9AB5tC5EMWYdMw_4jkBiiP69Vb117WLG68
