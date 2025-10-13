@@ -17,13 +17,4 @@ const TokenSchema = new mongoose.Schema({
     }
 });
 
-let conn;
-try {
-    conn = mongoose.createConnection(process.env.USERS_URI);
-    console.log("Connected to Users database for Tokens");
-} catch (error) {
-    console.error("Error connecting to Users database for Tokens:", error);
-}
-
-const Token = conn.model('Refresh', TokenSchema);
-export default Token;
+export default mongoose.model("Token", TokenSchema);

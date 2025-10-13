@@ -1,6 +1,4 @@
 import mongoose from "mongoose";
-import dotenv from "dotenv";
-dotenv.config();
 
 const productSchema = new mongoose.Schema({
     name: {
@@ -45,15 +43,4 @@ const productSchema = new mongoose.Schema({
     }]
 }, { timestamps: true });
 
-
-let conn;
-try {
-    conn = mongoose.createConnection(process.env.PRODUCTS_URI);
-    console.log("Connected to Products database");
-} catch (error) {
-    console.error("Error connecting to Products database:", error);
-}
-
-const Product = conn.model("Product", productSchema);
-
-export default Product;
+export default mongoose.model("Product", productSchema);
