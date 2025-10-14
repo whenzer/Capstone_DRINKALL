@@ -32,7 +32,7 @@ const orderSchema = new mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'],
+        enum: ['Pending', 'Processing', 'Paid', 'Payment Failed', 'Shipped', 'Delivered', 'Cancelled'],
         default: 'Pending'
     },
     shippingAddress: {
@@ -49,6 +49,11 @@ const orderSchema = new mongoose.Schema({
     },
     shippingTrackingNumber: {
         type: String,
+    },
+    paymentMethod: {
+        type: String,
+        enum: ['Card', 'Cash on Delivery'],
+        default: 'Card'
     }
 }, { timestamps: true });
 

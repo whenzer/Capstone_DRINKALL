@@ -1,6 +1,9 @@
 import axios from 'axios';
 import Order from '../models/order.model.js';
 import User from '../models/user.model.js';
+import Product from '../models/product.model.js';
+import stripe from 'stripe';
+const stripeClient = new stripe(process.env.STRIPE_API_KEY);
 
 export const checkout = async (req, res) => {
     const shippingFee = {
@@ -9,7 +12,7 @@ export const checkout = async (req, res) => {
         Mindanao: 250
     };
     try {
-        
+        console.log("Checkout request body:", req.body);
         const user = await User.findById(req.user._id, 'cart').populate('cart.item', 'name price measurement image');
         // calculate shipping fee
         const userRegion = req.body.region;
@@ -19,7 +22,9 @@ export const checkout = async (req, res) => {
         const selectedCartItems = user.cart.filter(cartItem => 
             req.body.selectedItems.some(selected => selected.cartId === cartItem._id.toString())
         );
-
+        if (selectedCartItems.length === 0) {
+            return res.status(400).json({ success: false, message: "No valid cart items selected" });
+        }
         let orderPayload = {
             user: req.user._id,
             items: selectedCartItems.map(cartItem => ({
@@ -31,17 +36,40 @@ export const checkout = async (req, res) => {
             totalAmount: 0,
             shippingAddress: req.body.shippingAddress,
             deliveryDate: req.body.deliveryDate || null,
-            shippingTrackingNumber: req.body.shippingTrackingNumber || null
+            shippingTrackingNumber: req.body.shippingTrackingNumber || null,
+            paymentMethod: req.body.paymentMethod || 'Card'
         };
         const order = new Order(orderPayload);
         
         await order.save();
+        // stock update
+        for (const cartItem of selectedCartItems) {
+            const product = await Product.findById(cartItem.item._id);
+            if (product) {
+                product.stock = (product.stock || 0) - cartItem.quantity;
+                await product.save();
+            }
+        }
+        
         // Clear purchased items from cart
         user.cart = user.cart.filter(cartItem => 
             !req.body.selectedItems.some(selected => selected.cartId === cartItem._id.toString())
         );
         await user.save();
-        res.status(200).json({ success: true, order });
+        if(order.paymentMethod === 'Cash on Delivery'){
+            return res.status(200).json({ success: true, message: "Order placed successfully", orderId: order._id });
+        }
+        // Payment processing with Stripe
+        const paymentIntent = await stripeClient.paymentIntents.create({
+            amount: Math.round(order.totalAmount * 100), // amount in cents
+            currency: 'php',
+            payment_method_types: ['card'],
+            metadata: { orderId: order._id.toString() }
+        });
+
+        // Send client secret to frontend
+        res.status(200).json({ success: true, clientSecret: paymentIntent.client_secret, orderId: order._id });
+
     } catch (error) {
         console.error("Error fetching user cart:", error);
         return res.status(500).json({ success: false, message: "Internal server error" });

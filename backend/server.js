@@ -7,6 +7,7 @@ import protectedRoutes from './routes/protected.route.js';
 import cors from 'cors';
 import { configureCloudinary } from './config/cloudinary.js';
 import landingRoutes from './routes/landing.route.js';
+import stripeRoutes from './routes/stripe.route.js';
 
 dotenv.config();
 configureCloudinary();
@@ -26,6 +27,7 @@ app.use('/api/user', userRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/protected', protectedRoutes);
 app.use('/landing', landingRoutes);
+app.use('/api/stripe', stripeRoutes);
 
 // default route
 app.get('/', (req, res) => {

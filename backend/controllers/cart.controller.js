@@ -10,10 +10,10 @@ export const addToCart = async (req, res) => {
         if (!user) {
             return res.status(404).json({ success: false, message: "User not found" });
         }
-        // const existingItemIndex = user.cart.findIndex(item => item.item.toString() === productId);
-        // if (existingItemIndex > -1) {
-        //     user.cart[existingItemIndex].quantity += quantity;
-        // } 
+        const existingItemIndex = user.cart.findIndex(item => item.item.toString() === productId);
+        if (existingItemIndex > -1) {
+            user.cart[existingItemIndex].quantity += quantity;
+        } 
         else {
             user.cart.push({ item: productId, quantity });
         }

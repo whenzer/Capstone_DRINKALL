@@ -61,7 +61,7 @@ GET http://localhost:10000/landing/
 ###
 
 POST http://localhost:10000/protected/add-to-cart
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGVkZTAyZGI0NjU4NjZkNjYwMGUzZjgiLCJmaXJzdG5hbWUiOiJKb2huIiwibWlkZGxlbmFtZSI6IkEuIiwibGFzdG5hbWUiOiJEb2UiLCJlbWFpbCI6ImpvaG5kb2VAZXhhbXBsZS5jb20iLCJ2ZXJpZmllZCI6dHJ1ZSwiY29udGFjdCI6IjEyMy00NTYtNzg5MCIsImFkZHJlc3MiOiIxMjMgTWFpbiBTdCwgQW55dG93biwgVVNBIiwiZGF0ZW9mYmlydGgiOiIxOTkwLTAxLTAxVDAwOjAwOjAwLjAwMFoiLCJyb2xlIjoiYWRtaW4iLCJvcmRlcnMiOltdLCJjcmVhdGVkQXQiOiIyMDI1LTEwLTE0VDA1OjMxOjI1LjQ4OVoiLCJ1cGRhdGVkQXQiOiIyMDI1LTEwLTE0VDA1OjMxOjI1LjQ4OVoiLCJpYXQiOjE3NjA0MjcyNDcsImV4cCI6MTc2MDQyODE0N30.w8ekjHO2GYfhpH0tMB7DhRKtGhGaXBz8qrZITvxtuYQ
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGVkZTAyZGI0NjU4NjZkNjYwMGUzZjgiLCJmaXJzdG5hbWUiOiJKb2huIiwibWlkZGxlbmFtZSI6IkEuIiwibGFzdG5hbWUiOiJEb2UiLCJlbWFpbCI6ImpvaG5kb2VAZXhhbXBsZS5jb20iLCJ2ZXJpZmllZCI6dHJ1ZSwiY29udGFjdCI6IjEyMy00NTYtNzg5MCIsImFkZHJlc3MiOiIxMjMgTWFpbiBTdCwgQW55dG93biwgVVNBIiwiZGF0ZW9mYmlydGgiOiIxOTkwLTAxLTAxVDAwOjAwOjAwLjAwMFoiLCJyb2xlIjoiYWRtaW4iLCJvcmRlcnMiOltdLCJjcmVhdGVkQXQiOiIyMDI1LTEwLTE0VDA1OjMxOjI1LjQ4OVoiLCJ1cGRhdGVkQXQiOiIyMDI1LTEwLTE0VDA1OjMxOjI1LjQ4OVoiLCJpYXQiOjE3NjA0MzQ0NjcsImV4cCI6MTc2MDQzNTM2N30.j1UwcAcoeud97hmHqOxrAPGws_1ahERPJ7iYYfRvS5E
 Content-Type: application/json
 
 {
@@ -83,21 +83,21 @@ Content-Type: application/json
 ###
 
 POST http://localhost:10000/protected/checkout
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGVkZTAyZGI0NjU4NjZkNjYwMGUzZjgiLCJmaXJzdG5hbWUiOiJKb2huIiwibWlkZGxlbmFtZSI6IkEuIiwibGFzdG5hbWUiOiJEb2UiLCJlbWFpbCI6ImpvaG5kb2VAZXhhbXBsZS5jb20iLCJ2ZXJpZmllZCI6dHJ1ZSwiY29udGFjdCI6IjEyMy00NTYtNzg5MCIsImFkZHJlc3MiOiIxMjMgTWFpbiBTdCwgQW55dG93biwgVVNBIiwiZGF0ZW9mYmlydGgiOiIxOTkwLTAxLTAxVDAwOjAwOjAwLjAwMFoiLCJyb2xlIjoiYWRtaW4iLCJvcmRlcnMiOltdLCJjcmVhdGVkQXQiOiIyMDI1LTEwLTE0VDA1OjMxOjI1LjQ4OVoiLCJ1cGRhdGVkQXQiOiIyMDI1LTEwLTE0VDA1OjMxOjI1LjQ4OVoiLCJpYXQiOjE3NjA0MjkwNzMsImV4cCI6MTc2MDQyOTk3M30.q6wTtQkmUSm5gTESwiiCxHS9Ds1D7BpFMZ1XlEop5fk
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGVkZTAyZGI0NjU4NjZkNjYwMGUzZjgiLCJmaXJzdG5hbWUiOiJKb2huIiwibWlkZGxlbmFtZSI6IkEuIiwibGFzdG5hbWUiOiJEb2UiLCJlbWFpbCI6ImpvaG5kb2VAZXhhbXBsZS5jb20iLCJ2ZXJpZmllZCI6dHJ1ZSwiY29udGFjdCI6IjEyMy00NTYtNzg5MCIsImFkZHJlc3MiOiIxMjMgTWFpbiBTdCwgQW55dG93biwgVVNBIiwiZGF0ZW9mYmlydGgiOiIxOTkwLTAxLTAxVDAwOjAwOjAwLjAwMFoiLCJyb2xlIjoiYWRtaW4iLCJvcmRlcnMiOltdLCJjcmVhdGVkQXQiOiIyMDI1LTEwLTE0VDA1OjMxOjI1LjQ4OVoiLCJ1cGRhdGVkQXQiOiIyMDI1LTEwLTE0VDA1OjMxOjI1LjQ4OVoiLCJpYXQiOjE3NjA0MzQ0NjcsImV4cCI6MTc2MDQzNTM2N30.j1UwcAcoeud97hmHqOxrAPGws_1ahERPJ7iYYfRvS5E
 Content-Type: application/json
 
 {
     "selectedItems": [
         {
-            "cartId": "68edf8457468537bfdd65d85"
-        },
-        {
-            "cartId": "68edfcf6debac58b0db4f37f"
-        },
-        {
-            "cartId": "68edfcf7debac58b0db4f384"
+            "cartId": "68edf0a4ec673851e490bb64"
         }
     ],
     "region": "Luzon",
-    "shippingAddress": "123 Main St, Anytown, USA"
+    "shippingAddress": "123 Main St, Anytown, USA",
+    "paymentMethod": "Card"
 }
+
+###
+
+POST http://localhost:10000/api/stripe/webhook
+Content-Type: application/json
