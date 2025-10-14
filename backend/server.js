@@ -22,12 +22,13 @@ app.use(cors({
   credentials: true 
 }));
 
+app.use('/api/stripe', stripeRoutes);
 app.use(express.json({ limit: '5mb' }));
 app.use('/api/user', userRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/protected', protectedRoutes);
 app.use('/landing', landingRoutes);
-app.use('/api/stripe', stripeRoutes);
+
 
 // default route
 app.get('/', (req, res) => {

@@ -12,9 +12,11 @@ export const handleStripeWebhook = async (req, res) => {
         console.error('Webhook signature verification failed.', err.message);
         return res.status(400).send(`Webhook Error: ${err.message}`);
     }
+    console.log('Received Stripe event:', event.type);
     // Handle the event
     switch (event.type) {
         case 'payment_intent.succeeded':
+            console.log('PaymentIntent was successful!');
             const paymentIntent = event.data.object;
             // Update order status to 'Paid'
             const orderId = paymentIntent.metadata.orderId;
@@ -27,6 +29,10 @@ export const handleStripeWebhook = async (req, res) => {
             await Order.findByIdAndUpdate(failedOrderId, { status: 'Payment Failed' });
             console.log(`Payment for order ${failedOrderId} failed.`);
             break;
+        case 'v2.core.event_destination.ping':
+            console.log('Received ping event from Stripe.');
+            break;
+        // ... handle other event types
         default:
             console.log(`Unhandled event type ${event.type}`);
     }
