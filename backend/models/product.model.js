@@ -9,24 +9,28 @@ const productSchema = new mongoose.Schema({
         type: String,
         required: true
     },
+    category: {
+        type: String,
+        required: true,
+        enum: ['beer', 'wine', 'spirits', 'non-alcoholic']
+    },
     price: {
         type: Number,
         required: true
     },
-    picture: {
-        filename:   { type: String, required: true },
-        image:  { type: String, required: true }
+    image: {
+        type: String,
+        required: true
+    },
+    stock: {
+        type: Number,
+        required: true,
+        min: 0
     },
     rating: {
         type: Number,
-        required: false,
         min: 0,
         max: 5,
-        default: function() {
-            if (this.ratings.length === 0) return 0;
-            const sum = this.ratings.reduce((acc, curr) => acc + curr.rating, 0);
-            return sum / this.ratings.length;
-        }
     },
     measurement: {
         type: String,
@@ -42,5 +46,16 @@ const productSchema = new mongoose.Schema({
         rating: { type: Number, required: true, min: 0, max: 5 }
     }]
 }, { timestamps: true });
+
+//pre save hook to calculate average rating
+productSchema.pre('save', function (next) {
+    if (this.ratings && this.ratings.length > 0) {
+        const total = this.ratings.reduce((acc, curr) => acc + curr.rating, 0);
+        this.rating = total / this.ratings.length;
+    } else {
+        this.rating = 0;
+    }
+    next();
+});
 
 export default mongoose.model("Product", productSchema);

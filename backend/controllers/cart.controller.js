@@ -1,0 +1,55 @@
+import User from '../models/user.model.js';
+
+export const addToCart = async (req, res) => {
+    const { productId, quantity } = req.body;
+    if (!productId || !quantity || quantity < 1) {
+        return res.status(400).json({ success: false, message: "Product ID and valid quantity are required" });
+    }
+    try {
+        const user = await User.findById(req.user._id);
+        if (!user) {
+            return res.status(404).json({ success: false, message: "User not found" });
+        }
+        // const existingItemIndex = user.cart.findIndex(item => item.item.toString() === productId);
+        // if (existingItemIndex > -1) {
+        //     user.cart[existingItemIndex].quantity += quantity;
+        // } 
+        else {
+            user.cart.push({ item: productId, quantity });
+        }
+        await user.save();
+        res.status(200).json({ success: true, message: "Item added to cart", cart: user.cart });
+    } catch (error) {
+        res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
+    }
+};
+
+export const viewCart = async (req, res) => {
+    try {
+        const user = await User.findById(req.user._id).populate('cart.item');
+        if (!user) {
+            return res.status(404).json({ success: false, message: "User not found" });
+        }
+        res.status(200).json({ success: true, cart: user.cart });
+    } catch (error) {
+        res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
+    }
+};
+
+export const removeFromCart = async (req, res) => {
+    const productId = req.params.id;
+    if (!productId) {
+        return res.status(400).json({ success: false, message: "Product ID is required" });
+    }
+    try {
+        const user = await User.findById(req.user._id);
+        if (!user) {
+            return res.status(404).json({ success: false, message: "User not found" });
+        }
+        user.cart = user.cart.filter(item => item.item.toString() !== productId);
+        await user.save();
+        res.status(200).json({ success: true, message: "Item removed from cart", cart: user.cart });
+    } catch (error) {
+        res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
+    }
+};

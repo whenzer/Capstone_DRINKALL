@@ -1,6 +1,8 @@
 import express from 'express';
 import authenticateToken from '../middleware/auth.token.js';
 import { protectedController, dashboardController} from '../controllers/protected.controller.js';
+import { addToCart, removeFromCart, viewCart} from '../controllers/cart.controller.js';
+import { checkout } from '../controllers/order.controller.js';
 
 const router = express.Router();
 
@@ -8,5 +10,11 @@ router.use(authenticateToken);
 
 router.get('/', protectedController);
 router.get('/dashboard', dashboardController);
+
+router.post('/add-to-cart', addToCart);
+router.delete('/remove-from-cart/:id', removeFromCart);
+router.get('/view-cart', viewCart);
+
+router.post('/checkout', checkout);
 
 export default router;

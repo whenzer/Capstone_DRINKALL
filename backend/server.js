@@ -6,6 +6,7 @@ import { connectDB } from './config/db.js';
 import protectedRoutes from './routes/protected.route.js';
 import cors from 'cors';
 import { configureCloudinary } from './config/cloudinary.js';
+import landingRoutes from './routes/landing.route.js';
 
 dotenv.config();
 configureCloudinary();
@@ -23,8 +24,8 @@ app.use(cors({
 app.use(express.json({ limit: '5mb' }));
 app.use('/api/user', userRoutes);
 app.use('/api/admin', adminRoutes);
-app.use('/api/staff', protectedRoutes);
 app.use('/protected', protectedRoutes);
+app.use('/landing', landingRoutes);
 
 // default route
 app.get('/', (req, res) => {

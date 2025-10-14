@@ -1,45 +1,103 @@
-POST http://localhost:3000/api/user/register
+POST http://localhost:10000/api/user/register
 Content-Type: application/json
 
 {
-    "firstname": "Sample",
-    "lastname": "User",
-    "email": "sampleemail@gmail.com",
-    "password": "SamplePassword123!",
-    "dateofbirth": "2000-01-01",
-    "contact": "1234567890",
-    "address": "123 Sample St, Sample City, Country"
+    "firstname": "John",
+    "middlename": "A.",
+    "lastname": "Doe",
+    "email": "johndoe@example.com",
+    "password": "SecurePass123",
+    "role": "user",
+    "contact": "123-456-7890",
+    "address": "123 Main St, Anytown, USA",
+    "dateofbirth": "1990-01-01"
 }
 
 ###
 
-POST http://localhost:3000/api/user/login
+POST http://localhost:10000/api/user/login
 Content-Type: application/json
 
 {
-    "email": "sampleemail@gmail.com",
-    "password": "SamplePassword123!"
+    "email": "johndoe@example.com",
+    "password": "SecurePass123"
 }
 
 ###
 
-POST http://localhost:3000/api/user/token
+POST http://localhost:10000/api/user/token
 Content-Type: application/json
 
 {
-    "refreshToken": ""
+    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGVkZTAyZGI0NjU4NjZkNjYwMGUzZjgiLCJmaXJzdG5hbWUiOiJKb2huIiwibWlkZGxlbmFtZSI6IkEuIiwibGFzdG5hbWUiOiJEb2UiLCJlbWFpbCI6ImpvaG5kb2VAZXhhbXBsZS5jb20iLCJ2ZXJpZmllZCI6dHJ1ZSwiY29udGFjdCI6IjEyMy00NTYtNzg5MCIsImFkZHJlc3MiOiIxMjMgTWFpbiBTdCwgQW55dG93biwgVVNBIiwiZGF0ZW9mYmlydGgiOiIxOTkwLTAxLTAxVDAwOjAwOjAwLjAwMFoiLCJyb2xlIjoiYWRtaW4iLCJvcmRlcnMiOltdLCJjcmVhdGVkQXQiOiIyMDI1LTEwLTE0VDA1OjMxOjI1LjQ4OVoiLCJ1cGRhdGVkQXQiOiIyMDI1LTEwLTE0VDA1OjMxOjI1LjQ4OVoiLCJpYXQiOjE3NjA0MjA2ODEsImV4cCI6MTc2MTAyNTQ4MX0.NF1N_TeaA976uIB5NTOq8Sv8gUQgiU34_8iVFg0-0f4"
 }
 
 ###
 
-DELETE http://localhost:3000/api/user/logout
+GET http://localhost:10000/api/admin/
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGVkZTAyZGI0NjU4NjZkNjYwMGUzZjgiLCJmaXJzdG5hbWUiOiJKb2huIiwibWlkZGxlbmFtZSI6IkEuIiwibGFzdG5hbWUiOiJEb2UiLCJlbWFpbCI6ImpvaG5kb2VAZXhhbXBsZS5jb20iLCJ2ZXJpZmllZCI6dHJ1ZSwiY29udGFjdCI6IjEyMy00NTYtNzg5MCIsImFkZHJlc3MiOiIxMjMgTWFpbiBTdCwgQW55dG93biwgVVNBIiwiZGF0ZW9mYmlydGgiOiIxOTkwLTAxLTAxVDAwOjAwOjAwLjAwMFoiLCJyb2xlIjoiYWRtaW4iLCJvcmRlcnMiOltdLCJjcmVhdGVkQXQiOiIyMDI1LTEwLTE0VDA1OjMxOjI1LjQ4OVoiLCJ1cGRhdGVkQXQiOiIyMDI1LTEwLTE0VDA1OjMxOjI1LjQ4OVoiLCJpYXQiOjE3NjA0MjA2OTcsImV4cCI6MTc2MDQyMTU5N30.aib4XBbr7tMX-HwJJgLyKr6YY7E996P_7YCRxeV7KEM
+
+###
+
+POST http://localhost:10000/api/admin/createproduct
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGVkZTAyZGI0NjU4NjZkNjYwMGUzZjgiLCJmaXJzdG5hbWUiOiJKb2huIiwibWlkZGxlbmFtZSI6IkEuIiwibGFzdG5hbWUiOiJEb2UiLCJlbWFpbCI6ImpvaG5kb2VAZXhhbXBsZS5jb20iLCJ2ZXJpZmllZCI6dHJ1ZSwiY29udGFjdCI6IjEyMy00NTYtNzg5MCIsImFkZHJlc3MiOiIxMjMgTWFpbiBTdCwgQW55dG93biwgVVNBIiwiZGF0ZW9mYmlydGgiOiIxOTkwLTAxLTAxVDAwOjAwOjAwLjAwMFoiLCJyb2xlIjoiYWRtaW4iLCJvcmRlcnMiOltdLCJjcmVhdGVkQXQiOiIyMDI1LTEwLTE0VDA1OjMxOjI1LjQ4OVoiLCJ1cGRhdGVkQXQiOiIyMDI1LTEwLTE0VDA1OjMxOjI1LjQ4OVoiLCJpYXQiOjE3NjA0MjE2MTgsImV4cCI6MTc2MDQyMjUxOH0.GEaL_95wytvAKDRgVrbdkUqV070WMgd5iXHyAE_0NOc
 Content-Type: application/json
 
 {
-    "token": ""
+    "name": "sample product",
+    "description": "This is a sample product.",
+    "price": 19.99,
+    "category": "beer",
+    "stock": 100,
+    "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAABHNCSVQICAgIfAhkiAAAAAlwSFlzAAAApgAAAKYB3X3/OAAAABl0RVh0U29mdHdhcmUAd3d3Lmlua3NjYXBlLm9yZ5vuPBoAAANCSURBVEiJtZZPbBtFFMZ/M7ubXdtdb1xSFyeilBapySVU8h8OoFaooFSqiihIVIpQBKci6KEg9Q6H9kovIHoCIVQJJCKE1ENFjnAgcaSGC6rEnxBwA04Tx43t2FnvDAfjkNibxgHxnWb2e/u992bee7tCa00YFsffekFY+nUzFtjW0LrvjRXrCDIAaPLlW0nHL0SsZtVoaF98mLrx3pdhOqLtYPHChahZcYYO7KvPFxvRl5XPp1sN3adWiD1ZAqD6XYK1b/dvE5IWryTt2udLFedwc1+9kLp+vbbpoDh+6TklxBeAi9TL0taeWpdmZzQDry0AcO+jQ12RyohqqoYoo8RDwJrU+qXkjWtfi8Xxt58BdQuwQs9qC/afLwCw8tnQbqYAPsgxE1S6F3EAIXux2oQFKm0ihMsOF71dHYx+f3NND68ghCu1YIoePPQN1pGRABkJ6Bus96CutRZMydTl+TvuiRW1m3n0eDl0vRPcEysqdXn+jsQPsrHMquGeXEaY4Yk4wxWcY5V/9scqOMOVUFthatyTy8QyqwZ+kDURKoMWxNKr2EeqVKcTNOajqKoBgOE28U4tdQl5p5bwCw7BWquaZSzAPlwjlithJtp3pTImSqQRrb2Z8PHGigD4RZuNX6JYj6wj7O4TFLbCO/Mn/m8R+h6rYSUb3ekokRY6f/YukArN979jcW+V/S8g0eT/N3VN3kTqWbQ428m9/8k0P/1aIhF36PccEl6EhOcAUCrXKZXXWS3XKd2vc/TRBG9O5ELC17MmWubD2nKhUKZa26Ba2+D3P+4/MNCFwg59oWVeYhkzgN/JDR8deKBoD7Y+ljEjGZ0sosXVTvbc6RHirr2reNy1OXd6pJsQ+gqjk8VWFYmHrwBzW/n+uMPFiRwHB2I7ih8ciHFxIkd/3Omk5tCDV1t+2nNu5sxxpDFNx+huNhVT3/zMDz8usXC3ddaHBj1GHj/As08fwTS7Kt1HBTmyN29vdwAw+/wbwLVOJ3uAD1wi/dUH7Qei66PfyuRj4Ik9is+hglfbkbfR3cnZm7chlUWLdwmprtCohX4HUtlOcQjLYCu+fzGJH2QRKvP3UNz8bWk1qMxjGTOMThZ3kvgLI5AzFfo379UAAAAASUVORK5CYII=",
+    "measurement": "500ml",
+    "origin": "local"
 }
 
 ###
 
-GET http://localhost:3000/protected
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmaXJzdG5hbWUiOiJTYW1wbGUiLCJsYXN0bmFtZSI6IlVzZXIiLCJlbWFpbCI6InNhbXBsZWVtYWlsQGdtYWlsLmNvbSIsImNvbnRhY3QiOiIxMjM0NTY3ODkwIiwiYWRkcmVzcyI6IjEyMyBTYW1wbGUgU3QsIFNhbXBsZSBDaXR5LCBDb3VudHJ5IiwiZGF0ZW9mYmlydGgiOiIyMDAwLTAxLTAxVDAwOjAwOjAwLjAwMFoiLCJpYXQiOjE3NTg5NzQ2NzgsImV4cCI6MTc1ODk3NDY5M30.50Zu8XJ9V9AB5tC5EMWYdMw_4jkBiiP69Vb117WLG68
+GET http://localhost:10000/landing/
+
+###
+
+POST http://localhost:10000/protected/add-to-cart
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGVkZTAyZGI0NjU4NjZkNjYwMGUzZjgiLCJmaXJzdG5hbWUiOiJKb2huIiwibWlkZGxlbmFtZSI6IkEuIiwibGFzdG5hbWUiOiJEb2UiLCJlbWFpbCI6ImpvaG5kb2VAZXhhbXBsZS5jb20iLCJ2ZXJpZmllZCI6dHJ1ZSwiY29udGFjdCI6IjEyMy00NTYtNzg5MCIsImFkZHJlc3MiOiIxMjMgTWFpbiBTdCwgQW55dG93biwgVVNBIiwiZGF0ZW9mYmlydGgiOiIxOTkwLTAxLTAxVDAwOjAwOjAwLjAwMFoiLCJyb2xlIjoiYWRtaW4iLCJvcmRlcnMiOltdLCJjcmVhdGVkQXQiOiIyMDI1LTEwLTE0VDA1OjMxOjI1LjQ4OVoiLCJ1cGRhdGVkQXQiOiIyMDI1LTEwLTE0VDA1OjMxOjI1LjQ4OVoiLCJpYXQiOjE3NjA0MjcyNDcsImV4cCI6MTc2MDQyODE0N30.w8ekjHO2GYfhpH0tMB7DhRKtGhGaXBz8qrZITvxtuYQ
+Content-Type: application/json
+
+{
+    "productId": "68ede7c9ec673851e490bb62",
+    "quantity": 2
+}
+
+###
+
+GET http://localhost:10000/protected/view-cart
+Authorization: Bearer 
+
+###
+
+DELETE http://localhost:10000/protected/remove-from-cart/68ede7c9ec673851e490bb62
+Authorization: Bearer 
+Content-Type: application/json
+
+###
+
+POST http://localhost:10000/protected/checkout
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGVkZTAyZGI0NjU4NjZkNjYwMGUzZjgiLCJmaXJzdG5hbWUiOiJKb2huIiwibWlkZGxlbmFtZSI6IkEuIiwibGFzdG5hbWUiOiJEb2UiLCJlbWFpbCI6ImpvaG5kb2VAZXhhbXBsZS5jb20iLCJ2ZXJpZmllZCI6dHJ1ZSwiY29udGFjdCI6IjEyMy00NTYtNzg5MCIsImFkZHJlc3MiOiIxMjMgTWFpbiBTdCwgQW55dG93biwgVVNBIiwiZGF0ZW9mYmlydGgiOiIxOTkwLTAxLTAxVDAwOjAwOjAwLjAwMFoiLCJyb2xlIjoiYWRtaW4iLCJvcmRlcnMiOltdLCJjcmVhdGVkQXQiOiIyMDI1LTEwLTE0VDA1OjMxOjI1LjQ4OVoiLCJ1cGRhdGVkQXQiOiIyMDI1LTEwLTE0VDA1OjMxOjI1LjQ4OVoiLCJpYXQiOjE3NjA0MjkwNzMsImV4cCI6MTc2MDQyOTk3M30.q6wTtQkmUSm5gTESwiiCxHS9Ds1D7BpFMZ1XlEop5fk
+Content-Type: application/json
+
+{
+    "selectedItems": [
+        {
+            "cartId": "68edf8457468537bfdd65d85"
+        },
+        {
+            "cartId": "68edfcf6debac58b0db4f37f"
+        },
+        {
+            "cartId": "68edfcf7debac58b0db4f384"
+        }
+    ],
+    "region": "Luzon",
+    "shippingAddress": "123 Main St, Anytown, USA"
+}
