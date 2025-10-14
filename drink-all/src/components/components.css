@@ -139,6 +139,20 @@
   overflow: hidden;
 }
 
+/* Prevent background scroll when a modal is open */
+body.modal-open {
+  overflow: hidden;
+}
+
+/* Wider, shorter registration modal */
+.modal.modal-register {
+  max-width: 500px;
+}
+.modal.modal-register .modal-body {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
 .modal-header {
   display: flex;
   align-items: center;
@@ -165,29 +179,23 @@
   color: var(--secondary-color);
 }
 
-.close-button {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  background: rgba(0, 0, 0, 0.04);
+/* Modal header icon buttons */
+.close-button,
+.back-button {
+  background: transparent;
+  border: none;
   color: var(--secondary-color);
   cursor: pointer;
-  display: flex;
+  padding: 4px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  line-height: 0;
-  transition: all 0.2s ease;
-  font-size: 18px;
 }
 
-.close-button:hover {
-  background: rgba(0, 0, 0, 0.08);
-  transform: scale(1.05);
-}
-
-.close-button:active {
-  transform: scale(0.95);
+.close-button:focus,
+.back-button:focus {
+  outline: 3px solid rgba(255, 107, 0, 0.35);
+  outline-offset: 2px;
 }
 
 
@@ -239,41 +247,32 @@
   font-size: 18px;
 }
 
-/* Fix Show Password Icon Visibility */
+/* Show/Hide password toggle */
 .visibility-toggle {
   position: absolute;
   right: 12px;
   top: 50%;
   transform: translateY(-50%);
-  background: transparent;
-  border: none;
-  color: #666; /* Explicit color */
-  cursor: pointer;
-  font-size: 18px;
-  width: 28px;
-  height: 28px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--secondary-color);
   opacity: 0.85;
-  transition: all 0.2s ease;
-  z-index: 3;
+  cursor: pointer;
+  font-size: 20px;
 }
 
-.visibility-toggle:hover {
+.visibility-toggle:hover,
+.visibility-toggle:focus {
   opacity: 1;
-  background: rgba(0, 0, 0, 0.05);
 }
-
 
 .visibility-toggle:focus {
-  outline: 2px solid rgba(255, 107, 0, 0.5);
-  outline-offset: 1px;
-}
-
-.visibility-toggle:active {
-  outline: none;
+  outline: 3px solid rgba(255, 107, 0, 0.35);
+  outline-offset: 2px;
 }
 
 .input:focus {
@@ -341,6 +340,12 @@
 @media (max-width: 480px) {
   .modal {
     max-width: 360px;
+  }
+  .modal.modal-register {
+    max-width: 360px;
+  }
+  .modal.modal-register .modal-body {
+    max-height: 70vh;
   }
 }
 
@@ -642,16 +647,10 @@ a:focus {
 
 /* --- Overrides & Fixes --- */
 /* Ensure eye toggle visible above input */
-.visibility-toggle {
-  z-index: 2;
-}
 
-/* Make close icon clearly visible */
-.close-button svg {
-  width: 20px;
-  height: 20px;
-  color: inherit;
-}
+/* visibility-toggle override removed */
+
+/* close-button icon override removed */
 
 /* Make Sign up footer button look like a text link */
 .signup-text .link {
@@ -660,3 +659,155 @@ a:focus {
   padding: 0;
   cursor: pointer;
 }
+/* Remove outline on clickable header logo link */
+.header-logo-link,
+.header-logo-link:focus {
+  outline: none;
+}
+
+/* Password strength meter */
+.password-strength {
+  margin-top: 8px;
+}
+.strength-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  align-items: center;
+}
+.strength-segment {
+  height: 6px;
+  background: #e9eef3;
+  border-radius: 4px;
+}
+.strength-segment.active.weak {
+  background: #e53935; /* red */
+}
+.strength-segment.active.medium {
+  background: #fbc02d; /* yellow */
+}
+.strength-segment.active.strong {
+  background: #43a047; /* green */
+}
+.strength-label {
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: var(--text-muted, #6b7280);
+}
+.strength-label.weak { color: #e53935; }
+.strength-label.medium { color: #fbc02d; }
+.strength-label.strong { color: #43a047; }
+
+/* Success modal styles */
+.modal-success .success-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 24px 20px;
+}
+.success-title {
+  margin-top: 14px;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.success-message {
+  margin-top: 6px;
+  color: var(--text-muted, #6b7280);
+}
+
+/* Animated checkmark */
+.checkmark {
+  width: 72px;
+  height: 72px;
+}
+.checkmark__circle {
+  stroke: #22c55e; /* green-500 */
+  stroke-width: 3;
+  stroke-dasharray: 166;
+  stroke-dashoffset: 166;
+  animation: stroke 0.6s cubic-bezier(.65, .0, .45, 1) forwards;
+}
+.checkmark__check {
+  stroke: #22c55e;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: stroke 0.3s cubic-bezier(.65, .0, .45, 1) 0.6s forwards;
+}
+@keyframes stroke {
+  to { stroke-dashoffset: 0; }
+}
+
+/* User dropdown */
+.user-menu {
+  position: relative;
+}
+.user-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.25);
+  background: rgba(255,255,255,0.08);
+  /* Use a dark text color so the name is visible */
+  color: var(--secondary-color);
+}
+.user-button:focus { outline: 2px solid #ffd54f; outline-offset: 2px; }
+.user-menu-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 160px;
+  background: rgba(255,255,255,0.98);
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: 10px;
+  box-shadow: 0 10px 20px rgba(0,0,0,0.16);
+  padding: 6px;
+  text-align: center;
+  font-size: 0.95rem;
+  z-index: 50;
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  /* Override global button background from index.css */
+  background: transparent;
+  border: none;
+  color: #111827;
+  justify-content: center;
+  width: 100%;
+  text-align: center;
+}
+.menu-item:hover { background: rgba(0,0,0,0.06); }
+.menu-item.logout { color: #FF0000; }
+.menu-item.logout .icon { color: #FF0000; }
+
+/* Polished logout confirm modal */
+.modal.modal-confirm {
+  max-width: 380px; /* narrower for better focus */
+  border-radius: 14px;
+  box-shadow: 0 18px 36px rgba(0,0,0,0.18);
+}
+
+/* Logout confirm modal */
+.modal-confirm .modal-body {
+  padding: 22px;
+  text-align: center; /* center content */
+}
+.confirm-title { font-size: 1.25rem; font-weight: 700; color: var(--secondary-color); margin-bottom: 8px; text-align: center; }
+.confirm-message { color: #6b7280; line-height: 1.6; margin-bottom: 18px; text-align: center; max-width: 320px; margin-left: auto; margin-right: auto; }
+.confirm-actions { display: flex; gap: 12px; justify-content: center; padding-top: 12px; border-top: 1px solid rgba(0,0,0,0.06); }
+.confirm-actions button { min-width: 110px; font-weight: 600; }
+.button-ghost { background: #ffffff; border: 1px solid #e5e7eb; color: #374151; padding: 10px 14px; border-radius: 10px; transition: background 0.2s ease, box-shadow 0.2s ease; }
+.button-ghost:hover { background: #f3f4f6; }
+.button-ghost:focus { outline: 3px solid rgba(255, 107, 0, 0.3); outline-offset: 2px; }
+.button-danger { background: #dc2626; border: 1px solid #dc2626; color: #fff; padding: 10px 14px; border-radius: 10px; box-shadow: 0 6px 16px rgba(220,38,38,0.25); transition: background 0.2s ease, box-shadow 0.2s ease; }
+.button-danger:hover { background: #b91c1c; box-shadow: 0 8px 20px rgba(185,28,28,0.3); }
+.button-danger:focus { outline: 3px solid rgba(220, 38, 38, 0.35); outline-offset: 2px; }

@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { FiMenu, FiUser, FiShoppingCart, FiMail, FiLock, FiPhone } from 'react-icons/fi';
+import { FiMenu, FiUser, FiMail, FiLock, FiPhone } from 'react-icons/fi';
+import { BiLogOut } from 'react-icons/bi';
+import { IoIosClose, IoMdArrowRoundBack } from 'react-icons/io';
+import { BiHide, BiShow } from 'react-icons/bi';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
+import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
+import zxcvbn from 'zxcvbn';
 import logo from '../assets/images/DrinkAllLogo.png';
 import yellowLogo from '../assets/images/Drink-all-Yellow.png';
 import './components.css';
@@ -16,20 +21,29 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   const [isSignInOpen, setIsSignInOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   
   const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
   const [regEmail, setRegEmail] = useState('');
   const [regContact, setRegContact] = useState('');
+  const [regAddress, setRegAddress] = useState('');
   const [regFirstName, setRegFirstName] = useState('');
   const [regMiddleName, setRegMiddleName] = useState('');
   const [regLastName, setRegLastName] = useState('');
   const [regDob, setRegDob] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
-  const [regErrors, setRegErrors] = useState<{ email?: string; contact?: string; firstName?: string; lastName?: string; dob?: string; password?: string; confirmPassword?: string; form?: string }>({});
+  const [showRegPassword, setShowRegPassword] = useState(false);
+  const [showRegConfirm, setShowRegConfirm] = useState(false);
+  const [regErrors, setRegErrors] = useState<{ email?: string; contact?: string; address?: string; firstName?: string; lastName?: string; dob?: string; password?: string; confirmPassword?: string; form?: string }>({});
   const [isRegSubmitting, setIsRegSubmitting] = useState(false);
+  const [regStrength, setRegStrength] = useState<'weak' | 'medium' | 'strong' | null>(null);
+  const [isRegSuccessOpen, setIsRegSuccessOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [currentUserName, setCurrentUserName] = useState<string | null>(null);
 
   // Handle scroll event to change header appearance
   useEffect(() => {
@@ -47,6 +61,74 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isSignInOpen]);
 
+  // Lock background scroll when any modal is open
+  useEffect(() => {
+    const modalOpen = isSignInOpen || isRegisterOpen || isRegSuccessOpen;
+    if (modalOpen) {
+      document.body.classList.add('modal-open');
+    } else {
+      document.body.classList.remove('modal-open');
+    }
+    return () => {
+      document.body.classList.remove('modal-open');
+    };
+  }, [isSignInOpen, isRegisterOpen, isRegSuccessOpen]);
+
+  // Live password strength using zxcvbn
+  useEffect(() => {
+    if (!regPassword) {
+      setRegStrength(null);
+      return;
+    }
+    const score = zxcvbn(regPassword).score;
+    const level = score <= 1 ? 'weak' : score === 2 ? 'medium' : 'strong';
+    setRegStrength(level);
+  }, [regPassword]);
+
+  // Set favicon to yellow logo
+  useEffect(() => {
+    const href = yellowLogo as unknown as string;
+    let link = document.querySelector('link[rel="icon"]') as HTMLLinkElement | null;
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.type = 'image/png';
+    link.href = href;
+  }, []);
+
+  // Read user name from localStorage or token
+  useEffect(() => {
+    const updateName = () => {
+      try {
+        const userDataRaw = localStorage.getItem('userData');
+        if (userDataRaw) {
+          const u = JSON.parse(userDataRaw);
+          const name = u.firstname || u.firstName || u.name || null;
+          setCurrentUserName(name);
+          return;
+        }
+        const token = localStorage.getItem('accessToken');
+        if (token) {
+          const [, payload] = token.split('.');
+          if (payload) {
+            const json = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+            const name = json.firstname || json.firstName || json.name || null;
+            setCurrentUserName(name);
+            return;
+          }
+        }
+        setCurrentUserName(null);
+      } catch {
+        setCurrentUserName(null);
+      }
+    };
+    updateName();
+    window.addEventListener('storage', updateName);
+    return () => window.removeEventListener('storage', updateName);
+  }, []);
+
   const toggleMenu = () => {
     setNavOpen((prev) => !prev);
     onMenuToggle?.();
@@ -54,7 +136,9 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
 
   const openSignIn = () => {
     setIsSignInOpen(true);
+    setIsRegisterOpen(false);
     setErrors({});
+    setShowPassword(false);
   };
 
   const closeSignIn = () => {
@@ -66,11 +150,18 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
     setIsRegisterOpen(true);
     setIsSignInOpen(false);
     setRegErrors({});
+    setShowRegPassword(false);
+    setShowRegConfirm(false);
   };
 
   const closeRegister = () => {
     setIsRegisterOpen(false);
     setIsRegSubmitting(false);
+  };
+
+  const onContinueToSignIn = () => {
+    setIsRegSuccessOpen(false);
+    openSignIn();
   };
 
   const validateForm = () => {
@@ -91,8 +182,22 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
     if (!validateForm()) return;
     setIsSubmitting(true);
     try {
-      await new Promise((res) => setTimeout(res, 800));
-      closeSignIn();
+      const response = await fetch(`${API_BASE_URL}/api/user/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data?.success || !data?.accessToken) {
+        const message = data?.message || 'Invalid credentials. Please try again.';
+        setErrors((prev) => ({ ...prev, form: message }));
+      } else {
+        localStorage.setItem('accessToken', data.accessToken);
+        if (data.refreshToken) localStorage.setItem('refreshToken', data.refreshToken);
+        closeSignIn();
+        // Refresh landing page to reflect logged-in state
+        window.location.reload();
+      }
     } catch (err) {
       setErrors((prev) => ({ ...prev, form: 'Login failed. Please try again.' }));
     } finally {
@@ -100,8 +205,34 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
     }
   };
 
+  const toggleUserMenu = () => setUserMenuOpen((prev) => !prev);
+  const openLogoutConfirm = () => setLogoutConfirmOpen(true);
+  const closeLogoutConfirm = () => setLogoutConfirmOpen(false);
+
+  const onConfirmLogout = async () => {
+    try {
+      const refreshToken = localStorage.getItem('refreshToken');
+      if (refreshToken) {
+        await fetch(`${API_BASE_URL}/api/user/logout`, {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: refreshToken })
+        });
+      }
+    } catch {}
+    finally {
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
+      localStorage.removeItem('userData');
+      setCurrentUserName(null);
+      setUserMenuOpen(false);
+      closeLogoutConfirm();
+      window.location.href = '/login';
+    }
+  };
+
   const validateRegister = () => {
-    const newErrors: { email?: string; contact?: string; firstName?: string; lastName?: string; dob?: string; password?: string; confirmPassword?: string } = {};
+    const newErrors: { email?: string; contact?: string; address?: string; firstName?: string; lastName?: string; dob?: string; password?: string; confirmPassword?: string } = {};
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const phoneRegex = /^[0-9]{7,15}$/;
 
@@ -113,6 +244,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
 
     if (!regFirstName.trim()) newErrors.firstName = 'First name is required.';
     if (!regLastName.trim()) newErrors.lastName = 'Last name is required.';
+    if (!regAddress.trim()) newErrors.address = 'Address is required.';
 
     if (!regDob) newErrors.dob = 'Date of birth is required.';
     else {
@@ -140,11 +272,39 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
     if (!validateRegister()) return;
     setIsRegSubmitting(true);
     try {
-      await new Promise((res) => setTimeout(res, 900));
-      localStorage.setItem('isAdult', 'true');
-      closeRegister();
+      const payload = {
+        email: regEmail,
+        password: regPassword,
+        contact: regContact,
+        address: regAddress,
+        firstname: regFirstName,
+        middlename: regMiddleName || undefined,
+        lastname: regLastName,
+        dateofbirth: regDob,
+      };
+
+      const response = await fetchWithRefresh(`${API_BASE_URL}/api/user/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json();
+      if (!response.ok || !data?.success) {
+        const message = data?.message || 'Registration failed. Please try again.';
+        setRegErrors((prev) => ({ ...prev, form: message }));
+      } else {
+        const { data: user } = data;
+        if (user) {
+          const { password, ...userSafe } = user;
+          localStorage.setItem('userData', JSON.stringify(userSafe));
+        }
+        closeRegister();
+        setIsRegSuccessOpen(true);
+      }
     } catch (err) {
-      setRegErrors((prev) => ({ ...prev, form: 'Registration failed. Please try again.' }));
+      const message = (err as Error)?.message || 'Registration failed. Please try again.';
+      setRegErrors((prev) => ({ ...prev, form: message }));
     } finally {
       setIsRegSubmitting(false);
     }
@@ -160,7 +320,9 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
     >
       <div className="container">
         <div className="header-content">
-          <LazyLoadImage src={logo} alt="DrinkAll Logo" className="header-logo" effect="blur" />
+          <a href="/" className="header-logo-link" aria-label="Go to home">
+            <LazyLoadImage src={logo} alt="DrinkAll Logo" className="header-logo" effect="blur" />
+          </a>
 
           <nav className={`header-nav ${navOpen ? 'open' : ''}`}>
             <ul className="nav-links">
@@ -172,8 +334,34 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
           </nav>
 
           <div className="header-actions">
-            <button className="icon-button" aria-label="Cart"><FiShoppingCart /></button>
-            <button className="sign-in-button" onClick={openSignIn}><FiUser style={{ marginRight: 6 }} /> Sign In</button>
+            {currentUserName ? (
+              <div className="user-menu">
+                <button
+                  className="user-button"
+                  aria-haspopup="menu"
+                  aria-expanded={userMenuOpen}
+                  aria-controls="user-menu-dropdown"
+                  onClick={toggleUserMenu}
+                >
+                  <FiUser /> {currentUserName}
+                </button>
+                {userMenuOpen && (
+                  <div
+                    id="user-menu-dropdown"
+                    className="user-menu-dropdown"
+                    role="menu"
+                    aria-label="User menu"
+                  >
+                    <button className="menu-item logout" role="menuitem" onClick={openLogoutConfirm}>
+                      <span className="icon"><BiLogOut /></span>
+                      Logout
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <button className="sign-in-button" onClick={openSignIn}><FiUser style={{ marginRight: 6 }} /> Sign In</button>
+            )}
             <button className={`mobile-menu-button ${navOpen ? 'active' : ''}`} aria-label="Toggle Menu" onClick={toggleMenu}>
               <FiMenu size={22} />
             </button>
@@ -206,7 +394,9 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
               <LazyLoadImage src={yellowLogo} alt="DrinkAll" className="modal-logo" effect="blur" />
               <h3 id="signin-title" className="modal-title">Sign In</h3>
             </div>
-            {/* Close button removed as requested; overlay click and Escape still close */}
+            <button className="close-button" aria-label="Close sign-in" onClick={closeSignIn}>
+              <IoIosClose size={24} />
+            </button>
           </div>
           <form className="modal-body" onSubmit={onSubmit} noValidate>
             <div className="form-group">
@@ -236,7 +426,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
                 <span className="input-icon" aria-hidden="true"><FiLock /></span>
                 <input
                   id="password"
-                  type={'password'}
+                  type={showPassword ? 'text' : 'password'}
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -245,7 +435,14 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
                   aria-describedby={errors.password ? 'password-error' : undefined}
                   required
                 />
-                {/* Show password toggle removed as requested */}
+                <button
+                  type="button"
+                  className="visibility-toggle"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <BiShow /> : <BiHide />}
+                </button>
               </div>
               {errors.password && (
                 <div id="password-error" className="error-text">{errors.password}</div>
@@ -270,6 +467,68 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
         </motion.div>
       </motion.div>
     )}
+    {logoutConfirmOpen && (
+      <motion.div
+        className="modal-overlay"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        onClick={(e) => { if (e.target === e.currentTarget) closeLogoutConfirm(); }}
+      >
+        <motion.div
+          className="modal modal-confirm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="logout-title"
+          initial={{ scale: 0.95, y: 20, opacity: 0 }}
+          animate={{ scale: 1, y: 0, opacity: 1 }}
+          transition={{ duration: 0.25 }}
+        >
+          <div className="modal-body">
+            <h3 id="logout-title" className="confirm-title">Are you sure you want to logout?</h3>
+            <p className="confirm-message">You will need to sign in again to access your account.</p>
+            <div className="confirm-actions">
+              <button type="button" className="button-ghost" onClick={closeLogoutConfirm}>Cancel</button>
+              <button type="button" className="button-danger" onClick={onConfirmLogout}>
+                <BiLogOut style={{ marginRight: 6 }} /> Confirm
+              </button>
+            </div>
+          </div>
+        </motion.div>
+      </motion.div>
+    )}
+    {isRegSuccessOpen && (
+      <motion.div
+        className="modal-overlay"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+      >
+        <motion.div
+          className="modal modal-success"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="success-title"
+          initial={{ scale: 0.95, y: 20, opacity: 0 }}
+          animate={{ scale: 1, y: 0, opacity: 1 }}
+          transition={{ duration: 0.25 }}
+        >
+          <div className="modal-body success-body">
+            <svg className="checkmark" viewBox="0 0 52 52" aria-hidden="true">
+              <circle className="checkmark__circle" cx="26" cy="26" r="25" fill="none" />
+              <path className="checkmark__check" fill="none" d="M14 27l7 7 16-16" />
+            </svg>
+            <h3 id="success-title" className="success-title">Registration Successful</h3>
+            <p className="success-message">Your account has been created.</p>
+            <div className="modal-actions">
+              <button type="button" className="submit-button" onClick={onContinueToSignIn}>
+                Continue to Sign In
+              </button>
+            </div>
+          </div>
+        </motion.div>
+      </motion.div>
+    )}
     {isRegisterOpen && (
       <motion.div
         className="modal-overlay"
@@ -281,7 +540,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
         }}
       >
         <motion.div
-          className="modal"
+          className="modal modal-register"
           role="dialog"
           aria-modal="true"
           aria-labelledby="signup-title"
@@ -291,10 +550,12 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
         >
           <div className="modal-header">
             <div className="modal-title-wrap">
-              <LazyLoadImage src={logo} alt="DrinkAll" className="modal-logo" effect="blur" />
+              <LazyLoadImage src={yellowLogo} alt="DrinkAll" className="modal-logo" effect="blur" />
               <h3 id="signup-title" className="modal-title">Create Account</h3>
             </div>
-            {/* Close button removed as requested; overlay click closes */}
+            <button className="back-button" aria-label="Back to sign in" onClick={() => { setIsRegisterOpen(false); openSignIn(); }}>
+              <IoMdArrowRoundBack size={22} />
+            </button>
           </div>
           <form className="modal-body" onSubmit={onRegisterSubmit} noValidate>
             <div className="form-group">
@@ -346,6 +607,15 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
             </div>
 
             <div className="form-group">
+              <label htmlFor="reg-address">Address</label>
+              <input id="reg-address" type="text" placeholder="Street, City, Country" value={regAddress}
+                onChange={(e) => setRegAddress(e.target.value)}
+                className={`input ${regErrors.address ? 'input-error' : ''}`}
+                aria-invalid={!!regErrors.address} aria-describedby={regErrors.address ? 'reg-address-error' : undefined} required />
+              {regErrors.address && (<div id="reg-address-error" className="error-text">{regErrors.address}</div>)}
+            </div>
+
+            <div className="form-group">
               <label htmlFor="reg-dob">Date of Birth</label>
               <input id="reg-dob" type="date" value={regDob}
                 onChange={(e) => setRegDob(e.target.value)}
@@ -358,10 +628,28 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
               <label htmlFor="reg-password">Password</label>
               <div className="input-wrapper">
                 <span className="input-icon" aria-hidden="true"><FiLock /></span>
-                <input id="reg-password" type="password" placeholder="Create a password" value={regPassword}
+                <input id="reg-password" type={showRegPassword ? 'text' : 'password'} placeholder="Create a password" value={regPassword}
                   onChange={(e) => setRegPassword(e.target.value)}
                   className={`input ${regErrors.password ? 'input-error' : ''}`}
                   aria-invalid={!!regErrors.password} aria-describedby={regErrors.password ? 'reg-password-error' : undefined} required />
+                <button
+                  type="button"
+                  className="visibility-toggle"
+                  onClick={() => setShowRegPassword((prev) => !prev)}
+                  aria-label={showRegPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showRegPassword ? <BiShow /> : <BiHide />}
+                </button>
+              </div>
+              <div className="password-strength" aria-live="polite">
+                <div className="strength-bar">
+                  <span className={`strength-segment ${regStrength === 'weak' ? 'active weak' : ''}`}></span>
+                  <span className={`strength-segment ${regStrength === 'medium' ? 'active medium' : ''}`}></span>
+                  <span className={`strength-segment ${regStrength === 'strong' ? 'active strong' : ''}`}></span>
+                </div>
+                <div className={`strength-label ${regStrength || ''}`}>
+                  {regStrength ? (regStrength === 'weak' ? 'Weak' : regStrength === 'medium' ? 'Medium' : 'Strong') : 'Enter a password'}
+                </div>
               </div>
               {regErrors.password && (<div id="reg-password-error" className="error-text">{regErrors.password}</div>)}
             </div>
@@ -370,10 +658,18 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
               <label htmlFor="reg-confirm">Confirm Password</label>
               <div className="input-wrapper">
                 <span className="input-icon" aria-hidden="true"><FiLock /></span>
-                <input id="reg-confirm" type="password" placeholder="Confirm your password" value={regConfirmPassword}
+                <input id="reg-confirm" type={showRegConfirm ? 'text' : 'password'} placeholder="Confirm your password" value={regConfirmPassword}
                   onChange={(e) => setRegConfirmPassword(e.target.value)}
                   className={`input ${regErrors.confirmPassword ? 'input-error' : ''}`}
                   aria-invalid={!!regErrors.confirmPassword} aria-describedby={regErrors.confirmPassword ? 'reg-confirm-error' : undefined} required />
+                <button
+                  type="button"
+                  className="visibility-toggle"
+                  onClick={() => setShowRegConfirm((prev) => !prev)}
+                  aria-label={showRegConfirm ? 'Hide password' : 'Show password'}
+                >
+                  {showRegConfirm ? <BiShow /> : <BiHide />}
+                </button>
               </div>
               {regErrors.confirmPassword && (<div id="reg-confirm-error" className="error-text">{regErrors.confirmPassword}</div>)}
             </div>

@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { useState, useEffect, useRef } from 'react';
+import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import { FiShoppingCart, FiEye, FiSend, FiTruck, FiAward, FiShield, FiHeadphones } from 'react-icons/fi';
@@ -137,6 +137,23 @@ const LandingPage: React.FC = () => {
     visible: { transition: { staggerChildren: 0.12 } }
   };
 
+  // Scrubbed scroll animation setup
+  // Global page progress for subtle hero parallax + fade
+  const { scrollYProgress } = useScroll();
+  const heroY = useTransform(scrollYProgress, [0, 0.5], ['0%', '-18%']);
+  const heroOpacity = useTransform(scrollYProgress, [0, 0.3], [1, 0.6]);
+  const heroYSpring = useSpring(heroY, { stiffness: 120, damping: 20, mass: 0.3 });
+  const heroOpacitySpring = useSpring(heroOpacity, { stiffness: 120, damping: 20, mass: 0.3 });
+
+  // Section-targeted progress for products grid parallax
+  const productsSectionRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress: productsProgress } = useScroll({
+    target: productsSectionRef,
+    offset: ['start end', 'end start']
+  });
+  const productsY = useTransform(productsProgress, [0, 1], ['0%', '-8%']);
+  const productsYSpring = useSpring(productsY, { stiffness: 140, damping: 22, mass: 0.35 });
+
   // Toggle mobile menu
   const toggleMobileMenu = () => {
     setMobileMenuOpen(!mobileMenuOpen);
@@ -171,7 +188,13 @@ const LandingPage: React.FC = () => {
           />
         </div>
         <div className="hero-content-wrapper">
-          <motion.div className="hero-content glass-card" initial="hidden" animate="visible" variants={stagger}>
+          <motion.div
+            className="hero-content glass-card"
+            initial="hidden"
+            animate="visible"
+            variants={stagger}
+            style={{ y: heroYSpring, opacity: heroOpacitySpring, willChange: 'transform, opacity' }}
+          >
             <motion.h1 className="hero-title" variants={fadeUp}>
               Discover the Perfect Drink for Every Occasion
             </motion.h1>
@@ -202,13 +225,20 @@ const LandingPage: React.FC = () => {
       </section>
 
       {/* Featured Products Section */}
-      <section id="products" className="products-section">
+      <section id="products" className="products-section" ref={productsSectionRef}>
         <div className="container">
           <motion.div className="section-header" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
             <motion.h2 className="section-title" variants={fadeUp}>Featured Products</motion.h2>
             <motion.p className="section-description" variants={fadeUp}>Discover our handpicked selection of premium beverages</motion.p>
           </motion.div>
-          <motion.div className="products-grid" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
+          <motion.div
+            className="products-grid"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+            variants={stagger}
+            style={{ y: productsYSpring, willChange: 'transform' }}
+          >
             {isLoading
               ? Array.from({ length: 4 }).map((_, i) => (
                   <div key={`skeleton-${i}`} className="product-card skeleton-card" aria-hidden="true">
