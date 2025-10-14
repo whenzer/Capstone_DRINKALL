@@ -15,6 +15,8 @@
     "nodemon": "^3.1.10"
   },
   "dependencies": {
+    "@aftership/tracking-sdk": "^14.0.0",
+    "aftership": "^8.1.0",
     "axios": "^1.12.2",
     "bcrypt": "^6.0.0",
     "cloudinary": "^2.7.0",

@@ -35,6 +35,9 @@ const orderSchema = new mongoose.Schema({
         enum: ['Pending', 'Processing', 'Paid', 'Payment Failed', 'Shipped', 'Delivered', 'Cancelled', 'Refunded'],
         default: 'Pending'
     },
+    slug: {
+        type: String,
+    },
     shippingAddress: {
         type: String,
         required: true

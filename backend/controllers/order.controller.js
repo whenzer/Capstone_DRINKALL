@@ -1,9 +1,12 @@
-import axios from 'axios';
 import Order from '../models/order.model.js';
 import User from '../models/user.model.js';
 import Product from '../models/product.model.js';
 import stripe from 'stripe';
+import {AfterShip} from 'aftership';
+import dotenv from 'dotenv';
+dotenv.config();
 const stripeClient = new stripe(process.env.STRIPE_API_KEY);
+const afterShip = new AfterShip(process.env.AFTERSHIP_API_KEY);
 
 export const checkout = async (req, res) => {
     const shippingFee = {
@@ -79,3 +82,39 @@ export const checkout = async (req, res) => {
         return res.status(500).json({ success: false, message: "Internal server error" });
     }
 }
+
+export const getUserOrders = async (req, res) => {
+    try {
+        const orders = await Order.find({ user: req.user._id }).populate('items.productId', 'name price measurement image').sort({ createdAt: -1 }).lean();
+        //if an order has shippingTrackingNumber and slug, fetch tracking info from AfterShip
+        for(const order of orders){
+            if( order.status === 'Shipped' &&(order.shippingTrackingNumber && order.slug)){
+                console.log('trackingNumber and slug found for order');
+                try{
+                    const trackingInfo = await afterShip.tracking.getTracking({ slug: order.slug, tracking_number: order.shippingTrackingNumber });
+                    order.trackingInfo = trackingInfo;
+                }
+                catch(error){
+                    console.error("Error fetching tracking info for order", order._id, error);
+                    order.trackingInfo = null;
+                }
+            }
+        }
+        res.status(200).json({ success: true, orders });
+    }
+    catch (error) {
+        console.error("Error fetching user orders:", error);
+        res.status(500).json({ success: false, message: "Internal server error" });
+    }
+}
+
+// export const trackShipment = async (req, res) => {
+//     const { slug, trackingNumber } = req.params;
+//     try {
+//         const trackingInfo = await afterShip.getTracking(slug, trackingNumber);
+//         res.status(200).json({ success: true, trackingInfo });
+//     } catch (error) {
+//         console.error("Error fetching tracking info:", error);
+//         res.status(500).json({ success: false, message: "Internal server error" });
+//     }
+// }
