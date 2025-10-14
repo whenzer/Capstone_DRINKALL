@@ -114,7 +114,9 @@ body {
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(26, 26, 26, 0.5); /* Semi-transparent black */
+  background-color: rgba(26, 26, 26, 0.5);
+  backdrop-filter: blur(4px); /* Add this line */
+  -webkit-backdrop-filter: blur(8px); /* For Safari support */
 }
 
 .hero-content-wrapper {
@@ -451,6 +453,7 @@ body {
 .feature-description {
   color: var(--text-light);
   font-size: 0.9375rem;
+  color: black;
 }
 
 /* Testimonials Section */
@@ -724,4 +727,80 @@ body {
 
 .loading {
   animation: pulse 1.5s ease-in-out infinite;
+}
+
+/* Modern Enhancements */
+.gradient-bg {
+  background: radial-gradient(1000px 600px at 10% 10%, rgba(255, 69, 0, 0.08), transparent 60%),
+              radial-gradient(800px 500px at 90% 20%, rgba(26, 26, 26, 0.08), transparent 60%),
+              linear-gradient(180deg, rgba(249, 249, 249, 0.6), rgba(249, 249, 249, 0.9));
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 12px;
+}
+
+.hover-lift:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.12);
+}
+
+/* Subtle background animated orbs */
+.orb {
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  filter: blur(40px);
+  opacity: 0.35;
+  z-index: -1;
+}
+.orb-1 {
+  top: 20%;
+  left: 10%;
+  background: radial-gradient(circle at 30% 30%, rgba(255, 69, 0, 0.3), transparent 60%);
+}
+.orb-2 {
+  bottom: 15%;
+  right: 10%;
+  background: radial-gradient(circle at 70% 70%, rgba(255, 255, 255, 0.25), transparent 60%);
+}
+
+/* Skeleton Loading */
+@keyframes shimmer {
+  0% { background-position: -450px 0; }
+  100% { background-position: 450px 0; }
+}
+
+.skeleton-card {
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: var(--card-background);
+}
+.skeleton-image,
+.skeleton-line,
+.skeleton-button {
+  background: linear-gradient(90deg, rgba(225, 225, 225, 0.3) 25%, rgba(200, 200, 200, 0.35) 37%, rgba(225, 225, 225, 0.3) 63%);
+  background-size: 400px 100%;
+}
+.shimmer {
+  animation: shimmer 1.4s infinite;
+}
+.skeleton-image {
+  height: 250px;
+}
+.skeleton-line {
+  height: 16px;
+  border-radius: 4px;
+  margin: 12px 0;
+}
+.skeleton-button {
+  height: 40px;
+  border-radius: 6px;
+  margin-top: 10px;
 }

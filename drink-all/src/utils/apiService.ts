@@ -15,6 +15,12 @@ type FetchOptions = RequestInit & {
 const REFRESH_URL = "https://backend-lively-resonance-7984.fly.dev/api/user/token";
 export const API_BASE_URL = "https://backend-lively-resonance-7984.fly.dev";
 
+// Age-protected endpoints (checkout)
+const AGE_PROTECTED_PATTERNS = [
+  "/protected/checkout",
+  "/checkout",
+];
+
 /**
  * Fetch wrapper with automatic token refresh (localStorage version)
  */
@@ -37,10 +43,16 @@ async function fetchWithRefresh(
     headers["Authorization"] = `Bearer ${accessToken}`;
   }
 
-  // --- 2. Make the request ---
+  // --- 2. Age enforcement for protected flows ---
+  const isAdult = localStorage.getItem("isAdult") === "true";
+  if (AGE_PROTECTED_PATTERNS.some((p) => fullUrl.includes(p)) && !isAdult) {
+    throw new Error("Age verification failed. You must be 18 or older to proceed.");
+  }
+
+  // --- 3. Make the request ---
   let response = await fetch(fullUrl, { ...options, headers });
 
-  // --- 3. Handle expired token ---
+  // --- 4. Handle expired token ---
   if (response.status === 401 || response.status === 403) {
     if (!refreshToken) {
       console.error("No refresh token found. Forcing logout.");
