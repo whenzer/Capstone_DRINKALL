@@ -67,6 +67,10 @@ export const checkout = async (req, res) => {
             metadata: { orderId: order._id.toString() }
         });
 
+        // save payment intent id to order
+        order.paymentIntentId = paymentIntent.id;
+        await order.save();
+
         // Send client secret to frontend
         res.status(200).json({ success: true, clientSecret: paymentIntent.client_secret, orderId: order._id });
 

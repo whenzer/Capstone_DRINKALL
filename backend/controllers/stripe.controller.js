@@ -29,8 +29,11 @@ export const handleStripeWebhook = async (req, res) => {
             await Order.findByIdAndUpdate(failedOrderId, { status: 'Payment Failed' });
             console.log(`Payment for order ${failedOrderId} failed.`);
             break;
-        case 'v2.core.event_destination.ping':
-            console.log('Received ping event from Stripe.');
+        case 'charge.refunded':
+            const charge = event.data.object;
+            const refundedOrderId = charge.metadata.orderId;
+            await Order.findByIdAndUpdate(refundedOrderId, { status: 'Refunded' });
+            console.log(`Charge for order ${refundedOrderId} was refunded.`);
             break;
         // ... handle other event types
         default:
