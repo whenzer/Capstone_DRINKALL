@@ -2,6 +2,15 @@ import User from '../models/user.model.js';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import Token from '../models/user.token.model.js';
+import nodemailer from 'nodemailer';
+
+const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS
+    }
+});
 
 // User Registration
 
@@ -21,12 +30,86 @@ export const userRegister = async (req, res) => {
 
         const newUser = new User(user);
         await newUser.save();
+
+        const token = jwt.sign(
+            { id: newUser._id },
+            process.env.VERIFY_TOKEN_SECRET,
+            { expiresIn: '1d' }
+        );
+        const url = `${process.env.API_BASE_URL}/api/user/verify/${token}`;
+
+        // Send verification email
+        await transporter.sendMail({
+            from: process.env.EMAIL_USER,
+            to: newUser.email,
+            subject: 'Verify your email',
+            html: `Click <a href="${url}">here</a> to verify your email. This link will expire in 24 hours.`
+        });
+
         res.status(201).json({ success: true, data: newUser });
     } catch (error) {
         console.error("Error in Create User: ", error.message);
         res.status(500).json({ success: false, message: error.message });
     }
 };
+
+export const verifyUser = async (req, res) => {
+    const { token } = req.params;
+    if (!token) {
+        return res.status(400).json({ success: false, message: "Token is required" });
+    }
+    try {
+        const decoded = jwt.verify(token, process.env.VERIFY_TOKEN_SECRET);
+        const userId = decoded.id;
+        const user = await User.findById(userId);
+        if (!user) {
+            return res.status(404).json({ success: false, message: "User not found" });
+        }
+        if (user.verified) {
+            return res.status(400).json({ success: false, message: "User already verified" });
+        }
+        user.verified = true;
+        await user.save();
+        res.status(200).json({ success: true, message: "Email verified successfully" });
+    }
+    catch (error) {
+        console.error("Error in Verify User: ", error.message);
+        res.status(500).json({ success: false, message: error.message });
+    }
+}
+
+export const resendVerificationEmail = async (req, res) => {
+    const { email } = req.body;
+    if (!email) {
+        return res.status(400).json({ success: false, message: "Email is required" });
+    }
+    try {
+        const user = await User.findOne({ email });
+        if (!user) {
+            return res.status(404).json({ success: false, message: "User not found" });
+        }
+        if (user.verified) {
+            return res.status(400).json({ success: false, message: "User already verified" });
+        }
+        const token = jwt.sign(
+            { id: user._id },
+            process.env.VERIFY_TOKEN_SECRET,
+            { expiresIn: '1d' }
+        );
+        const url = `${process.env.API_BASE_URL}/api/user/verify/${token}`;
+        // Send verification email
+        await transporter.sendMail({
+            from: process.env.EMAIL_USER,
+            to: user.email,
+            subject: 'Verify your email',
+            html: `Click <a href="${url}">here</a> to verify your email. This link will expire in 24 hours.`
+        });
+        res.status(200).json({ success: true, message: "Verification email resent" });
+    } catch (error) {
+        console.error("Error in Resend Verification Email: ", error.message);
+        res.status(500).json({ success: false, message: error.message });
+    }
+}
 
 // User Login
 export const userLogin = async (req, res) => {
