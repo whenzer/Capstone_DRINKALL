@@ -28,6 +28,18 @@ body {
 /* Smooth anchor navigation across routes */
 html { scroll-behavior: smooth; }
 
+/* Global: hide scrollbars but keep scroll functionality */
+html, body {
+  overflow: auto; /* preserve native scrolling */
+}
+
+/* Firefox */
+* { scrollbar-width: none; }
+/* IE/Edge legacy */
+* { -ms-overflow-style: none; }
+/* WebKit */
+*::-webkit-scrollbar { width: 0; height: 0; display: none; }
+
 #root {
   width: 100%;
 }

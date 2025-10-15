@@ -91,6 +91,12 @@
   background-color: rgba(212, 175, 55, 0.1);
 }
 
+/* Keep hover visual when active (current page) */
+.nav-link.active {
+  color: var(--secondary-color);
+  background-color: rgba(212, 175, 55, 0.1);
+}
+
 .nav-link::after {
   content: '';
   position: absolute;
@@ -107,10 +113,43 @@
   width: calc(100% - 24px);
 }
 
+.nav-link.active::after {
+  width: calc(100% - 24px);
+}
+
 .header-actions {
   display: flex;
   align-items: center;
   gap: 15px;
+}
+
+/* Cart icon near user name */
+.cart-icon-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--border-color);
+  color: var(--primary-color);
+  box-shadow: 0 8px 24px var(--shadow-medium);
+  transition: transform 0.2s ease;
+}
+.cart-icon-link:hover { transform: translateY(-2px); }
+.cart-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: #dc2626;
+  color: #fff;
+  border-radius: 999px;
+  padding: 2px 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border: 2px solid #fff;
 }
 
 .icon-button {

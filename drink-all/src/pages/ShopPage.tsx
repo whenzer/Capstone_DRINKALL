@@ -3,11 +3,14 @@ import { motion } from 'framer-motion';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import { FiStar, FiFilter, FiSearch } from 'react-icons/fi';
+import { CiShop } from 'react-icons/ci';
 import { IoIosClose } from 'react-icons/io';
 import { TbShoppingCartPlus } from "react-icons/tb";
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
 import { API_BASE_URL } from '../utils/apiService';
+import { getMaybeStale, setCached } from '../utils/cache';
+import { useCart } from '../utils/cartContext';
 import '../styles/shop.css';
 // Reuse product card visuals/animations from landing page for consistency
 import '../styles/landingPage.css';
@@ -33,6 +36,9 @@ const ShopPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
+  const { addToCart: addToCartApi } = useCart();
+  const [cartNotice, setCartNotice] = useState<string | null>(null);
+  const [cartError, setCartError] = useState<string | null>(null);
   // Pagination
   const [currentPage, setCurrentPage] = useState<number>(1);
   const PRODUCTS_PER_PAGE = 16; // 4 lanes x 4 rows
@@ -72,24 +78,43 @@ const ShopPage: React.FC = () => {
   const effectivePriceMin = typeof priceMin === 'number' ? priceMin : 0;
   const effectivePriceMax = typeof priceMax === 'number' ? priceMax : Number.POSITIVE_INFINITY;
 
+  // Smart caching: show cached products instantly and revalidate in background
   useEffect(() => {
     let alive = true;
-    const fetchProducts = async () => {
-      setIsLoading(true);
+
+    const SHOP_CACHE_KEY = 'shop_products_v1';
+    const SHOP_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+    const load = async () => {
+      const { data: cached } = getMaybeStale<Product[]>(SHOP_CACHE_KEY);
+      if (cached && alive) {
+        setProducts(cached);
+        setIsLoading(false); // Instant display from cache
+      } else {
+        setIsLoading(true);
+      }
+
       setError(null);
       try {
-        const res = await fetch(`${API_BASE_URL}/shop/products`, { method: 'GET', headers: { Accept: 'application/json' } });
+        const res = await fetch(`${API_BASE_URL}/shop/products`, {
+          method: 'GET',
+          headers: { Accept: 'application/json' }
+        });
         if (!res.ok) throw new Error(`Failed to load products (${res.status})`);
         const data = await res.json();
         const list: Product[] = Array.isArray(data?.data) ? data.data : [];
         if (alive) setProducts(list);
+        // Update cache for fast subsequent loads
+        setCached<Product[]>(SHOP_CACHE_KEY, list, SHOP_CACHE_TTL_MS);
       } catch (err) {
-        if (alive) setError((err as Error)?.message || 'Failed to load products.');
+        // If no cache, surface error; if cache exists, silently keep cached view
+        if (!cached && alive) setError((err as Error)?.message || 'Failed to load products.');
       } finally {
         if (alive) setIsLoading(false);
       }
     };
-    fetchProducts();
+
+    load();
     return () => { alive = false; };
   }, []);
 
@@ -191,29 +216,35 @@ const ShopPage: React.FC = () => {
     setActiveProduct(null);
   };
 
-  const addToCart = (product: Product, e?: React.MouseEvent) => {
+  const addToCart = async (product: Product, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
+    setCartError(null);
+    setCartNotice(null);
     try {
-      const raw = localStorage.getItem('cart');
-      const cart: Array<{ productId: string; name: string; price: number; image: string; quantity: number }>
-        = raw ? JSON.parse(raw) : [];
-      const idx = cart.findIndex((c) => c.productId === product._id);
-      if (idx >= 0) {
-        cart[idx].quantity += 1;
-      } else {
-        cart.push({ productId: product._id, name: product.name, price: product.price, image: product.image, quantity: 1 });
-      }
-      localStorage.setItem('cart', JSON.stringify(cart));
-    } catch {}
+      await addToCartApi(product._id, 1);
+      setCartNotice(`${product.name} added to cart`);
+      // Auto-clear notice after a short delay
+      setTimeout(() => setCartNotice(null), 2000);
+    } catch (err) {
+      const message = (err as Error)?.message || 'Failed to add to cart';
+      setCartError(message);
+      setTimeout(() => setCartError(null), 3000);
+    }
   };
 
   return (
     <div className="shop-page">
       <GlobalHeader />
       <main className="shop-content">
-        <div className="shop-container">
+      <div className="shop-container">
+        {cartError && (
+          <div className="shop-error-banner" role="alert" aria-live="assertive">{cartError}</div>
+        )}
+        {cartNotice && (
+          <div className="shop-success-banner" role="status" aria-live="polite">{cartNotice}</div>
+        )}
           <header className="shop-header">
-            <h1 className="shop-title">Shop</h1>
+            <h1 className="shop-title"><CiShop style={{ verticalAlign: 'middle', marginRight: 8 }} /> Shop</h1>
             <p className="shop-subtitle">Explore our curated selection of premium beverages</p>
           </header>
 

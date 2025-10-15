@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
-import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
+import { motion, useScroll, useTransform, useSpring, useAnimationControls } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import { FiShoppingCart, FiEye, FiSend, FiTruck, FiAward, FiShield, FiHeadphones } from 'react-icons/fi';
 import '../styles/landingPage.css';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
-import heroBar from '../assets/images/HeroBannerBG.jpg';
+import heroBar from '../assets/images/Try_Hero.jpg';
 import cocktailImage from '../assets/images/cocktails.jpg';
 import blackLabelImage from '../assets/images/BlackLabel.jpg';
 import jagermeisterImage from '../assets/images/jagermeister.jpg';
@@ -38,7 +39,7 @@ interface Testimonial {
   avatar: string;
 }
 
-const LandingPage: React.FC = () => {
+  const LandingPage: React.FC = () => {
   // State for countdown timer
   const [countdown, setCountdown] = useState({
     days: 0,
@@ -193,7 +194,7 @@ const LandingPage: React.FC = () => {
 
   // Scrubbed scroll animation setup
   // Global page progress for subtle hero parallax + fade
-  const { scrollYProgress } = useScroll();
+    const { scrollYProgress } = useScroll();
   const heroY = useTransform(scrollYProgress, [0, 0.5], ['0%', '-18%']);
   const heroOpacity = useTransform(scrollYProgress, [0, 0.3], [1, 0.6]);
   const heroYSpring = useSpring(heroY, { stiffness: 120, damping: 20, mass: 0.3 });
@@ -207,6 +208,30 @@ const LandingPage: React.FC = () => {
   });
   const productsY = useTransform(productsProgress, [0, 1], ['0%', '-8%']);
   const productsYSpring = useSpring(productsY, { stiffness: 140, damping: 22, mass: 0.35 });
+  
+  // Featured carousel controls
+  const productsCarouselRef = useRef<HTMLDivElement | null>(null);
+  const carouselControls = useAnimationControls();
+
+  const startCarousel = () => {
+    carouselControls.start({ x: ['0%', '-50%'], transition: { duration: 30, repeat: Infinity, ease: 'linear' } });
+  };
+
+  const pauseCarousel = () => {
+    carouselControls.stop();
+  };
+
+  useEffect(() => {
+    startCarousel();
+    // Resume auto-scroll after tab visibility changes
+    const onVisibility = () => {
+      if (!document.hidden) startCarousel();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  const navigate = useNavigate();
 
   // Toggle mobile menu
   const toggleMobileMenu = () => {
@@ -285,7 +310,13 @@ const LandingPage: React.FC = () => {
             <motion.h2 className="section-title" variants={fadeUp}>Featured Products</motion.h2>
             <motion.p className="section-description" variants={fadeUp}>Hand-selected premium spirits from the world's finest distilleries</motion.p>
           </motion.div>
-          <div className="products-carousel" style={{ willChange: 'transform' }}>
+          <div
+            className="products-carousel"
+            style={{ willChange: 'transform' }}
+            onMouseEnter={pauseCarousel}
+            onMouseLeave={startCarousel}
+            ref={productsCarouselRef}
+          >
             {error && (
               <div className="section-description" role="alert" style={{ color: '#b00020', marginBottom: '16px' }}>
                 {error}
@@ -310,10 +341,10 @@ const LandingPage: React.FC = () => {
                 const displayProducts = (topProducts && topProducts.length > 0 ? topProducts : sampleProducts).slice(0, 5);
                 const marqueeProducts = [...displayProducts, ...displayProducts];
                 return (
+                  <>
                   <motion.div
                     className="carousel-track"
-                    animate={{ x: ['0%', '-50%'] }}
-                    transition={{ duration: 30, repeat: Infinity, ease: 'linear' }}
+                    animate={carouselControls}
                     style={{ y: productsYSpring }}
                   >
                     {marqueeProducts.map((product, idx) => (
@@ -337,12 +368,19 @@ const LandingPage: React.FC = () => {
                       </div>
                     ))}
                   </motion.div>
+                  </>
                 );
               })()
             )}
           </div>
           <div className="view-all-container">
-            <motion.button className="view-all-button" aria-label="View all products" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }} onClick={() => document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })}>
+            <motion.button
+              className="view-all-button"
+              aria-label="Go to shop"
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => navigate('/shop')}
+            >
               View All Products
             </motion.button>
           </div>

@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { FiMenu, FiUser, FiMail, FiLock, FiPhone } from 'react-icons/fi';
 import { BiLogOut } from 'react-icons/bi';
 import { IoIosClose, IoMdArrowRoundBack } from 'react-icons/io';
+import { IoCartOutline } from 'react-icons/io5';
+import { useCart } from '../utils/cartContext';
 import { BiHide, BiShow } from 'react-icons/bi';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import { API_BASE_URL } from '../utils/apiService';
@@ -44,6 +47,11 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [currentUserName, setCurrentUserName] = useState<string | null>(null);
+  // Cart badge count source
+  const { items } = useCart();
+  const cartItemCount = items.reduce((sum, i) => sum + (typeof i.quantity === 'number' ? i.quantity : 0), 0);
+  // Active route detection
+  const { pathname, hash } = useLocation();
 
   // Handle scroll event to change header appearance
   useEffect(() => {
@@ -227,7 +235,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
       setCurrentUserName(null);
       setUserMenuOpen(false);
       closeLogoutConfirm();
-      window.location.href = '/login';
+      window.location.href = '/';
     }
   };
 
@@ -325,16 +333,57 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
           </a>
 
           <nav className={`header-nav ${navOpen ? 'open' : ''}`}>
-            <ul className="nav-links">
-              <li><a href="/shop" className="nav-link" onClick={() => setNavOpen(false)}>Products</a></li>
-              {/* Ensure section links navigate to the Landing page and anchor */}
-              <li><a href="/#promotions" className="nav-link" onClick={() => setNavOpen(false)}>Promotions</a></li>
-              <li><a href="/#services" className="nav-link" onClick={() => setNavOpen(false)}>Services</a></li>
-              <li><a href="/#testimonials" className="nav-link" onClick={() => setNavOpen(false)}>Testimonials</a></li>
-            </ul>
+              <ul className="nav-links">
+                <li>
+                  <a
+                    href="/shop"
+                    className={`nav-link ${pathname === '/shop' ? 'active' : ''}`}
+                    onClick={() => setNavOpen(false)}
+                  >
+                    Products
+                  </a>
+                </li>
+                {/* Ensure section links navigate to the Landing page and anchor */}
+                <li>
+                  <a
+                    href="/#promotions"
+                    className={`nav-link ${pathname === '/' && hash === '#promotions' ? 'active' : ''}`}
+                    onClick={() => setNavOpen(false)}
+                  >
+                    Promotions
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/#services"
+                    className={`nav-link ${pathname === '/' && hash === '#services' ? 'active' : ''}`}
+                    onClick={() => setNavOpen(false)}
+                  >
+                    Services
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/#testimonials"
+                    className={`nav-link ${pathname === '/' && hash === '#testimonials' ? 'active' : ''}`}
+                    onClick={() => setNavOpen(false)}
+                  >
+                    Testimonials
+                  </a>
+                </li>
+              </ul>
           </nav>
 
           <div className="header-actions">
+            {/* Cart icon placed near the user name with dynamic badge */}
+            <a href="/cart" className="cart-icon-link" aria-label="View cart">
+              <IoCartOutline size={20} />
+              {cartItemCount > 0 && (
+                <span className="cart-badge" aria-label={`Cart items: ${cartItemCount >= 100 ? '99+' : cartItemCount}`}>
+                  {cartItemCount >= 100 ? '99+' : cartItemCount}
+                </span>
+              )}
+            </a>
             {currentUserName ? (
               <div className="user-menu">
                 <button
