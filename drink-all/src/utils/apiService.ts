@@ -100,7 +100,7 @@ function handleForceLogout() {
   localStorage.removeItem("accessToken");
   localStorage.removeItem("refreshToken");
   localStorage.removeItem("userData");
-  window.location.href = "/login?sessionExpired=true";
+  window.location.href = "/?sessionExpired=true";
 }
 
 export default fetchWithRefresh;
