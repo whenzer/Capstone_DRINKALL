@@ -85,21 +85,7 @@ export const checkout = async (req, res) => {
 
 export const getUserOrders = async (req, res) => {
     try {
-        const orders = await Order.find({ user: req.user._id }).populate('items.productId', 'name price measurement image').sort({ createdAt: -1 }).lean();
-        //if an order has shippingTrackingNumber and slug, fetch tracking info from AfterShip
-        for(const order of orders){
-            if( order.status === 'Shipped' &&(order.shippingTrackingNumber && order.slug)){
-                console.log('trackingNumber and slug found for order');
-                try{
-                    const trackingInfo = await afterShip.tracking.getTracking({ slug: order.slug, tracking_number: order.shippingTrackingNumber });
-                    order.trackingInfo = trackingInfo;
-                }
-                catch(error){
-                    console.error("Error fetching tracking info for order", order._id, error);
-                    order.trackingInfo = null;
-                }
-            }
-        }
+        const orders = await Order.find({ user: req.user._id }).populate('items.productId', 'name price measurement image').sort({ createdAt: -1 });
         res.status(200).json({ success: true, orders });
     }
     catch (error) {
@@ -108,13 +94,26 @@ export const getUserOrders = async (req, res) => {
     }
 }
 
-// export const trackShipment = async (req, res) => {
-//     const { slug, trackingNumber } = req.params;
-//     try {
-//         const trackingInfo = await afterShip.getTracking(slug, trackingNumber);
-//         res.status(200).json({ success: true, trackingInfo });
-//     } catch (error) {
-//         console.error("Error fetching tracking info:", error);
-//         res.status(500).json({ success: false, message: "Internal server error" });
-//     }
-// }
+export const trackShipment = async (req, res) => {
+    const { orderId } = req.params;
+    try {
+        const order = await Order.findById(orderId);
+        if (!order) {
+            return res.status(404).json({ success: false, message: "Order not found" });
+        }
+        if (order.user.toString() !== req.user._id.toString()) {
+            return res.status(403).json({ success: false, message: "Unauthorized access to this order" });
+        }
+        if (!order.shippingTrackingNumber || !order.slug) {
+            return res.status(400).json({ success: false, message: "No tracking information available for this order" });
+        }
+        const trackingInfo = await afterShip.tracking.getTracking({
+            slug: order.slug,
+            tracking_number: order.shippingTrackingNumber
+        });
+        res.status(200).json({ success: true, trackingInfo });
+    } catch (error) {
+        console.error("Error tracking shipment:", error);
+        res.status(500).json({ success: false, message: "Internal server error" });
+    }
+}

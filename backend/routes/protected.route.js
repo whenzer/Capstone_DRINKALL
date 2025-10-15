@@ -2,7 +2,7 @@ import express from 'express';
 import authenticateToken from '../middleware/auth.token.js';
 import { protectedController, dashboardController} from '../controllers/protected.controller.js';
 import { addToCart, removeFromCart, viewCart} from '../controllers/cart.controller.js';
-import { checkout, getUserOrders } from '../controllers/order.controller.js';
+import { checkout, getUserOrders, trackShipment } from '../controllers/order.controller.js';
 
 const router = express.Router();
 
@@ -17,5 +17,6 @@ router.get('/view-cart', viewCart);
 
 router.post('/checkout', checkout);
 router.get('/orders', getUserOrders);
+router.get('/track-shipment/:orderId', trackShipment);
 
 export default router;

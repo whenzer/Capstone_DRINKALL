@@ -118,6 +118,8 @@ export const userLogin = async (req, res) => {
         const userPayload = req.body.user;
         delete userPayload.password; // Remove password from payload
         delete userPayload.__v; // Remove __v from payload 
+        delete userPayload.cart; // Remove cart from payload
+        delete userPayload.orders; // Remove orders from payload
         
         const refreshToken = jwt.sign(
             userPayload,

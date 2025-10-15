@@ -32,7 +32,7 @@ const orderSchema = new mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ['Pending', 'Processing', 'Paid', 'Payment Failed', 'Shipped', 'Delivered', 'Cancelled', 'Refunded'],
+        enum: ['Pending', 'Processing', 'Paid', 'Payment Failed', 'Shipped','Out For Delivery', 'In Transit', 'Delivered', 'Cancelled', 'Refunded'],
         default: 'Pending'
     },
     slug: {
