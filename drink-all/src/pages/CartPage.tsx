@@ -7,15 +7,15 @@ import { useCart } from '../utils/cartContext';
 import '../styles/cart.css';
 
 const CartPage: React.FC = () => {
-  const { items, isLoading, error, addToCart, removeFromCart, subtotal } = useCart();
+  const { items, isLoading, error, updateCartItem, removeFromCart, subtotal } = useCart();
   const [workingIds, setWorkingIds] = useState<Record<string, boolean>>({});
 
   const isAuthenticated = !!localStorage.getItem('accessToken');
 
-  const onIncrement = async (productId: string) => {
+  const onIncrement = async (productId: string, currentQty: number) => {
     setWorkingIds((m) => ({ ...m, [productId]: true }));
     try {
-      await addToCart(productId, 1);
+      await updateCartItem(productId, currentQty + 1);
     } catch {}
     finally {
       setWorkingIds((m) => ({ ...m, [productId]: false }));
@@ -26,18 +26,9 @@ const CartPage: React.FC = () => {
     setWorkingIds((m) => ({ ...m, [productId]: true }));
     try {
       if (currentQty <= 1) {
-        // Quantity will reach 0; remove item
         await removeFromCart(productId);
       } else {
-        // Backend lacks decrement; perform remove then add back desired quantity
-        await removeFromCart(productId);
-        try {
-          await addToCart(productId, currentQty - 1);
-        } catch (err) {
-          // Attempt to restore original quantity to avoid data loss
-          try { await addToCart(productId, currentQty); } catch {}
-          throw err;
-        }
+        await updateCartItem(productId, currentQty - 1);
       }
     } catch {}
     finally {
@@ -122,7 +113,7 @@ const CartPage: React.FC = () => {
                             <button
                               className="qty-button"
                               disabled={working}
-                              onClick={() => onIncrement(productId)}
+                              onClick={() => onIncrement(productId, ci.quantity)}
                               aria-label={`Increase ${p?.name || 'product'} quantity`}
                             >
                               +

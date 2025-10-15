@@ -26,6 +26,7 @@ interface CartContextValue {
   isLoading: boolean;
   error: string | null;
   addToCart: (productId: string, quantity: number) => Promise<void>;
+  updateCartItem: (productId: string, quantity: number) => Promise<void>;
   removeFromCart: (productId: string) => Promise<void>;
   refreshCart: () => Promise<void>;
   subtotal: number;
@@ -80,6 +81,32 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const updateCartItem = async (productId: string, quantity: number) => {
+    setError(null);
+    try {
+      const res = await fetchWithRefresh(`${API_BASE_URL}/protected/update-cart-item/${productId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ quantity }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data?.success === false) {
+        throw new Error(data?.message || `Failed to update cart item (${res.status})`);
+      }
+      // Update local state without full cart refresh to avoid UI flicker
+      setItems((prev) => prev.map((ci) => {
+        const id = typeof ci.item === 'string' ? ci.item : (ci.item as Product)?._id;
+        if (id === productId) {
+          return { ...ci, quantity };
+        }
+        return ci;
+      }));
+    } catch (err) {
+      setError((err as Error)?.message || 'Failed to update item');
+      throw err;
+    }
+  };
+
   const removeFromCart = async (productId: string) => {
     setError(null);
     try {
@@ -117,6 +144,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     isLoading,
     error,
     addToCart,
+    updateCartItem,
     removeFromCart,
     refreshCart,
     subtotal,

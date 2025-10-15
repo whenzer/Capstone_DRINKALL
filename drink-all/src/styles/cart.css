@@ -44,7 +44,7 @@
 .cart-item-actions { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 12px; }
 .cart-item-price { font-weight: 700; color: var(--primary-color); }
 .cart-qty { display: inline-flex; align-items: center; gap: 10px; }
-.qty-button { width: 32px; height: 32px; border: 1px solid var(--border); border-radius: 999px; background: #fff; color: var(--primary-color); font-weight: 700; box-shadow: var(--shadow); cursor: pointer; transition: var(--transition); }
+.qty-button { width: 32px; height: 32px; border: 1px solid var(--border); border-radius: 999px; background: #fff; color: var(--primary-color); font-weight: 700; box-shadow: var(--shadow); cursor: pointer; transition: var(--transition); display: flex; align-items: center; justify-content: center; line-height: 1; text-align: center; }
 .qty-button:hover { opacity: 0.95; transform: translateY(-1px); }
 .qty-button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 .qty-value { min-width: 24px; text-align: center; font-weight: 700; color: var(--primary-color); }

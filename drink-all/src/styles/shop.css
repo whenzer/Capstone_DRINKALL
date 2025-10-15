@@ -400,8 +400,11 @@ body.modal-open { overflow: hidden; }
   height: 36px;
   display: grid;
   place-items: center;
+  line-height: 0; /* prevent baseline offset for perfect centering */
+  padding: 0; /* ensure icon sits exactly centered */
   cursor: pointer;
 }
+.shop-modal-close svg { display: block; }
 .shop-modal-close:hover { background: var(--secondary-color); color: #111; }
 .shop-modal-content {
   display: grid;
