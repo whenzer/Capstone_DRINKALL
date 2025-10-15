@@ -378,6 +378,7 @@ const ShopPage: React.FC = () => {
                       tabIndex={0}
                       onClick={() => openModal(p)}
                       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') openModal(p); }}
+                      initial={false}
                       variants={fadeUp}
                       whileHover={{ y: -6 }}
                     >
