@@ -111,3 +111,15 @@ Content-Type: application/json
     "slug": "testing-courier",
     "trackingNumber": "ITOD-3-123456789112"
 } 
+
+###
+
+GET http://localhost:10000/shop/products
+
+###
+
+GET http://localhost:10000/shop/products/68ede7c9ec673851e490bb62
+
+###
+
+GET http://localhost:10000/shop/category/beer
