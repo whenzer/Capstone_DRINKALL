@@ -3,7 +3,7 @@ import crypto from "crypto";
 import Order from '../models/order.model.js';
 
 const aftership = new AfterShip(process.env.AFTERSHIP_API_KEY);
-const signatureHeader = process.env.AFTERSHIP_WEBHOOK_SECRET;
+const secret = process.env.AFTERSHIP_WEBHOOK_SECRET;
 
 export const handleAftershipWebhook = async (req, res) => {
     const signature = req.headers['aftership-signature'];
@@ -11,15 +11,14 @@ export const handleAftershipWebhook = async (req, res) => {
 
     try {
         // Verify the signature
-        const expectedSignature = crypto.createHmac('sha256', signatureHeader)
+        const expectedSignature = crypto.createHmac('sha256', secret)
             .update(payload)
-            .digest('hex');
+            .digest('base64');
 
         if (signature !== expectedSignature) {
             console.error('Invalid Aftership webhook signature');
             return res.status(400).send('Invalid signature');
         }
-
         // Process the webhook payload
         const { event, data } = payload;
         // Only handle tracking updates
