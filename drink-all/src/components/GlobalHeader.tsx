@@ -326,10 +326,11 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
 
           <nav className={`header-nav ${navOpen ? 'open' : ''}`}>
             <ul className="nav-links">
-              <li><a href="#products" className="nav-link">Products</a></li>
-              <li><a href="#promotions" className="nav-link">Promotions</a></li>
-              <li><a href="#services" className="nav-link">Services</a></li>
-              <li><a href="#testimonials" className="nav-link">Testimonials</a></li>
+              <li><a href="/shop" className="nav-link" onClick={() => setNavOpen(false)}>Products</a></li>
+              {/* Ensure section links navigate to the Landing page and anchor */}
+              <li><a href="/#promotions" className="nav-link" onClick={() => setNavOpen(false)}>Promotions</a></li>
+              <li><a href="/#services" className="nav-link" onClick={() => setNavOpen(false)}>Services</a></li>
+              <li><a href="/#testimonials" className="nav-link" onClick={() => setNavOpen(false)}>Testimonials</a></li>
             </ul>
           </nav>
 

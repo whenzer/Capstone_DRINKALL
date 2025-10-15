@@ -30,7 +30,7 @@ const GlobalFooter: React.FC = () => {
           <motion.div className="footer-column" variants={fadeUp}>
             <h4 className="footer-column-title">Shop</h4>
             <ul className="footer-link-list">
-              <li><a href="#" className="footer-link" aria-label="View All Products">All Products</a></li>
+              <li><a href="/shop" className="footer-link" aria-label="View All Products">All Products</a></li>
               <li><a href="#" className="footer-link" aria-label="View New Arrivals">New Arrivals</a></li>
               <li><a href="#" className="footer-link" aria-label="View Best Sellers">Best Sellers</a></li>
               <li><a href="#" className="footer-link" aria-label="View Deals">Deals</a></li>

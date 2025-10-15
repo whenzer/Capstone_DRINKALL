@@ -250,7 +250,7 @@ const LandingPage: React.FC = () => {
             style={{ y: heroYSpring, opacity: heroOpacitySpring, willChange: 'transform, opacity' }}
           >
             <motion.h1 className="hero-title" variants={fadeUp}>
-              Discover the Perfect Drink for Every Occasion
+             Discover the Perfect Drink for Every Occasion
             </motion.h1>
             <motion.p className="hero-subtitle" variants={fadeUp}>
               Premium spirits, expertly curated for the discerning palate
@@ -282,7 +282,7 @@ const LandingPage: React.FC = () => {
       <section id="products" className="products-section" ref={productsSectionRef}>
         <div className="container">
           <motion.div className="section-header" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.h2 className="section-title" variants={fadeUp}>Featured Proucts</motion.h2>
+            <motion.h2 className="section-title" variants={fadeUp}>Featured Products</motion.h2>
             <motion.p className="section-description" variants={fadeUp}>Hand-selected premium spirits from the world's finest distilleries</motion.p>
           </motion.div>
           <div className="products-carousel" style={{ willChange: 'transform' }}>
@@ -329,7 +329,7 @@ const LandingPage: React.FC = () => {
                         <div className="product-info">
                           <h3 className="product-name">{product.name}</h3>
                           <p className="product-description">{product.description || 'Premium selection curated for you'}</p>
-                          <div className="product-price">${product.price.toFixed(2)}</div>
+                          <div className="product-price">₱{product.price.toFixed(2)}</div>
                           <button className="add-to-cart-button" aria-label={`Add ${product.name} to cart`}>
                             <FiShoppingCart style={{ marginRight: 6 }} /> Add to Cart
                           </button>

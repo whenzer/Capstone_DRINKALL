@@ -25,6 +25,9 @@ body {
   min-height: 100vh;
 }
 
+/* Smooth anchor navigation across routes */
+html { scroll-behavior: smooth; }
+
 #root {
   width: 100%;
 }
