@@ -17,11 +17,30 @@ export const checkout = async (req, res) => {
     try {
         console.log("Checkout request body:", req.body);
         const user = await User.findById(req.user._id, 'cart').populate('cart.item', 'name price measurement image');
+        // check stock availability
+        for (const selected of req.body.selectedItems) {
+            const cartItem = user.cart.find(ci => ci._id.toString() === selected.cartId);
+            if (!cartItem) {
+                return res.status(400).json({ success: false, message: `Cart item with ID ${selected.cartId} not found` });
+            }
+            const product = await Product.findById(cartItem.item._id);
+            if (!product) {
+                return res.status(404).json({ success: false, message: `Product for cart item ID ${selected.cartId} not found` });
+            }
+            if (product.stock < cartItem.quantity) {
+                return res.status(400).json({ success: false, message: `Insufficient stock for product ${product.name}` });
+            }
+        }
         // calculate shipping fee
         const userRegion = req.body.region;
         if (!user) {
             return res.status(404).json({ success: false, message: "User not found" });
         }
+
+        if (!user.cart || user.cart.length === 0) {
+            return res.status(400).json({ success: false, message: "Cart is empty" });
+        }
+
         const selectedCartItems = user.cart.filter(cartItem => 
             req.body.selectedItems.some(selected => selected.cartId === cartItem._id.toString())
         );
