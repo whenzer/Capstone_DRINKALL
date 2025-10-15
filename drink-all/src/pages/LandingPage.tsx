@@ -11,13 +11,23 @@ import cocktailImage from '../assets/images/cocktails.jpg';
 import blackLabelImage from '../assets/images/BlackLabel.jpg';
 import jagermeisterImage from '../assets/images/jagermeister.jpg';
 import blueLabelImage from '../assets/images/BlueLabel.jpg';
+import { API_BASE_URL } from '../utils/apiService';
 
-interface Product {
-  id: number;
+interface BackendProduct {
+  _id: string;
   name: string;
   price: number;
-  image: string;
-  description: string;
+  image?: string;
+  description?: string;
+  category?: string;
+  measurement?: string;
+  origin?: string;
+  rating?: number;
+}
+
+interface LandingResponse {
+  topProducts: BackendProduct[];
+  categoryProducts: Record<string, BackendProduct[]>;
 }
 
 interface Testimonial {
@@ -39,60 +49,104 @@ const LandingPage: React.FC = () => {
   
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [topProducts, setTopProducts] = useState<BackendProduct[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
-  // Sample featured products
-  const featuredProducts: Product[] = [
+  // Always-available sample products (fallback)
+  const sampleProducts: BackendProduct[] = [
     {
-      id: 1,
-      name: 'Premium Black Label',
-      price: 49.99,
+      _id: 'sample-1',
+      name: 'Macallan 18 Year Old',
+      price: 299.99,
       image: blackLabelImage,
-      description: 'Our flagship premium blend with rich flavor notes'
+      description: 'Aged in European oak sherry casks, delivering rich dried fruit and spice notes',
+      rating: 0,
     },
     {
-      id: 2,
-      name: 'Signature Blue Label',
-      price: 59.99,
+      _id: 'sample-2',
+      name: 'Johnnie Walker Blue Label',
+      price: 199.99,
       image: blueLabelImage,
-      description: 'Smooth and refined with a unique character'
+      description: 'The pinnacle of blended Scotch whisky with exceptional smoothness',
+      rating: 0,
     },
     {
-      id: 3,
-      name: 'Classic Jagermeister',
-      price: 39.99,
+      _id: 'sample-3',
+      name: 'Jägermeister Reserve',
+      price: 89.99,
       image: jagermeisterImage,
-      description: 'Traditional herbal liqueur with complex taste'
+      description: 'Premium herbal liqueur aged in oak barrels for enhanced complexity',
+      rating: 0,
     },
     {
-      id: 4,
-      name: 'Craft Cocktail Set',
-      price: 29.99,
+      _id: 'sample-4',
+      name: 'Dom Pérignon Vintage',
+      price: 189.99,
       image: cocktailImage,
-      description: 'Perfect for creating professional cocktails at home'
+      description: 'Prestige cuvée champagne with exceptional finesse and elegance',
+      rating: 0,
+    },
+    {
+      _id: 'sample-5',
+      name: 'Hennessy XO',
+      price: 149.99,
+      image: cocktailImage,
+      description: 'Extra Old cognac with rich, complex flavors and exceptional depth',
+      rating: 0,
     }
   ];
+
+  // Fetch landing data (Featured products)
+  useEffect(() => {
+    let alive = true;
+    const loadLanding = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const response = await fetch(`${API_BASE_URL}/landing`, {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!response.ok) {
+          throw new Error(`Failed to load featured products (${response.status})`);
+        }
+        const data: LandingResponse = await response.json();
+        const products = Array.isArray(data?.topProducts) ? data.topProducts : [];
+        if (alive) {
+          setTopProducts(products.length > 0 ? products.slice(0, 5) : []);
+        }
+      } catch (err) {
+        const message = (err as Error)?.message || 'Failed to load featured products.';
+        if (alive) setError(message);
+      } finally {
+        if (alive) setIsLoading(false);
+      }
+    };
+    loadLanding();
+    return () => { alive = false; };
+  }, []);
 
   // Sample testimonials
   const testimonials: Testimonial[] = [
     {
       id: 1,
       name: 'Sarah Johnson',
-      role: 'Cocktail Enthusiast',
-      content: 'The quality of products here is unmatched. I love how easy it is to find everything I need for my home bar.',
+      role: 'Spirits Collector',
+      content: 'DrinkAll has transformed my collection with their exceptional curation. Every bottle tells a story of craftsmanship and heritage.',
       avatar: 'https://randomuser.me/api/portraits/women/44.jpg'
     },
     {
       id: 2,
       name: 'Michael Chen',
-      role: 'Professional Bartender',
-      content: 'As a bartender, I rely on DrinkAll for consistent quality and excellent customer service. Highly recommended!',
+      role: 'Master Sommelier',
+      content: 'The expertise and attention to detail at DrinkAll is unparalleled. They understand the nuances that make each spirit special.',
       avatar: 'https://randomuser.me/api/portraits/men/32.jpg'
     },
     {
       id: 3,
       name: 'Emily Rodriguez',
-      role: 'Home Entertainer',
-      content: 'The selection is incredible and the delivery is always on time. My parties have never been better!',
+      role: 'Luxury Hospitality',
+      content: 'Our guests consistently praise the quality and presentation. DrinkAll has elevated our service to new heights.',
       avatar: 'https://randomuser.me/api/portraits/women/68.jpg'
     }
   ];
@@ -120,16 +174,16 @@ const LandingPage: React.FC = () => {
     return () => clearInterval(timer);
   }, []);
 
-  // Simulated initial loading state for skeletons
-  useEffect(() => {
-    const t = setTimeout(() => setIsLoading(false), 700);
-    return () => clearTimeout(t);
-  }, []);
+  // Remove simulated loader; now tied to API fetch
 
   // Framer Motion variants
   const fadeUp = {
     hidden: { opacity: 0, y: 24 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: 'easeOut' } }
+    visible: { 
+      opacity: 1, 
+      y: 0, 
+      transition: { duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] } 
+    }
   };
 
   const stagger = {
@@ -199,7 +253,7 @@ const LandingPage: React.FC = () => {
               Discover the Perfect Drink for Every Occasion
             </motion.h1>
             <motion.p className="hero-subtitle" variants={fadeUp}>
-              Premium selection, expertly curated, delivered to your door
+              Premium spirits, expertly curated for the discerning palate
             </motion.p>
             <motion.div className="hero-cta" variants={fadeUp}>
               <motion.button
@@ -228,20 +282,19 @@ const LandingPage: React.FC = () => {
       <section id="products" className="products-section" ref={productsSectionRef}>
         <div className="container">
           <motion.div className="section-header" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.h2 className="section-title" variants={fadeUp}>Featured Products</motion.h2>
-            <motion.p className="section-description" variants={fadeUp}>Discover our handpicked selection of premium beverages</motion.p>
+            <motion.h2 className="section-title" variants={fadeUp}>Featured Proucts</motion.h2>
+            <motion.p className="section-description" variants={fadeUp}>Hand-selected premium spirits from the world's finest distilleries</motion.p>
           </motion.div>
-          <motion.div
-            className="products-grid"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={stagger}
-            style={{ y: productsYSpring, willChange: 'transform' }}
-          >
-            {isLoading
-              ? Array.from({ length: 4 }).map((_, i) => (
-                  <div key={`skeleton-${i}`} className="product-card skeleton-card" aria-hidden="true">
+          <div className="products-carousel" style={{ willChange: 'transform' }}>
+            {error && (
+              <div className="section-description" role="alert" style={{ color: '#b00020', marginBottom: '16px' }}>
+                {error}
+              </div>
+            )}
+            {isLoading ? (
+              <div style={{ display: 'flex', overflow: 'hidden' }}>
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={`skeleton-${i}`} className="product-card skeleton-card" aria-hidden="true" style={{ minWidth: 280, marginRight: 24 }}>
                     <div className="skeleton-image shimmer" />
                     <div className="product-info">
                       <div className="skeleton-line shimmer" style={{ width: '70%' }} />
@@ -250,28 +303,44 @@ const LandingPage: React.FC = () => {
                       <div className="skeleton-button shimmer" />
                     </div>
                   </div>
-                ))
-              : featuredProducts.map((product) => (
-                  <motion.div key={product.id} className="product-card hover-lift" variants={fadeUp} whileHover={{ scale: 1.02 }}>
-                    <div className="product-image-container">
-                      <LazyLoadImage src={product.image} alt={product.name} className="product-image" effect="blur" />
-                      <div className="product-overlay">
-                        <button className="quick-view-button" aria-label={`Quick view ${product.name}`}>
-                          <FiEye style={{ marginRight: 6 }} /> Quick View
-                        </button>
-                      </div>
-                    </div>
-                    <div className="product-info">
-                      <h3 className="product-name">{product.name}</h3>
-                      <p className="product-description">{product.description}</p>
-                      <div className="product-price">${product.price.toFixed(2)}</div>
-                      <button className="add-to-cart-button" aria-label={`Add ${product.name} to cart`}>
-                        <FiShoppingCart style={{ marginRight: 6 }} /> Add to Cart
-                      </button>
-                    </div>
-                  </motion.div>
                 ))}
-          </motion.div>
+              </div>
+            ) : (
+              (() => {
+                const displayProducts = (topProducts && topProducts.length > 0 ? topProducts : sampleProducts).slice(0, 5);
+                const marqueeProducts = [...displayProducts, ...displayProducts];
+                return (
+                  <motion.div
+                    className="carousel-track"
+                    animate={{ x: ['0%', '-50%'] }}
+                    transition={{ duration: 30, repeat: Infinity, ease: 'linear' }}
+                    style={{ y: productsYSpring }}
+                  >
+                    {marqueeProducts.map((product, idx) => (
+                      <div key={`${product._id}-${idx}`} className="product-card hover-lift" style={{ minWidth: 280, marginRight: 24 }}>
+                        <div className="product-image-container">
+                          <LazyLoadImage src={(product.image || '').replace(/[`]/g, '').trim() || cocktailImage} alt={product.name} className="product-image" effect="blur" />
+                          <div className="product-overlay">
+                            <button className="quick-view-button" aria-label={`Quick view ${product.name}`}>
+                              <FiEye style={{ marginRight: 6 }} /> Quick View
+                            </button>
+                          </div>
+                        </div>
+                        <div className="product-info">
+                          <h3 className="product-name">{product.name}</h3>
+                          <p className="product-description">{product.description || 'Premium selection curated for you'}</p>
+                          <div className="product-price">${product.price.toFixed(2)}</div>
+                          <button className="add-to-cart-button" aria-label={`Add ${product.name} to cart`}>
+                            <FiShoppingCart style={{ marginRight: 6 }} /> Add to Cart
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </motion.div>
+                );
+              })()
+            )}
+          </div>
           <div className="view-all-container">
             <motion.button className="view-all-button" aria-label="View all products" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }} onClick={() => document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })}>
               View All Products
@@ -285,8 +354,8 @@ const LandingPage: React.FC = () => {
         <div className="container">
           <motion.div className="promotion-banner" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
             <motion.div className="promotion-content" variants={fadeUp}>
-              <h2 className="promotion-title">Limited Time Offer</h2>
-              <p className="promotion-description">Get 20% off on all premium spirits this week only!</p>
+              <h2 className="promotion-title">Exclusive Collection</h2>
+              <p className="promotion-description">Discover rare and limited-edition spirits from renowned distilleries worldwide</p>
               <div className="countdown-timer">
                 <div className="countdown-item">
                   <div className="countdown-number">{countdown.days}</div>
@@ -305,8 +374,8 @@ const LandingPage: React.FC = () => {
                   <div className="countdown-label">Seconds</div>
                 </div>
               </div>
-              <motion.button className="promotion-button" aria-label="Shop the sale" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }} onClick={() => document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })}>
-                Shop the Sale
+              <motion.button className="promotion-button" aria-label="Explore Collection" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }} onClick={() => document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })}>
+                Explore Collection
               </motion.button>
             </motion.div>
           </motion.div>
@@ -317,29 +386,29 @@ const LandingPage: React.FC = () => {
       <section id="services" className="features-section">
         <div className="container">
           <motion.div className="section-header" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.h2 className="section-title" variants={fadeUp}>Why Choose DrinkAll</motion.h2>
-            <motion.p className="section-description" variants={fadeUp}>Experience the best in beverage delivery and service</motion.p>
+            <motion.h2 className="section-title" variants={fadeUp}>The DrinkAll Difference</motion.h2>
+            <motion.p className="section-description" variants={fadeUp}>Uncompromising quality, exceptional service, and unparalleled expertise</motion.p>
           </motion.div>
           <motion.div className="features-grid" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
             <motion.div className="feature-card glass-card" variants={fadeUp} whileHover={{ y: -6 }}>
               <div className="feature-icon"><FiTruck /></div>
-              <h3 className="feature-title">Fast Delivery</h3>
-              <p className="feature-description">Get your order delivered within 24 hours</p>
+              <h3 className="feature-title">Premium Delivery</h3>
+              <p className="feature-description">Temperature-controlled delivery ensuring perfect condition</p>
             </motion.div>
             <motion.div className="feature-card glass-card" variants={fadeUp} whileHover={{ y: -6 }}>
               <div className="feature-icon"><FiAward /></div>
-              <h3 className="feature-title">Expert Curation</h3>
-              <p className="feature-description">Our experts select only the finest products</p>
+              <h3 className="feature-title">Master Curation</h3>
+              <p className="feature-description">Handpicked by spirits experts and master sommeliers</p>
             </motion.div>
             <motion.div className="feature-card glass-card" variants={fadeUp} whileHover={{ y: -6 }}>
               <div className="feature-icon"><FiShield /></div>
-              <h3 className="feature-title">Secure Payment</h3>
-              <p className="feature-description">Encrypted and protected checkout every time</p>
+              <h3 className="feature-title">Authenticity Guaranteed</h3>
+              <p className="feature-description">Every bottle verified for authenticity and provenance</p>
             </motion.div>
             <motion.div className="feature-card glass-card" variants={fadeUp} whileHover={{ y: -6 }}>
               <div className="feature-icon"><FiHeadphones /></div>
-              <h3 className="feature-title">Support</h3>
-              <p className="feature-description">Friendly, responsive customer service</p>
+              <h3 className="feature-title">Concierge Service</h3>
+              <p className="feature-description">Personal spirits consultant for every customer</p>
             </motion.div>
           </motion.div>
         </div>
@@ -349,8 +418,8 @@ const LandingPage: React.FC = () => {
       <section id="testimonials" className="testimonials-section">
         <div className="container">
           <motion.div className="section-header" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.h2 className="section-title" variants={fadeUp}>What Our Customers Say</motion.h2>
-            <motion.p className="section-description" variants={fadeUp}>Hear from people who love our products and services</motion.p>
+            <motion.h2 className="section-title" variants={fadeUp}>Trusted by Connoisseurs</motion.h2>
+            <motion.p className="section-description" variants={fadeUp}>Discover why discerning spirits enthusiasts choose DrinkAll</motion.p>
           </motion.div>
           <motion.div className="testimonials-grid" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
             {testimonials.map(testimonial => (
@@ -375,8 +444,8 @@ const LandingPage: React.FC = () => {
       <section className="newsletter-section">
         <div className="container">
           <motion.div className="newsletter-content" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.h2 className="newsletter-title" variants={fadeUp}>Subscribe to Our Newsletter</motion.h2>
-            <motion.p className="newsletter-description" variants={fadeUp}>Stay updated with the latest products and offers</motion.p>
+            <motion.h2 className="newsletter-title" variants={fadeUp}>Join the Connoisseur Circle</motion.h2>
+            <motion.p className="newsletter-description" variants={fadeUp}>Exclusive access to rare releases, expert insights, and member-only events</motion.p>
             <motion.div className="newsletter-form" variants={fadeUp}>
               <input type="email" placeholder="Enter your email address" aria-label="Email address" />
               <motion.button className="subscribe-button" aria-label="Subscribe" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }}>

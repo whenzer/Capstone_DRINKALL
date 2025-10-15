@@ -5,7 +5,7 @@ import { BiLogOut } from 'react-icons/bi';
 import { IoIosClose, IoMdArrowRoundBack } from 'react-icons/io';
 import { BiHide, BiShow } from 'react-icons/bi';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
-import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
+import { API_BASE_URL } from '../utils/apiService';
 import zxcvbn from 'zxcvbn';
 import logo from '../assets/images/DrinkAllLogo.png';
 import yellowLogo from '../assets/images/Drink-all-Yellow.png';
@@ -283,7 +283,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
         dateofbirth: regDob,
       };
 
-      const response = await fetchWithRefresh(`${API_BASE_URL}/api/user/register`, {
+      const response = await fetch(`${API_BASE_URL}/api/user/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
