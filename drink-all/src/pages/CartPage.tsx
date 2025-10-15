@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { IoCartOutline } from 'react-icons/io5';
 import { MdDeleteForever } from 'react-icons/md';
 import GlobalHeader from '../components/GlobalHeader';
@@ -9,6 +9,7 @@ import '../styles/cart.css';
 const CartPage: React.FC = () => {
   const { items, isLoading, error, updateCartItem, removeFromCart, subtotal } = useCart();
   const [workingIds, setWorkingIds] = useState<Record<string, boolean>>({});
+  const [selectedCartIds, setSelectedCartIds] = useState<string[]>([]);
 
   const isAuthenticated = !!localStorage.getItem('accessToken');
 
@@ -46,6 +47,48 @@ const CartPage: React.FC = () => {
     }
   };
 
+  const getCartItemId = (ci: { _id?: string; item: any }) => {
+    const p = typeof ci.item === 'object' ? ci.item : undefined;
+    const productId = p?._id || String(ci.item);
+    return ci._id || productId;
+  };
+
+  const isAllSelected = useMemo(() => {
+    if (items.length === 0) return false;
+    return items.every((ci) => selectedCartIds.includes(getCartItemId(ci)));
+  }, [items, selectedCartIds]);
+
+  const toggleSelectAll = () => {
+    if (isAllSelected) {
+      setSelectedCartIds([]);
+    } else {
+      const allIds = items.map((ci) => getCartItemId(ci));
+      setSelectedCartIds(allIds);
+    }
+  };
+
+  const toggleSelect = (cartId: string) => {
+    setSelectedCartIds((prev) =>
+      prev.includes(cartId) ? prev.filter((id) => id !== cartId) : [...prev, cartId]
+    );
+  };
+
+  const selectedSubtotal = useMemo(() => {
+    return items.reduce((sum, ci) => {
+      const p = typeof ci.item === 'object' ? ci.item : undefined;
+      const price = typeof p?.price === 'number' ? p.price : 0;
+      const id = getCartItemId(ci);
+      return selectedCartIds.includes(id) ? sum + price * ci.quantity : sum;
+    }, 0);
+  }, [items, selectedCartIds]);
+
+  // Persist selection for checkout page
+  useEffect(() => {
+    try {
+      localStorage.setItem('selectedCartIds', JSON.stringify(selectedCartIds));
+    } catch {}
+  }, [selectedCartIds]);
+
   return (
     <div className="cart-page">
       <GlobalHeader />
@@ -54,6 +97,20 @@ const CartPage: React.FC = () => {
           <header className="cart-header">
             <h1 className="cart-title"><IoCartOutline size={28} aria-hidden="true" /> Your Cart</h1>
             <p className="cart-subtitle">Review items and manage quantities in real-time</p>
+            {items.length > 0 && (
+              <div className="cart-select-controls">
+                <button
+                  className="select-all-button"
+                  onClick={toggleSelectAll}
+                  aria-label={isAllSelected ? 'Deselect all items' : 'Select all items'}
+                >
+                  {isAllSelected ? 'Deselect All' : 'Select All'}
+                </button>
+                <span className="selected-count" aria-live="polite">
+                  {selectedCartIds.length} selected
+                </span>
+              </div>
+            )}
           </header>
 
           {!isAuthenticated && (
@@ -81,9 +138,20 @@ const CartPage: React.FC = () => {
                 {items.map((ci) => {
                   const p = typeof ci.item === 'object' ? ci.item : undefined;
                   const productId = p?._id || (ci.item as string);
+                  const cartItemId = ci._id || productId;
                   const working = !!workingIds[productId];
+                  const selected = selectedCartIds.includes(cartItemId);
                   return (
-                    <div className="cart-item" key={productId}>
+                    <div className={`cart-item ${selected ? 'selected' : ''}`} key={productId}>
+                      <div className="cart-item-select">
+                        <input
+                          type="checkbox"
+                          className="cart-select-radio"
+                          checked={selected}
+                          onChange={() => toggleSelect(cartItemId)}
+                          aria-label={`Select ${p?.name || 'Product'} for checkout`}
+                        />
+                      </div>
                       <div className="cart-item-media">
                         {p?.image ? (
                           <img src={p.image} alt={p?.name || 'Product'} className="cart-item-image" />
@@ -138,11 +206,24 @@ const CartPage: React.FC = () => {
               <aside className="cart-summary">
                 <h2 className="summary-title">Order Summary</h2>
                 <div className="summary-row">
-                  <span>Subtotal</span>
-                  <span className="summary-amount">₱{subtotal.toFixed(2)}</span>
+                  <span>Selected Subtotal</span>
+                  <span className="summary-amount">₱{selectedSubtotal.toFixed(2)}</span>
                 </div>
+                {selectedCartIds.length !== items.length && (
+                  <div className="summary-row">
+                    <span>Total (all items)</span>
+                    <span className="summary-amount">₱{subtotal.toFixed(2)}</span>
+                  </div>
+                )}
                 <p className="summary-note">Shipping and taxes calculated at checkout.</p>
-                <a href="/checkout" className="checkout-button" aria-label="Proceed to checkout">Proceed to Checkout</a>
+                <a
+                  href={selectedCartIds.length > 0 ? '/checkout' : '#'}
+                  className={`checkout-button ${selectedCartIds.length === 0 ? 'disabled' : ''}`}
+                  aria-label="Proceed to checkout"
+                  aria-disabled={selectedCartIds.length === 0}
+                >
+                  Proceed to Checkout
+                </a>
               </aside>
             </div>
           )}
