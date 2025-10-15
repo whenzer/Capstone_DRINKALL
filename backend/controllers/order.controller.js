@@ -102,9 +102,56 @@ export const checkout = async (req, res) => {
     }
 }
 
+export const payExistingOrder = async (req, res) => {
+    const { orderId } = req.params;
+    try {
+        const order = await Order.findById(orderId);
+        if (!order) {
+            return res.status(404).json({ success: false, message: "Order not found" });
+        }
+        if (order.user.toString() !== req.user._id.toString()) {
+            return res.status(403).json({ success: false, message: "Unauthorized access to this order" });
+        }
+        if (order.paymentMethod === 'Cash on Delivery') {
+            return res.status(400).json({ success: false, message: "This order is set for Cash on Delivery" });
+        }
+        const paymentIntent = await stripeClient.paymentIntents.retrieve(order.paymentIntentId);
+        if (paymentIntent.status === 'succeeded') {
+            return res.status(400).json({ success: false, message: "Order is already paid" });
+        }
+        if (!paymentIntent) {
+            // create new payment intent
+            const newPaymentIntent = await stripeClient.paymentIntents.create({
+                amount: Math.round(order.totalAmount * 100), // amount in cents
+                currency: 'php',
+                payment_method_types: ['card'],
+                metadata: { orderId: order._id.toString() }
+            });
+            order.paymentIntentId = newPaymentIntent.id;
+            await order.save();
+            return res.status(200).json({ success: true, clientSecret: newPaymentIntent.client_secret });
+        }
+        if (paymentIntent.status === 'canceled') {
+            const newPaymentIntent = await stripeClient.paymentIntents.create({
+                amount: Math.round(order.totalAmount * 100), // amount in cents
+                currency: 'php',
+                payment_method_types: ['card'],
+                metadata: { orderId: order._id.toString() }
+            });
+            order.paymentIntentId = newPaymentIntent.id;
+            await order.save();
+            return res.status(200).json({ success: true, clientSecret: newPaymentIntent.client_secret });
+        }
+        res.status(200).json({ success: true, clientSecret: paymentIntent.client_secret });
+    } catch (error) {
+        console.error("Error processing payment for existing order:", error);
+        return res.status(500).json({ success: false, message: "Internal server error" });
+    }
+}
+
 export const getUserOrders = async (req, res) => {
     try {
-        const orders = await Order.find({ user: req.user._id }).populate('items.productId', 'name price measurement image').sort({ createdAt: -1 });
+        const orders = await Order.find({ user: req.user._id }, '-paymentIntentId').populate('items.productId', 'name price measurement image').sort({ createdAt: -1 });
         res.status(200).json({ success: true, orders });
     }
     catch (error) {
