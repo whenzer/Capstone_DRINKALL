@@ -302,7 +302,20 @@ const PurchasesPage: React.FC = () => {
                               <div className="purchase-price">₱{lineTotal.toFixed(2)}</div>
                               {mapToTab(order.status) === 'Completed' && (
                                 <div className="purchase-rate">
-                                  <button className="po-button" onClick={(e) => { e.stopPropagation(); setRatingProductId(typeof it.productId === 'object' ? it.productId._id : String(it.productId)); setRatingOrderId(order._id); setRatingModalOpen(true); }}>Rate</button>
+                                  {(() => {
+                                    const already = !!(it as any).rated;
+                                    const pid = typeof it.productId === 'object' ? it.productId._id : String(it.productId);
+                                    return (
+                                      <button
+                                        className="po-button"
+                                        onClick={(e) => { e.stopPropagation(); if (!already) { setRatingProductId(pid); setRatingOrderId(order._id); setRatingModalOpen(true); } }}
+                                        disabled={already}
+                                        aria-disabled={already}
+                                      >
+                                        {already ? 'Rated' : 'Rate'}
+                                      </button>
+                                    );
+                                  })()}
                                 </div>
                               )}
                             </div>

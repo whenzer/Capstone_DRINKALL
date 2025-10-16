@@ -22,7 +22,8 @@ const orderSchema = new mongoose.Schema({
                 type: Number,
                 required: true,
                 min: 0
-            }
+            },
+            rated: { type: Boolean, default: false }
         }
     ],
     totalAmount: {

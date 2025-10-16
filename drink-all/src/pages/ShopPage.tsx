@@ -38,6 +38,7 @@ const ShopPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [showModalReviews, setShowModalReviews] = useState(false);
+  const [expandedReviews, setExpandedReviews] = useState<Record<string, boolean>>({});
   const { addToCart: addToCartApi } = useCart();
   const [cartNotice, setCartNotice] = useState<string | null>(null);
   const [cartError, setCartError] = useState<string | null>(null);
@@ -583,11 +584,12 @@ const ShopPage: React.FC = () => {
           onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}
         >
           <div className="shop-modal">
-            <button className="shop-modal-close" aria-label="Close product details" onClick={closeModal}>
-              <IoIosClose size={24} />
-            </button>
             <div className="shop-modal-inner">
               <div className="shop-modal-main">
+                {/* Move close inside the visual modal so it sits anchored to the product card */}
+                <button className="shop-modal-close" aria-label="Close product details" onClick={closeModal}>
+                  <IoIosClose size={24} />
+                </button>
                 <div className="shop-modal-image-wrap">
                   <LazyLoadImage src={activeProduct.image} alt={activeProduct.name} className="shop-modal-image" effect="blur" />
                 </div>
@@ -652,16 +654,33 @@ const ShopPage: React.FC = () => {
                     const r = rv?.rating ?? {};
                     const star = r?.star ?? 0;
                     const txt = r?.review ?? '';
-                    const user = rv?.userId && (rv.userId.firstname || rv.userId.name) ? (rv.userId.firstname || rv.userId.name) : '';
+                    const uid = rv?._id ?? `idx-${idx}`;
+                    // Build full user name: prefer firstname + lastname, else fallback to name
+                    const first = rv?.userId?.firstname;
+                    const last = rv?.userId?.lastname;
+                    const nameFallback = rv?.userId?.name;
+                    const user = first || last ? [first, last].filter(Boolean).join(' ') : (nameFallback || '');
+                    const key = `rev-${uid}`;
+                    const isExpanded = !!expandedReviews[key];
+                    const showToggle = txt && txt.length > 180; // only show toggle for long reviews
                     return (
-                      <div className="shop-modal-review-item" key={`rev-${idx}`}>
+                      <div className="shop-modal-review-item" key={key}>
                         <div className="review-item-stars" aria-hidden>
                           {Array.from({ length: 5 }).map((_, j) => (
                             <span key={j} className={`star ${j < Math.round(star) ? 'filled' : ''}`}>{j < Math.round(star) ? '★' : '☆'}</span>
                           ))}
                         </div>
                         <div className="review-item-body">
-                          <div className="review-item-text multi-line">{txt}</div>
+                          <div className={`review-item-text ${isExpanded ? 'expanded' : 'multi-line'}`}>{txt}</div>
+                          {showToggle && (
+                            <button
+                              className="review-expand-toggle"
+                              onClick={() => setExpandedReviews((prev) => ({ ...prev, [key]: !prev[key] }))}
+                              aria-expanded={isExpanded}
+                            >
+                              {isExpanded ? 'Show less' : 'Read more'}
+                            </button>
+                          )}
                           {user && <div className="review-item-by">— {user}</div>}
                         </div>
                       </div>

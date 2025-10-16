@@ -85,12 +85,19 @@ export const rateProduct = async (req, res) => {
             return res.status(400).json({ success: false, message: "This product was not part of the specified order" });
         }
         // check if user already rated this product for this order
-        const alreadyRated = product.ratings.some(r => r.orderId.toString() === orderId && r.userId.toString() === req.user._id.toString());
+        const alreadyRated = order.items.some(item => item.productId.toString() === productId && item.rated);
         if (alreadyRated) {
             return res.status(400).json({ success: false, message: "You have already rated this product for the given order" });
         }
         product.ratings.push({ orderId, userId: req.user._id, rating: { star, review } });
         await product.save();
+        order.items = order.items.map(item => {
+            if (item.productId.toString() === productId) {
+                item.rated = true;
+            }
+            return item;
+        });
+        await order.save();
         res.status(200).json({ success: true, message: "Product rated successfully", data: product });
     } catch (error) {
         res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
