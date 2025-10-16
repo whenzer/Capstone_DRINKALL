@@ -8,7 +8,7 @@ import { IoCartOutline } from 'react-icons/io5';
 import { useCart } from '../utils/cartContext';
 import { BiHide, BiShow } from 'react-icons/bi';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
-import { API_BASE_URL } from '../utils/apiService';
+import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import zxcvbn from 'zxcvbn';
 import logo from '../assets/images/DrinkAllLogo.png';
 import yellowLogo from '../assets/images/Drink-all-Yellow.png';
@@ -231,11 +231,68 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
         const message = data?.message || 'Invalid credentials. Please try again.';
         setErrors((prev) => ({ ...prev, form: message }));
       } else {
-        localStorage.setItem('accessToken', data.accessToken);
-        if (data.refreshToken) localStorage.setItem('refreshToken', data.refreshToken);
-        closeSignIn();
-        // Refresh landing page to reflect logged-in state
-        window.location.reload();
+          localStorage.setItem('accessToken', data.accessToken);
+          if (data.refreshToken) localStorage.setItem('refreshToken', data.refreshToken);
+          // Attempt same-tab merge of guest_cart before reload to avoid
+          // in-flight requests being cancelled by navigation (fixes Edge/localhost timing)
+          try {
+            const raw = localStorage.getItem('guest_cart');
+            if (raw) {
+              const guestItems = JSON.parse(raw) as Array<{ _id: string; quantity: number; price?: number }>;
+              if (Array.isArray(guestItems) && guestItems.length > 0) {
+                // Fetch current server cart map
+                try {
+                  const res = await fetchWithRefresh(`${API_BASE_URL}/protected/view-cart`, { method: 'GET', headers: { Accept: 'application/json' } });
+                  let serverMap = new Map<string, { quantity: number }>();
+                  if (res.ok) {
+                    const d = await res.json().catch(() => ({}));
+                    const serverCart = Array.isArray(d?.cart) ? d.cart : [];
+                    for (const ci of serverCart) {
+                      const pid = typeof ci.item === 'string' ? ci.item : (ci.item as any)?._id;
+                      if (!pid) continue;
+                      serverMap.set(pid, { quantity: ci.quantity });
+                    }
+                  }
+
+                  let mergedCount = 0;
+                  let mergedTotal = 0;
+                  for (const g of guestItems) {
+                    try {
+                      const existing = serverMap.get(g._id);
+                      if (existing) {
+                        const newQty = (existing.quantity || 0) + (g.quantity || 0);
+                        await fetchWithRefresh(`${API_BASE_URL}/protected/update-cart-item/${g._id}`, {
+                          method: 'PUT',
+                          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                          body: JSON.stringify({ quantity: newQty }),
+                        });
+                        mergedCount += g.quantity || 0;
+                        mergedTotal += (g.price || 0) * (g.quantity || 0);
+                      } else {
+                        await fetchWithRefresh(`${API_BASE_URL}/protected/add-to-cart`, {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                          body: JSON.stringify({ productId: g._id, quantity: g.quantity || 1 }),
+                        });
+                        mergedCount += g.quantity || 0;
+                        mergedTotal += (g.price || 0) * (g.quantity || 0);
+                      }
+                    } catch {
+                      // best-effort; continue
+                    }
+                  }
+                  // Clear guest cart now that we've attempted merge in this tab
+                  try { localStorage.removeItem('guest_cart'); } catch {}
+                  try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch {}
+                  try { localStorage.setItem('guest_cart_merged', JSON.stringify({ count: mergedCount, total: mergedTotal })); } catch {}
+                } catch {}
+              }
+            }
+          } catch {}
+
+          closeSignIn();
+          // Refresh landing page to reflect logged-in state
+          window.location.reload();
       }
     } catch (err) {
       setErrors((prev) => ({ ...prev, form: 'Login failed. Please try again.' }));

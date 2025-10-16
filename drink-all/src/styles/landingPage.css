@@ -252,8 +252,15 @@ body {
 .products-carousel {
   position: relative;
   overflow-x: auto;
-  overflow-y: hidden;
+  /* allow visible vertical overflow so shadows and taller cards aren't clipped */
+  overflow-y: visible;
   scroll-behavior: smooth;
+  /* give some bottom breathing room for shadows / hover transforms */
+  padding-bottom: var(--spacing-md);
+  padding-top: 30px;
+  /* horizontal padding so first/last cards have breathing room from container edge */
+  padding-left: var(--spacing-lg);
+  padding-right: var(--spacing-lg);
 }
 
 .products-carousel::-webkit-scrollbar { display: none; }
@@ -262,7 +269,8 @@ body {
 .lp-carousel-track {
   display: flex;
   gap: var(--spacing-lg);
-  align-items: stretch;
+  /* prevent children from stretching to the track's height so cards keep their natural size */
+  align-items: flex-start;
 }
 
 .carousel-controls {
@@ -311,6 +319,8 @@ body {
   box-shadow: 0 4px 20px var(--shadow-light);
   transition: all var(--transition-normal);
   border: 1px solid var(--border-color);
+  /* restored default card min-height so cards don't expand with carousel */
+  min-height: 540px;
 }
 
 .lp-card:hover {
@@ -321,7 +331,7 @@ body {
 
 .lp-image-container {
   position: relative;
-  height: 250px;
+  height: 340px; /* restored original featured image height */
   overflow: hidden;
 }
 
@@ -350,28 +360,13 @@ body {
   transition: opacity var(--transition-normal);
 }
 
-.lp-card:hover .lp-overlay {
-  opacity: 1;
-}
-
-.lp-quick-view {
-  padding: 10px 20px;
-  background-color: var(--accent-color);
-  color: var(--primary-color);
-  border: none;
-  border-radius: 4px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all var(--transition-normal);
-}
-
 .lp-quick-view:hover {
   background-color: var(--secondary-color);
   color: var(--accent-color);
 }
 
 .lp-info {
-  padding: var(--spacing-md);
+  padding: calc(var(--spacing-md) + 6px);
 }
 
 .lp-name {
@@ -390,10 +385,32 @@ body {
 }
 
 .lp-price {
-  font-size: 1.5rem;
-  font-weight: var(--font-weight-bold);
+  font-size: 1.35rem;
+  font-weight: var(--font-weight-extrabold);
   color: var(--secondary-color);
-  margin-bottom: var(--spacing-md);
+  margin-bottom: 6px;
+}
+
+/* meta: stack price above rating for landing cards */
+.lp-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+  align-items: flex-start;
+}
+
+.lp-rating {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #d4af37; /* gold */
+  font-weight: var(--font-weight-medium);
+}
+
+.lp-rating .rating-count {
+  color: var(--text-light);
+  font-size: 0.9rem;
 }
 
 .lp-add-to-cart {
@@ -409,29 +426,62 @@ body {
   font-size: 1rem;
 }
 
+/* Action buttons row */
+.lp-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.lp-add-to-cart {
+  flex: 1 1 auto;
+  padding: 10px 14px;
+  background: linear-gradient(135deg, var(--primary-color) 0%, #2c2c2c 100%);
+  color: var(--accent-color);
+  border: none;
+  border-radius: 12px;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: all var(--transition-normal);
+  font-size: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
 .lp-add-to-cart:hover {
   background: linear-gradient(135deg, var(--secondary-color) 0%, var(--hover-color) 100%);
   color: var(--primary-color);
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
+  box-shadow: 0 6px 16px rgba(212, 175, 55, 0.18);
 }
 
-.view-all-container {
-  text-align: center;
-}
-
-.lp-view-all-button {
-  padding: 12px 24px;
-  margin-top: 30px;
-  background-color: transparent;
-  color: var(--secondary-color);
-  border: 2px solid var(--secondary-color);
-  border-radius: 4px;
-  font-weight: 600;
+/* View button should always be a light button (static) */
+.lp-view-details {
+  flex: 0 0 auto;
+  padding: 10px 14px;
+  background: var(--accent-color);
+  color: var(--primary-color);
+  border: 1px solid rgba(0,0,0,0.06);
+  border-radius: 12px;
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
-  transition: all var(--transition-normal);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  transition: transform var(--transition-normal), box-shadow var(--transition-normal);
+}
+.lp-view-details:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.09);
 }
 
+/* Ensure View button remains light in dark mode */
+@media (prefers-color-scheme: dark) {
+  .lp-view-details {
+    background: var(--accent-color);
+    color: var(--primary-color);
+    border-color: rgba(0,0,0,0.08);
+  }
+}
 .lp-view-all-button:hover {
   background-color: var(--secondary-color);
   color: var(--accent-color);
@@ -804,6 +854,12 @@ body {
   .primary-button, .secondary-button {
     min-width: 100%;
   }
+
+  /* reduce carousel horizontal padding on small screens */
+  .products-carousel {
+    padding-left: var(--spacing-md);
+    padding-right: var(--spacing-md);
+  }
 }
 
 @media (max-width: 575px) {
@@ -931,7 +987,7 @@ body {
   animation: shimmer 1.4s infinite;
 }
 .skeleton-image {
-  height: 250px;
+  height: 320px;
 }
 .skeleton-line {
   height: 16px;
@@ -943,3 +999,120 @@ body {
   border-radius: 6px;
   margin-top: 10px;
 }
+
+/* ----- Landing overrides: center images, rating, view button, modal ----- */
+.lp-image-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 340px; /* expanded featured image height */
+  overflow: hidden;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(0,0,0,0.02), rgba(0,0,0,0.01));
+}
+.lp-image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* Rating & meta tweaks */
+.lp-meta { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.lp-rating { color: #d4af37; font-weight: 600; display:flex; align-items:center; gap:8px; }
+.lp-rating .rating-count { color: var(--text-light); font-size: 0.95rem; margin-left: 6px; }
+
+/* Ensure View button and View All stay light regardless of theme */
+.lp-view-details, .lp-view-all, .lp-view-all-button {
+  background: #ffffff !important;
+  color: #111 !important;
+  border-color: rgba(0,0,0,0.06) !important;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.06) !important;
+}
+
+/* Ensure price sits above rating (ratings right below price) */
+.lp-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+.lp-price {
+  font-weight: 800;
+  color: var(--secondary-color);
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+}
+.lp-rating {
+  background: #ffffff;
+  color: #111;
+  padding: 6px 10px;
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 0;
+}
+.lp-rating .stars { color: #d4af37; }
+.lp-rating .rating-count { color: #666; font-size: 0.95rem; margin-left: 0; }
+
+@media (max-width: 480px) {
+  .lp-price { max-width: calc(100% - 96px); font-size: 1rem; }
+  .lp-rating { padding: 6px 8px; }
+}
+
+/* Make rating badge clearly interactive on landing */
+.lp-rating {
+  cursor: pointer;
+}
+.lp-rating:focus-visible, .lp-rating:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(0,0,0,0.08);
+  background: #fff;
+}
+
+/* Add a small visible 'Show reviews' style for the rating modal trigger in landing */
+.lp-modal .show-reviews-toggle, .lp-modal .review-expand-toggle, .lp-modal .show-reviews-toggle.small {
+  background: #fff;
+  color: var(--primary-color);
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+/* Quick view modal styles */
+.lp-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+.lp-modal {
+  width: min(920px, 96%);
+  background: var(--card-background);
+  border-radius: 12px;
+  padding: 18px;
+  box-shadow: 0 20px 60px rgba(2,6,23,0.3);
+  position: relative;
+}
+.lp-modal-inner { display:flex; gap:18px; align-items:flex-start; }
+.lp-modal-image { width: 44%; max-height: 520px; display:flex; align-items:center; justify-content:center; }
+.lp-modal-image img { max-width:100%; max-height:100%; object-fit:contain; border-radius:8px; }
+.lp-modal-body { width: 56%; }
+.lp-modal-close { position:absolute; right:18px; top:12px; background:transparent; border:none; font-size:28px; cursor:pointer; color:var(--text-color); }
+
+@media (max-width: 768px) {
+  .lp-modal-inner { flex-direction: column; }
+  .lp-modal-image, .lp-modal-body { width: 100%; }
+}
+
+/* Rating modal tweaks */
+.lp-modal .lp-modal-body > div { margin-bottom: 8px; }
+.lp-modal .lp-modal-body .review-list > div { padding: 10px; border-radius: 8px; background: rgba(0,0,0,0.03); }
+.lp-modal .lp-modal-body .review-list { display: grid; gap: 8px; }

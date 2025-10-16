@@ -445,7 +445,8 @@ body.modal-open { overflow: hidden; }
 .shop-modal-inner {
   display: flex;
   gap: 20px;
-  align-items: flex-start;
+  /* vertically center panels so long reviews don't push the main product panel */
+  align-items: center;
   justify-content: center;
 }
 
@@ -454,7 +455,8 @@ body.modal-open { overflow: hidden; }
   border-radius: 10px;
   display: flex;
   gap: 16px;
-  overflow: hidden;
+  /* allow internal scrolling for the main panel so overall modal height remains stable */
+  overflow: auto;
   width: 720px;
   max-height: 86vh;
 }
@@ -498,10 +500,12 @@ body.modal-open { overflow: hidden; }
   padding: 12px;
   transform: translateX(0);
   opacity: 1;
+  /* keep panel capped so it doesn't grow the modal; inner list will scroll */
+  max-height: 86vh;
 }
 
 .shop-modal-reviews-header { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid rgba(0,0,0,0.06); }
-.shop-modal-review-list.scrollable { margin-top: 10px; overflow: auto; padding-right: 6px; display: flex; flex-direction: column; gap: 12px; }
+.shop-modal-review-list.scrollable { margin-top: 10px; overflow: auto; padding-right: 6px; display: flex; flex-direction: column; gap: 12px; max-height: calc(86vh - 160px); }
 .shop-modal-review-item { display: flex; gap: 12px; }
 .review-item-text.multi-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; text-overflow: ellipsis; word-break: break-word; overflow-wrap: anywhere; }
 .review-item-stars .star { color: #f59e0b; font-size: 14px; margin-right: 4px; }
@@ -514,6 +518,21 @@ body.modal-open { overflow: hidden; }
 .review-item-text.expanded { display: block; overflow: visible; word-break: break-word; overflow-wrap: anywhere; white-space: normal; }
 .review-expand-toggle { margin-top: 6px; background: transparent; border: none; color: var(--secondary-color); font-weight: 700; cursor: pointer; padding: 0; }
 .review-expand-toggle:focus-visible { outline: 2px solid rgba(212,175,55,0.25); outline-offset: 2px; }
+
+/* Make the show reviews toggle obvious and button-like */
+.show-reviews-toggle {
+  background: #fff;
+  color: var(--primary-color);
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 140ms var(--transition), background 140ms var(--transition), box-shadow 140ms var(--transition);
+}
+.show-reviews-toggle.small { padding: 6px 10px; font-size: 0.9rem; }
+.show-reviews-toggle:hover { background: var(--secondary-color); color: #111; transform: translateY(-2px); box-shadow: 0 8px 18px rgba(0,0,0,0.08); }
+.show-reviews-toggle:focus-visible { outline: 3px solid rgba(212,175,55,0.25); outline-offset: 2px; }
 
 /* Responsive: on small screens stack reviews under the product in the same modal */
 @media (max-width: 920px) {

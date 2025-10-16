@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, useScroll, useTransform, useSpring, useAnimationControls } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
@@ -13,6 +13,8 @@ import blackLabelImage from '../assets/images/BlackLabel.jpg';
 import jagermeisterImage from '../assets/images/jagermeister.jpg';
 import blueLabelImage from '../assets/images/BlueLabel.jpg';
 import { API_BASE_URL } from '../utils/apiService';
+import { useCart } from '../utils/cartContext';
+import ProductModal from '../components/ProductModal';
 
 interface BackendProduct {
   _id: string;
@@ -241,6 +243,47 @@ interface Testimonial {
     setMobileMenuOpen(!mobileMenuOpen);
   };
 
+  // Memoize displayProducts and marquee to avoid re-calculation on every render
+  const displayProducts = useMemo(() => (topProducts && topProducts.length > 0 ? topProducts : sampleProducts).slice(0, 5), [topProducts]);
+  const marqueeProducts = useMemo(() => [...displayProducts, ...displayProducts], [displayProducts]);
+
+  const { addToCart: addToCartApi } = useCart() as any;
+
+  const [activeProduct, setActiveProduct] = useState<BackendProduct | null>(null);
+  const [ratingProduct, setRatingProduct] = useState<BackendProduct | null>(null);
+
+  const getRating = (product: any) => {
+    // prefer product.rating numeric if available, else compute from ratings array
+    if (typeof product?.rating === 'number' && product.rating >= 0) {
+      const count = Array.isArray(product?.ratings) ? product.ratings.length : 0;
+      return { avg: Number((product.rating).toFixed(1)), count };
+    }
+    const arr = Array.isArray(product?.ratings) ? product.ratings : [];
+    if (arr.length === 0) return { avg: 0, count: 0 };
+    const sum = arr.reduce((s: number, r: any) => s + ((r?.rating?.star) || 0), 0);
+    return { avg: Number((sum / arr.length).toFixed(1)), count: arr.length };
+  };
+
+  const onQuickView = (product: BackendProduct) => {
+    setActiveProduct(product);
+  };
+
+  const openRatingModal = (product: BackendProduct) => setRatingProduct(product);
+  const closeRatingModal = () => setRatingProduct(null);
+
+  const formatPrice = (value?: number) => {
+    if (typeof value !== 'number' || Number.isNaN(value)) return '₱0.00';
+    try {
+      return value.toLocaleString('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 2 });
+    } catch {
+      return `₱${value.toFixed(2)}`;
+    }
+  };
+
+  const closeModal = () => setActiveProduct(null);
+
+  
+
   return (
     <div className="landing-page gradient-bg">
       {/* Global Header */}
@@ -328,7 +371,7 @@ interface Testimonial {
             {isLoading ? (
               <div style={{ display: 'flex', overflow: 'hidden' }}>
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={`skeleton-${i}`} className="lp-card skeleton-card" aria-hidden="true" style={{ minWidth: 280, marginRight: 24 }}>
+                  <div key={`skeleton-${i}`} className="lp-card skeleton-card" aria-hidden="true" style={{ minWidth: 320, marginRight: 24 }}>
                     <div className="skeleton-image shimmer" />
                     <div className="lp-info">
                       <div className="skeleton-line shimmer" style={{ width: '70%' }} />
@@ -341,36 +384,55 @@ interface Testimonial {
               </div>
             ) : (
               (() => {
-                const displayProducts = (topProducts && topProducts.length > 0 ? topProducts : sampleProducts).slice(0, 5);
-                const marqueeProducts = [...displayProducts, ...displayProducts];
                 return (
                   <>
-                  <motion.div
-                    className="lp-carousel-track"
-                    animate={carouselControls}
-                    style={{ y: productsYSpring }}
-                  >
-                    {marqueeProducts.map((product, idx) => (
-                      <div key={`${product._id}-${idx}`} className="lp-card hover-lift" style={{ minWidth: 280, marginRight: 24 }}>
-                        <div className="lp-image-container">
-                          <LazyLoadImage src={(product.image || '').replace(/[`]/g, '').trim() || cocktailImage} alt={product.name} className="lp-image" effect="blur" />
-                          <div className="lp-overlay">
-                            <button className="lp-quick-view" aria-label={`Quick view ${product.name}`}>
-                              <FiEye style={{ marginRight: 6 }} /> Quick View
-                            </button>
+                    <motion.div
+                      className="lp-carousel-track"
+                      animate={carouselControls}
+                      style={{ y: productsYSpring }}
+                    >
+                      {marqueeProducts.map((product, idx) => (
+                        <div key={`${product._id}-${idx}`} className="lp-card hover-lift" style={{ minWidth: 320, marginRight: 24 }}>
+                          <div className="lp-image-container">
+                            <LazyLoadImage src={(product.image || '').replace(/[`]/g, '').trim() || cocktailImage} alt={product.name} className="lp-image" effect="blur" />
+                            <div className="lp-overlay">
+                              <button className="lp-quick-view" aria-label={`Quick view ${product.name}`} onClick={() => onQuickView(product)}>
+                                <FiEye style={{ marginRight: 6 }} /> Quick View
+                              </button>
+                            </div>
+                          </div>
+                          <div className="lp-info">
+                            <h3 className="lp-name">{product.name}</h3>
+                            <p className="lp-desc">{product.description || 'Premium selection curated for you'}</p>
+                            <div className="lp-meta">
+                              <div className="lp-price">{formatPrice(product.price)}</div>
+                              {/* Ratings display: average + count - clickable to open rating modal */}
+                              {(() => {
+                                const r = getRating(product as any);
+                                return (
+                                  <button className="lp-rating" aria-label={`Rating ${r.avg} out of 5`} onClick={() => openRatingModal(product)}>
+                                    <div className="stars" aria-hidden>
+                                      {Array.from({ length: 5 }).map((_, i) => (
+                                        <span key={i} style={{ fontSize: 13 }}>{i < Math.round(r.avg) ? '★' : '☆'}</span>
+                                      ))}
+                                    </div>
+                                    <div style={{ fontSize: 12, color: '#666' }}>{r.avg} <span style={{ color: '#999', marginLeft: 6 }}>({r.count})</span></div>
+                                  </button>
+                                );
+                              })()}
+                            </div>
+                            <div style={{ display: 'flex', gap: 8 }}>
+                              <div className="lp-actions">
+                                <button className="lp-add-to-cart" aria-label={`Add ${product.name} to cart`} onClick={async (e) => { e.stopPropagation(); try { await addToCartApi(product._id, 1); } catch {} }}>
+                                  <FiShoppingCart style={{ marginRight: 6 }} /> Add to Cart
+                                </button>
+                                <button className="lp-view-details" onClick={() => onQuickView(product)} aria-label={`View details for ${product.name}`}>View</button>
+                              </div>
+                            </div>
                           </div>
                         </div>
-                        <div className="lp-info">
-                          <h3 className="lp-name">{product.name}</h3>
-                          <p className="lp-desc">{product.description || 'Premium selection curated for you'}</p>
-                          <div className="lp-price">₱{product.price.toFixed(2)}</div>
-                          <button className="lp-add-to-cart" aria-label={`Add ${product.name} to cart`}>
-                            <FiShoppingCart style={{ marginRight: 6 }} /> Add to Cart
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </motion.div>
+                      ))}
+                    </motion.div>
                   </>
                 );
               })()
@@ -389,6 +451,16 @@ interface Testimonial {
           </div>
         </div>
       </section>
+
+      {/* Quick view modal (reused ProductModal from Shop) */}
+      {activeProduct && (
+        <ProductModal product={activeProduct} onClose={closeModal} initialShowReviews={false} />
+      )}
+
+      {/* Rating modal - reused ProductModal with reviews open */}
+      {ratingProduct && (
+        <ProductModal product={ratingProduct} onClose={closeRatingModal} initialShowReviews={true} />
+      )}
 
       {/* Promotions Section */}
       <section id="promotions" className="promotions-section">
