@@ -329,6 +329,7 @@ body {
 /* Read more buttons */
 .lp-read-more, .modal-read-more {
   margin-top: 8px;
+  margin-bottom: 10px;
   background: transparent;
   border: none;
   color: var(--secondary-color);

@@ -38,6 +38,7 @@ const ShopPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [showModalReviews, setShowModalReviews] = useState(false);
+  const [descExpanded, setDescExpanded] = useState(false);
   const [expandedReviews, setExpandedReviews] = useState<Record<string, boolean>>({});
   const { addToCart: addToCartApi } = useCart();
   const [cartNotice, setCartNotice] = useState<string | null>(null);
@@ -243,6 +244,7 @@ const ShopPage: React.FC = () => {
   const openModal = (product: Product) => {
     setActiveProduct(product);
     setShowModalReviews(false);
+    setDescExpanded(false);
   };
 
   // Listen for product updates (after rating) and refresh local product data
@@ -516,7 +518,25 @@ const ShopPage: React.FC = () => {
                             );
                           })()
                         )}
-                        <p className="product-description shop-product-desc">{p.description}</p>
+                        {(() => {
+                          const desc = p.description || '';
+                          const MAX = 140;
+                          const isLong = typeof desc === 'string' && desc.length > MAX;
+                          return (
+                            <>
+                              <p className="product-description shop-product-desc">{!isLong ? desc : `${desc.slice(0, MAX).trim()}…`}</p>
+                              {isLong && (
+                                <button
+                                  className="lp-read-more"
+                                  onClick={(e) => { e.stopPropagation(); openModal(p); }}
+                                  aria-label={`Read more about ${p.name}`}
+                                >
+                                  Read more
+                                </button>
+                              )}
+                            </>
+                          );
+                        })()}
                         <div className="shop-product-footer">
                           <div className="product-price shop-price">₱{p.price.toFixed(2)}</div>
                           <button
@@ -608,7 +628,22 @@ const ShopPage: React.FC = () => {
                     <span className="shop-chip">{activeProduct.origin === 'imported' ? 'Imported' : 'Local'}</span>
                     <span className="shop-chip">{activeProduct.category}</span>
                   </div>
-                  <p className="shop-modal-desc">{activeProduct.description}</p>
+                  {(() => {
+                    const desc = activeProduct.description || '';
+                    const MAX = 400;
+                    const isLong = typeof desc === 'string' && desc.length > MAX;
+                    return (
+                      <>
+                        <p className="shop-modal-desc">{(!isLong || descExpanded) ? desc : `${desc.slice(0, MAX).trim()}…`}</p>
+                        {isLong && !descExpanded && (
+                          <button className="modal-read-more" onClick={(e) => { e.stopPropagation(); setDescExpanded(true); }}>Read more</button>
+                        )}
+                        {isLong && descExpanded && (
+                          <button className="modal-read-more" onClick={(e) => { e.stopPropagation(); setDescExpanded(false); }}>Show less</button>
+                        )}
+                      </>
+                    );
+                  })()}
                   {/* Visible reviews toggle in product panel */}
                   {Array.isArray((activeProduct as any).ratings) && (activeProduct as any).ratings.length > 0 && (
                     <div className="product-reviews-toggle-wrap">
