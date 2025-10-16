@@ -1,0 +1,36 @@
+.rating-modal-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, rgba(0,0,0,0.45), rgba(0,0,0,0.6));
+  backdrop-filter: blur(4px);
+  z-index: 1400;
+  padding: 24px;
+}
+.rating-modal {
+  width: 480px;
+  max-width: 100%;
+  background: linear-gradient(180deg, #ffffff, #fbfbfd);
+  border-radius: 16px;
+  box-shadow: 0 20px 40px rgba(12,18,35,0.18);
+  padding: 20px 20px 18px 20px;
+  position: relative;
+  color: #0f1724;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+}
+.rating-modal h3 { margin: 0 0 10px 0; font-size: 1.15rem; }
+.rating-close { position: absolute; right: 12px; top: 10px; border: none; background: transparent; font-size: 20px; cursor: pointer; color: #6b7280; }
+.rating-stars { display: flex; gap: 8px; margin-bottom: 12px; }
+.rating-stars .star { font-size: 26px; color: #e6e7ea; background: none; border: none; cursor: pointer; transition: transform 120ms ease, color 120ms ease; }
+.rating-stars .star:hover { transform: translateY(-3px) scale(1.06); }
+.rating-stars .star.filled { color: #f59e0b; text-shadow: 0 1px 0 rgba(0,0,0,0.05); }
+.rating-modal textarea { width: 100%; min-height: 110px; resize: vertical; padding: 12px; border-radius: 12px; border: 1px solid #e6e7ea; background: linear-gradient(180deg,#fff,#fbfbfd); font-size: 14px; color: #0f1724; }
+.rating-modal textarea::placeholder { color: #9ca3af; }
+.rating-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+.btn { padding: 10px 14px; border-radius: 10px; cursor: pointer; border: none; font-weight: 600; }
+.btn.primary { background: linear-gradient(90deg,#0066ff,#0050d4); color: white; box-shadow: 0 6px 18px rgba(3,102,214,0.14); }
+.btn.ghost { background: transparent; color: #374151; border: 1px solid #e6e7ea; }
+.rating-error { color: #b00020; margin-top: 8px; font-size: 13px; }
+.rating-success { color: #064e3b; background: #ecfdf5; padding: 8px 10px; border-radius: 8px; margin-top: 8px; font-size: 13px; }

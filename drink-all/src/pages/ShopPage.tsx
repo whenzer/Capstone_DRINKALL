@@ -37,6 +37,7 @@ const ShopPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
+  const [showModalReviews, setShowModalReviews] = useState(false);
   const { addToCart: addToCartApi } = useCart();
   const [cartNotice, setCartNotice] = useState<string | null>(null);
   const [cartError, setCartError] = useState<string | null>(null);
@@ -240,7 +241,21 @@ const ShopPage: React.FC = () => {
 
   const openModal = (product: Product) => {
     setActiveProduct(product);
+    setShowModalReviews(false);
   };
+
+  // Listen for product updates (after rating) and refresh local product data
+  useEffect(() => {
+    const onUpdated = (e: any) => {
+      const updated = e?.detail;
+      if (!updated || !updated._id) return;
+      setProducts((prev) => prev.map((p) => p._id === updated._id ? { ...p, ...(updated as any) } : p));
+      // If modal is open for that product, update it too
+      setActiveProduct((cur) => cur && cur._id === updated._id ? { ...cur, ...(updated as any) } : cur);
+    };
+    window.addEventListener('product_updated', onUpdated as EventListener);
+    return () => window.removeEventListener('product_updated', onUpdated as EventListener);
+  }, []);
 
   const closeModal = () => {
     setActiveProduct(null);
@@ -470,6 +485,36 @@ const ShopPage: React.FC = () => {
                           <span className="shop-chip">{p.origin === 'imported' ? 'Imported' : 'Local'}</span>
                           <span className="shop-chip">{p.category}</span>
                         </div>
+                        {/* Ratings display */}
+                        <div className="shop-product-rating" aria-label={`Rating ${p.rating || 0} out of 5`}>
+                          <div className="stars" aria-hidden="true">
+                            {Array.from({ length: 5 }).map((_, i) => (
+                              <span key={i} className={`star ${i < Math.round(p.rating || 0) ? 'filled' : ''}`}>{i < Math.round(p.rating || 0) ? '★' : '☆'}</span>
+                            ))}
+                          </div>
+                          <div className="rating-meta">{p.rating?.toFixed(1) ?? '0.0'} • {Array.isArray((p as any).ratings) ? ((p as any).ratings.length) : 0} reviews</div>
+                        </div>
+                        {/* Sample review excerpt (first review) */}
+                        {Array.isArray((p as any).ratings) && (p as any).ratings.length > 0 && (
+                          (() => {
+                            const first = (p as any).ratings[0];
+                            const r = first?.rating;
+                            const star = r?.star ?? 0;
+                            const text = r?.review ?? '';
+                            const user = first?.userId?.firstname || first?.userId?.name || '';
+                            const truncated = text.length > 100 ? text.slice(0, 97) + '...' : text;
+                            return (
+                              <div className="shop-product-review">
+                                <div className="review-stars" aria-hidden="true">
+                                  {Array.from({ length: 5 }).map((_, i) => (
+                                    <span key={i} className={`star ${i < Math.round(star) ? 'filled' : ''}`}>{i < Math.round(star) ? '★' : '☆'}</span>
+                                  ))}
+                                </div>
+                                <div className="review-text">{truncated}{user ? (<span className="review-by"> — {user}</span>) : null}</div>
+                              </div>
+                            );
+                          })()
+                        )}
                         <p className="product-description shop-product-desc">{p.description}</p>
                         <div className="shop-product-footer">
                           <div className="product-price shop-price">₱{p.price.toFixed(2)}</div>
@@ -541,37 +586,87 @@ const ShopPage: React.FC = () => {
             <button className="shop-modal-close" aria-label="Close product details" onClick={closeModal}>
               <IoIosClose size={24} />
             </button>
-            <div className="shop-modal-content">
-              <div className="shop-modal-image-wrap">
-                <LazyLoadImage src={activeProduct.image} alt={activeProduct.name} className="shop-modal-image" effect="blur" />
-              </div>
-              <div className="shop-modal-details">
-                <h2 className="shop-modal-title">{activeProduct.name}</h2>
-                <div className="shop-modal-meta">
-                  <span className="shop-chip">{activeProduct.measurement}</span>
-                  <span className="shop-chip">{activeProduct.origin === 'imported' ? 'Imported' : 'Local'}</span>
-                  <span className="shop-chip">{activeProduct.category}</span>
+            <div className="shop-modal-inner">
+              <div className="shop-modal-main">
+                <div className="shop-modal-image-wrap">
+                  <LazyLoadImage src={activeProduct.image} alt={activeProduct.name} className="shop-modal-image" effect="blur" />
                 </div>
-                <p className="shop-modal-desc">{activeProduct.description}</p>
-                <div className="shop-modal-price">₱{activeProduct.price.toFixed(2)}</div>
-                {Array.isArray(activeProduct.variants) && activeProduct.variants.length > 0 && (
-                  <div className="shop-modal-variants">
-                    <h4 className="shop-modal-section-title">Available variants</h4>
-                    <ul className="shop-variant-list">
-                      {activeProduct.variants.map((v, idx) => (
-                        <li className="shop-variant-item" key={`${activeProduct._id}-variant-${idx}`}>{v}</li>
+                <div className="shop-modal-details">
+                  <h2 className="shop-modal-title">{activeProduct.name}</h2>
+                  <div className="shop-modal-rating">
+                    <div className="modal-stars" aria-hidden="true">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <span key={i} className={`star ${i < Math.round(activeProduct.rating || 0) ? 'filled' : ''}`}>{i < Math.round(activeProduct.rating || 0) ? '★' : '☆'}</span>
                       ))}
-                    </ul>
+                    </div>
+                    <div className="modal-rating-meta">{(activeProduct.rating ?? 0).toFixed(1)} • {(Array.isArray((activeProduct as any).ratings) ? (activeProduct as any).ratings.length : 0)} reviews</div>
                   </div>
-                )}
-                <div className="shop-modal-actions">
-                  <button
-                    className="shop-cart-button"
-                    aria-label={`Add ${activeProduct.name} to cart`}
-                    onClick={(e) => addToCart(activeProduct, e)}
-                  >
-                    <TbShoppingCartPlus size={18} /> Add to Cart
-                  </button>
+                  <div className="shop-modal-meta">
+                    <span className="shop-chip">{activeProduct.measurement}</span>
+                    <span className="shop-chip">{activeProduct.origin === 'imported' ? 'Imported' : 'Local'}</span>
+                    <span className="shop-chip">{activeProduct.category}</span>
+                  </div>
+                  <p className="shop-modal-desc">{activeProduct.description}</p>
+                  {/* Visible reviews toggle in product panel */}
+                  {Array.isArray((activeProduct as any).ratings) && (activeProduct as any).ratings.length > 0 && (
+                    <div className="product-reviews-toggle-wrap">
+                      <button className="show-reviews-toggle" onClick={() => setShowModalReviews((s) => !s)}>{showModalReviews ? 'Hide reviews' : `Show reviews (${(activeProduct as any).ratings.length})`}</button>
+                    </div>
+                  )}
+                  <div className="shop-modal-price">₱{activeProduct.price.toFixed(2)}</div>
+                  {Array.isArray(activeProduct.variants) && activeProduct.variants.length > 0 && (
+                    <div className="shop-modal-variants">
+                      <h4 className="shop-modal-section-title">Available variants</h4>
+                      <ul className="shop-variant-list">
+                        {activeProduct.variants.map((v, idx) => (
+                          <li className="shop-variant-item" key={`${activeProduct._id}-variant-${idx}`}>{v}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  <div className="shop-modal-actions">
+                    <button
+                      className="shop-cart-button"
+                      aria-label={`Add ${activeProduct.name} to cart`}
+                      onClick={(e) => addToCart(activeProduct, e)}
+                    >
+                      <TbShoppingCartPlus size={18} /> Add to Cart
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Reviews panel is a sibling so both panels sit side-by-side and are centered */}
+              <div className={`shop-modal-reviews-panel ${showModalReviews ? 'open' : ''}`}>
+                <div className="shop-modal-reviews-header">
+                  <div className="modal-stars" aria-hidden>
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <span key={i} className={`star ${i < Math.round(activeProduct.rating || 0) ? 'filled' : ''}`}>{i < Math.round(activeProduct.rating || 0) ? '★' : '☆'}</span>
+                    ))}
+                  </div>
+                  <div className="modal-rating-meta">{(activeProduct.rating ?? 0).toFixed(1)} • {(Array.isArray((activeProduct as any).ratings) ? (activeProduct as any).ratings.length : 0)} reviews</div>
+                  <button className="show-reviews-toggle small" onClick={() => setShowModalReviews((s) => !s)}>{showModalReviews ? 'Hide' : 'Show'}</button>
+                </div>
+                <div className="shop-modal-review-list scrollable">
+                  {((activeProduct as any).ratings || []).slice(0, 50).map((rv: any, idx: number) => {
+                    const r = rv?.rating ?? {};
+                    const star = r?.star ?? 0;
+                    const txt = r?.review ?? '';
+                    const user = rv?.userId && (rv.userId.firstname || rv.userId.name) ? (rv.userId.firstname || rv.userId.name) : '';
+                    return (
+                      <div className="shop-modal-review-item" key={`rev-${idx}`}>
+                        <div className="review-item-stars" aria-hidden>
+                          {Array.from({ length: 5 }).map((_, j) => (
+                            <span key={j} className={`star ${j < Math.round(star) ? 'filled' : ''}`}>{j < Math.round(star) ? '★' : '☆'}</span>
+                          ))}
+                        </div>
+                        <div className="review-item-body">
+                          <div className="review-item-text multi-line">{txt}</div>
+                          {user && <div className="review-item-by">— {user}</div>}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>

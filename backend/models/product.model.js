@@ -42,15 +42,19 @@ const productSchema = new mongoose.Schema({
         enum: ['local', 'imported']
     },
     ratings: [{
+        orderId: { type: mongoose.Schema.Types.ObjectId, ref: 'Order', required: true },
         userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-        rating: { type: Number, required: true, min: 0, max: 5 }
+        rating: { 
+            star: { type: Number, min: 0, max: 5, required: true },
+            review: { type: String }
+        }
     }]
 }, { timestamps: true });
 
-//pre save hook to calculate average rating
+// pre-save hook to calculate average rating
 productSchema.pre('save', function (next) {
     if (this.ratings && this.ratings.length > 0) {
-        const total = this.ratings.reduce((acc, curr) => acc + curr.rating, 0);
+        const total = this.ratings.reduce((acc, curr) => acc + curr.rating.star, 0);
         this.rating = total / this.ratings.length;
     } else {
         this.rating = 0;

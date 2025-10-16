@@ -3,6 +3,7 @@ import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import { BiPurchaseTagAlt } from 'react-icons/bi';
+import RatingModal from '../components/RatingModal';
 import { FiSearch } from 'react-icons/fi';
 import '../styles/purchases.css';
 
@@ -69,6 +70,9 @@ const PurchasesPage: React.FC = () => {
   const [redirectingOrderId, setRedirectingOrderId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [activeOrder, setActiveOrder] = useState<Order | null>(null);
+  const [ratingModalOpen, setRatingModalOpen] = useState(false);
+  const [ratingProductId, setRatingProductId] = useState<string>('');
+  const [ratingOrderId, setRatingOrderId] = useState<string>('');
   const [trackingLoading, setTrackingLoading] = useState(false);
   const [trackingError, setTrackingError] = useState<string | null>(null);
   const [trackingInfo, setTrackingInfo] = useState<any | null>(null);
@@ -296,6 +300,11 @@ const PurchasesPage: React.FC = () => {
                                 <div className="purchase-meta">Qty: {it.quantity}</div>
                               </div>
                               <div className="purchase-price">₱{lineTotal.toFixed(2)}</div>
+                              {mapToTab(order.status) === 'Completed' && (
+                                <div className="purchase-rate">
+                                  <button className="po-button" onClick={(e) => { e.stopPropagation(); setRatingProductId(typeof it.productId === 'object' ? it.productId._id : String(it.productId)); setRatingOrderId(order._id); setRatingModalOpen(true); }}>Rate</button>
+                                </div>
+                              )}
                             </div>
                           );
                         })}
@@ -319,6 +328,19 @@ const PurchasesPage: React.FC = () => {
               </section>
               
               {/* Tracking modal */}
+              {/* Rating modal */}
+              <RatingModal
+                open={ratingModalOpen}
+                onClose={() => setRatingModalOpen(false)}
+                productId={ratingProductId}
+                orderId={ratingOrderId}
+                onSubmitted={(updatedProduct) => {
+                  // Notify other parts of the app to refresh product data
+                  try { window.dispatchEvent(new CustomEvent('product_updated', { detail: updatedProduct })); } catch {}
+                  setErrorMessage('Thanks for your review — it will appear shortly.');
+                  setTimeout(() => setErrorMessage(null), 3000);
+                }}
+              />
               {activeOrder && (
                 <div
                   className="purchases-modal-overlay"
