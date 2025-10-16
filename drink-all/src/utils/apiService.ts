@@ -21,6 +21,68 @@ const AGE_PROTECTED_PATTERNS = [
   "/checkout",
 ];
 
+// --- Helpers: Adult verification from stored user or token ---
+function computeAgeFromDob(dob: string | Date | undefined): number | null {
+  if (!dob) return null;
+  const birth = new Date(dob);
+  if (isNaN(birth.getTime())) return null;
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const m = today.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+  return age;
+}
+
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  try {
+    const parts = token.split(".");
+    if (parts.length < 2) return null;
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const json = atob(base64);
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+}
+
+function getIsAdult(): boolean {
+  // 1) If explicitly set true, accept and short-circuit
+  const explicit = localStorage.getItem("isAdult");
+  if (explicit === "true") return true;
+
+  // 2) Check stored userData
+  try {
+    const raw = localStorage.getItem("userData");
+    if (raw) {
+      const user = JSON.parse(raw);
+      const ageField = typeof user?.age === "number" ? user.age : null;
+      const age = ageField ?? computeAgeFromDob(user?.dateofbirth || user?.dob);
+      if (typeof age === "number") {
+        const adult = age >= 18;
+        if (adult) localStorage.setItem("isAdult", "true");
+        return adult;
+      }
+    }
+  } catch {}
+
+  // 3) Check accessToken payload
+  const token = localStorage.getItem("accessToken");
+  if (token) {
+    const payload = decodeJwtPayload(token);
+    if (payload) {
+      const age = typeof payload["age"] === "number" ? (payload["age"] as number) : computeAgeFromDob(payload["dateofbirth"] as string | undefined);
+      if (typeof age === "number") {
+        const adult = age >= 18;
+        if (adult) localStorage.setItem("isAdult", "true");
+        return adult;
+      }
+    }
+  }
+
+  // Default unknown -> not adult
+  return false;
+}
+
 /**
  * Fetch wrapper with automatic token refresh (localStorage version)
  */
@@ -44,7 +106,7 @@ async function fetchWithRefresh(
   }
 
   // --- 2. Age enforcement for protected flows ---
-  const isAdult = localStorage.getItem("isAdult") === "true";
+  const isAdult = getIsAdult();
   if (AGE_PROTECTED_PATTERNS.some((p) => fullUrl.includes(p)) && !isAdult) {
     throw new Error("Age verification failed. You must be 18 or older to proceed.");
   }
