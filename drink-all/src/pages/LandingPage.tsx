@@ -3,7 +3,7 @@ import { motion, useScroll, useTransform, useSpring, useAnimationControls } from
 import { useNavigate } from 'react-router-dom';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
-import { FiShoppingCart, FiEye, FiSend, FiTruck, FiAward, FiShield, FiHeadphones } from 'react-icons/fi';
+import { FiShoppingCart, FiSend, FiTruck, FiAward, FiShield, FiHeadphones } from 'react-icons/fi';
 import '../styles/landingPage.css';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
@@ -218,6 +218,13 @@ interface Testimonial {
   const productsCarouselRef = useRef<HTMLDivElement | null>(null);
   const carouselControls = useAnimationControls();
 
+  // pointer-drag to scroll state
+  const isPointerDownRef = useRef(false);
+  const startXRef = useRef(0);
+  const scrollLeftRef = useRef(0);
+  const movedRef = useRef(false);
+  const DRAG_THRESHOLD = 6;
+
   const startCarousel = () => {
     carouselControls.start({ x: ['0%', '-50%'], transition: { duration: 30, repeat: Infinity, ease: 'linear' } });
   };
@@ -235,6 +242,63 @@ interface Testimonial {
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
+
+  // Pointer handlers for drag-to-scroll (keeps button clicks working)
+  const onPointerDownCarousel = (e: React.PointerEvent) => {
+    const el = productsCarouselRef.current;
+    if (!el) return;
+    isPointerDownRef.current = true;
+    movedRef.current = false;
+    startXRef.current = e.clientX;
+    scrollLeftRef.current = el.scrollLeft;
+    try { (e.target as Element).setPointerCapture?.(e.pointerId); } catch {}
+  };
+
+  const onPointerMoveCarousel = (e: React.PointerEvent) => {
+    if (!isPointerDownRef.current) return;
+    const el = productsCarouselRef.current;
+    if (!el) return;
+    const dx = e.clientX - startXRef.current;
+    if (Math.abs(dx) > DRAG_THRESHOLD) movedRef.current = true;
+    el.scrollLeft = scrollLeftRef.current - dx;
+  };
+
+  const onPointerUpCarousel = (e: React.PointerEvent) => {
+    isPointerDownRef.current = false;
+    try { (e.target as Element).releasePointerCapture?.(e.pointerId); } catch {}
+    // leave movedRef as-is so click handlers can detect a drag
+  };
+
+  // Add to cart wrapper with guest fallback (stores guest_cart in localStorage)
+  const handleAddToCart = async (productId: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    try {
+      await addToCartApi(productId, 1);
+    } catch (err) {
+      try {
+        const raw = localStorage.getItem('guest_cart');
+        const existing = raw ? JSON.parse(raw) : [];
+        const arr = Array.isArray(existing) ? existing : [];
+        let found = false;
+        const updated = arr.map((it: any) => {
+          if (it?._id === productId) {
+            found = true;
+            return { ...it, quantity: (it.quantity || 0) + 1 };
+          }
+          return it;
+        });
+        if (!found) {
+          const prod = displayProducts.find((p) => p._id === productId);
+          const price = prod?.price || 0;
+          updated.push({ _id: productId, quantity: 1, price });
+        }
+        localStorage.setItem('guest_cart', JSON.stringify(updated));
+        try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch (e) {}
+      } catch (e) {
+        // ignore localStorage errors
+      }
+    }
+  };
 
   const navigate = useNavigate();
 
@@ -362,6 +426,9 @@ interface Testimonial {
             onMouseEnter={pauseCarousel}
             onMouseLeave={startCarousel}
             ref={productsCarouselRef}
+            onPointerDown={onPointerDownCarousel}
+            onPointerMove={onPointerMoveCarousel}
+            onPointerUp={onPointerUpCarousel}
           >
             {error && (
               <div className="section-description" role="alert" style={{ color: '#b00020', marginBottom: '16px' }}>
@@ -392,13 +459,17 @@ interface Testimonial {
                       style={{ y: productsYSpring }}
                     >
                       {marqueeProducts.map((product, idx) => (
-                        <div key={`${product._id}-${idx}`} className="lp-card hover-lift" style={{ minWidth: 320, marginRight: 24 }}>
+                        <div
+                          key={`${product._id}-${idx}`}
+                          className="lp-card hover-lift"
+                          style={{ minWidth: 320, marginRight: 24, cursor: 'pointer' }}
+                          onClick={() => { if (!movedRef.current) onQuickView(product); }}
+                          onPointerDown={() => { /* stop propagation so carousel receives pointer events first */ }}
+                        >
                           <div className="lp-image-container">
                             <LazyLoadImage src={(product.image || '').replace(/[`]/g, '').trim() || cocktailImage} alt={product.name} className="lp-image" effect="blur" />
                             <div className="lp-overlay">
-                              <button className="lp-quick-view" aria-label={`Quick view ${product.name}`} onClick={() => onQuickView(product)}>
-                                <FiEye style={{ marginRight: 6 }} /> Quick View
-                              </button>
+                              {/* quick view removed from overlay; whole card is clickable now */}
                             </div>
                           </div>
                           <div className="lp-info">
@@ -410,7 +481,7 @@ interface Testimonial {
                               {(() => {
                                 const r = getRating(product as any);
                                 return (
-                                  <button className="lp-rating" aria-label={`Rating ${r.avg} out of 5`} onClick={() => openRatingModal(product)}>
+                                  <button className="lp-rating" aria-label={`Rating ${r.avg} out of 5`} onClick={(e) => { e.stopPropagation(); openRatingModal(product); }}>
                                     <div className="stars" aria-hidden>
                                       {Array.from({ length: 5 }).map((_, i) => (
                                         <span key={i} style={{ fontSize: 13 }}>{i < Math.round(r.avg) ? '★' : '☆'}</span>
@@ -423,10 +494,10 @@ interface Testimonial {
                             </div>
                             <div style={{ display: 'flex', gap: 8 }}>
                               <div className="lp-actions">
-                                <button className="lp-add-to-cart" aria-label={`Add ${product.name} to cart`} onClick={async (e) => { e.stopPropagation(); try { await addToCartApi(product._id, 1); } catch {} }}>
+                                <button className="lp-add-to-cart" aria-label={`Add ${product.name} to cart`} onClick={async (e) => { await handleAddToCart(product._id, e); }}>
                                   <FiShoppingCart style={{ marginRight: 6 }} /> Add to Cart
                                 </button>
-                                <button className="lp-view-details" onClick={() => onQuickView(product)} aria-label={`View details for ${product.name}`}>View</button>
+                                {/* View button removed - clicking card opens modal */}
                               </div>
                             </div>
                           </div>
