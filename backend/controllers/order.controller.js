@@ -15,7 +15,7 @@ export const checkout = async (req, res) => {
         Mindanao: 250
     };
     try {
-        const user = await User.findById(req.user._id, 'cart age').populate('cart.item', 'name price measurement image category');
+        const user = await User.findById(req.user._id, 'cart age orders').populate('cart.item', 'name price measurement image category');
         // check stock availability
         for (const selected of req.body.selectedItems) {
             const cartItem = user.cart.find(ci => ci._id.toString() === selected.cartId);
@@ -86,6 +86,7 @@ export const checkout = async (req, res) => {
         user.cart = user.cart.filter(cartItem => 
             !req.body.selectedItems.some(selected => selected.cartId === cartItem._id.toString())
         );
+        user.orders.push(order._id);
         await user.save();
         if(order.paymentMethod === 'Cash on Delivery'){
             return res.status(200).json({ success: true, message: "Order placed successfully", orderId: order._id });
@@ -160,8 +161,12 @@ export const payExistingOrder = async (req, res) => {
 
 export const getUserOrders = async (req, res) => {
     try {
-        const orders = await Order.find({ user: req.user._id }, '-paymentIntentId').populate('items.productId', 'name price measurement image').sort({ createdAt: -1 });
-        res.status(200).json({ success: true, orders });
+        // const orders = await Order.find({ user: req.user._id }, '-paymentIntentId')
+        // .populate('items.productId', 'name price measurement image').sort({ createdAt: -1 });
+        const user = await User.findById(req.user._id, 'orders')
+            .populate('orders')
+            .populate('orders.items.productId', 'name price measurement image');
+        res.status(200).json({ success: true, orders: user.orders });
     }
     catch (error) {
         console.error("Error fetching user orders:", error);
