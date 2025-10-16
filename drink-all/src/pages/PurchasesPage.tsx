@@ -68,6 +68,11 @@ const PurchasesPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [redirectingOrderId, setRedirectingOrderId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [activeOrder, setActiveOrder] = useState<Order | null>(null);
+  const [trackingLoading, setTrackingLoading] = useState(false);
+  const [trackingError, setTrackingError] = useState<string | null>(null);
+  const [trackingInfo, setTrackingInfo] = useState<any | null>(null);
+  const [recentPayment, setRecentPayment] = useState<{ orderId?: string; amount?: number; message?: string } | null>(null);
 
   const isAuthenticated = !!localStorage.getItem('accessToken');
 
@@ -90,8 +95,27 @@ const PurchasesPage: React.FC = () => {
       }
     };
     loadOrders();
+    // Read one-time recentPayment flash from localStorage (set by Checkout)
+    try {
+      const raw = localStorage.getItem('recentPayment');
+      if (raw) {
+        const payload = JSON.parse(raw);
+        if (payload && (payload.orderId || payload.amount)) {
+          setRecentPayment(payload);
+        }
+        // remove after reading
+        localStorage.removeItem('recentPayment');
+      }
+    } catch {}
     return () => { mounted = false; };
   }, [isAuthenticated]);
+
+  // Auto-hide recent payment banner after a short time
+  useEffect(() => {
+    if (!recentPayment) return;
+    const t = setTimeout(() => setRecentPayment(null), 6000);
+    return () => clearTimeout(t);
+  }, [recentPayment]);
 
   const counts = useMemo(() => {
     const c: Record<TabKey, number> = { All: orders.length, 'To Pay': 0, 'To Ship': 0, 'To Receive': 0, Completed: 0, Cancelled: 0, 'Return Refund': 0 };
@@ -134,6 +158,46 @@ const PurchasesPage: React.FC = () => {
     }
   };
 
+  const openTrackingModal = async (order: Order) => {
+    setActiveOrder(order);
+    setTrackingLoading(true);
+    setTrackingError(null);
+    setTrackingInfo(null);
+    try {
+      const res = await fetchWithRefresh(`${API_BASE_URL}/protected/track-shipment/${order._id}`, { method: 'GET' });
+      const body = await res.json().catch(() => ({}));
+      // AfterShip wrapper: try several common shapes
+      const info = body?.trackingInfo ?? body?.data ?? body?.tracking ?? body;
+      if (!res.ok) {
+        const msg = body?.message || 'Failed to fetch tracking information';
+        setTrackingError(msg);
+      } else if (!info) {
+        setTrackingError('No tracking information returned');
+      } else {
+        setTrackingInfo(info);
+      }
+    } catch (err) {
+      setTrackingError((err as Error)?.message || 'Failed to fetch tracking');
+    } finally {
+      setTrackingLoading(false);
+    }
+  };
+
+  const closeTrackingModal = () => {
+    setActiveOrder(null);
+    setTrackingInfo(null);
+    setTrackingError(null);
+    setTrackingLoading(false);
+  };
+
+  // Close modal on Escape
+  useEffect(() => {
+    if (!activeOrder) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeTrackingModal(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeOrder]);
+
   // const onPaymentSuccessRefresh = async () => {
   //   // Refresh orders when returning from checkout (noop here but kept for parity)
   //   try {
@@ -154,6 +218,12 @@ const PurchasesPage: React.FC = () => {
 
           {!isAuthenticated && (
             <div className="purchases-banner purchases-error" role="alert">Please sign in to view your purchases.</div>
+          )}
+
+          {recentPayment && (
+            <div className="purchases-banner purchases-success" role="status">
+              {recentPayment.message || 'Payment successful.'} {recentPayment.orderId && (<span>Order ID: <strong>{recentPayment.orderId}</strong></span>)} {typeof recentPayment.amount === 'number' && (<span> — Paid ₱{recentPayment.amount.toFixed(2)}</span>)}
+            </div>
           )}
 
           {loading ? (
@@ -198,13 +268,13 @@ const PurchasesPage: React.FC = () => {
                 ) : (
                   filtered.map(order => (
                     <div
-                      className={`purchase-card ${mapToTab(order.status) === 'To Pay' && order.paymentMethod === 'Card' ? 'clickable' : ''}`}
+                      className={`purchase-card clickable`}
                       key={order._id}
-                      onClick={() => { if (mapToTab(order.status) === 'To Pay' && order.paymentMethod === 'Card') onPayExisting(order); }}
-                      onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && mapToTab(order.status) === 'To Pay' && order.paymentMethod === 'Card') { e.preventDefault(); onPayExisting(order); } }}
-                      role={mapToTab(order.status) === 'To Pay' && order.paymentMethod === 'Card' ? 'button' : undefined}
-                      aria-label={mapToTab(order.status) === 'To Pay' && order.paymentMethod === 'Card' ? `Pay order ${order._id}` : undefined}
-                      tabIndex={mapToTab(order.status) === 'To Pay' && order.paymentMethod === 'Card' ? 0 : -1}
+                      onClick={() => openTrackingModal(order)}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTrackingModal(order); } }}
+                      role="button"
+                      aria-label={`View order ${order._id} details`}
+                      tabIndex={0}
                     >
                       <div className="purchase-header">
                         <div className="purchase-id">Order ID: {order._id}</div>
@@ -247,6 +317,46 @@ const PurchasesPage: React.FC = () => {
                   ))
                 )}
               </section>
+              
+              {/* Tracking modal */}
+              {activeOrder && (
+                <div
+                  className="purchases-modal-overlay"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={`Tracking details for order ${activeOrder._id}`}
+                  onClick={(e) => { if (e.target === e.currentTarget) closeTrackingModal(); }}
+                >
+                  <div className="purchases-modal">
+                    <button className="purchases-modal-close" aria-label="Close" onClick={closeTrackingModal}>×</button>
+                    <div className="purchases-modal-body">
+                      <h3>Order {activeOrder._id}</h3>
+                      <div className="purchase-status-line">Status: <strong>{activeOrder.status}</strong> <span className="status-tab">({mapToTab(activeOrder.status)})</span></div>
+
+                      {trackingLoading ? (
+                        <div className="tracking-loading">Loading tracking information…</div>
+                      ) : trackingError ? (
+                        <div className="tracking-error" role="alert">{trackingError}</div>
+                      ) : trackingInfo && Array.isArray(trackingInfo.checkpoints) && trackingInfo.checkpoints.length > 0 ? (
+                        <div className="tracking-checkpoints">
+                          <h4>Tracking checkpoints</h4>
+                          <ul>
+                            {trackingInfo.checkpoints.slice().reverse().map((cp: any, idx: number) => (
+                              <li key={`cp-${idx}`} className="tracking-checkpoint">
+                                <div className="cp-time">{new Date(cp.checkpoint_time || cp.time || cp.updated_at || cp.created_at).toLocaleString()}</div>
+                                <div className="cp-location">{cp.location ? `${cp.location.city || ''}${cp.location.city && cp.location.country_name ? ', ' : ''}${cp.location.country_name || ''}` : ''}</div>
+                                <div className="cp-message">{cp.message || cp.status || cp.tag || ''}</div>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : (
+                        <div className="tracking-empty">No tracking information available yet.</div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
             </>
           )}
         </div>

@@ -1,0 +1,11 @@
+.thankyou-page { min-height: 100vh; display: flex; flex-direction: column; background: #fff; color: #111827; }
+.thankyou-content { flex: 1; display: flex; align-items: center; justify-content: center; padding: 48px 16px; }
+.thankyou-card { max-width: 760px; width: 100%; background: #fff; border-radius: 12px; padding: 32px; box-shadow: 0 12px 40px rgba(2,6,23,0.08); text-align: center; }
+.thankyou-card h1 { color: #0f172a; margin-bottom: 8px; }
+.thankyou-body { color: #374151; margin-top: 12px; }
+.ty-message { font-weight: 600; margin-bottom: 8px; }
+.ty-actions { display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
+.btn { padding: 10px 16px; border-radius: 10px; background: #ff6b00; color: #fff; text-decoration: none; font-weight: 700; }
+.btn.ghost { background: #fff; color: #374151; border: 1px solid #e5e7eb; }
+
+@media (max-width: 640px) { .thankyou-card { padding: 20px; } .ty-actions { flex-direction: column; } }

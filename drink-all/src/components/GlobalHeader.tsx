@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { FiMenu, FiUser, FiMail, FiLock, FiPhone } from 'react-icons/fi';
@@ -49,8 +49,26 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [currentUserName, setCurrentUserName] = useState<string | null>(null);
   // Cart badge count source
-  const { items } = useCart();
-  const cartItemCount = items.reduce((sum, i) => sum + (typeof i.quantity === 'number' ? i.quantity : 0), 0);
+  const { items } = useCart() as any;
+  const [cartItemCount, setCartItemCount] = useState<number>(0);
+
+  const computeCartCount = useCallback(() => {
+    try {
+      const token = localStorage.getItem('accessToken');
+      if (token) {
+        const list = items || [];
+        const count = list.reduce((sum: number, i: any) => sum + (typeof i.quantity === 'number' ? i.quantity : 0), 0);
+        setCartItemCount(count);
+      } else {
+        const raw = localStorage.getItem('guest_cart');
+        const list = raw ? JSON.parse(raw) : [];
+        const count = Array.isArray(list) ? list.reduce((s: number, it: any) => s + (it.quantity || 0), 0) : 0;
+        setCartItemCount(count);
+      }
+    } catch {
+      setCartItemCount(0);
+    }
+  }, [items]);
   // Active route detection
   const { pathname, hash } = useLocation();
 
@@ -107,7 +125,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
     link.href = href;
   }, []);
 
-  // Read user name from localStorage or token
+  // Read user name from localStorage or token and keep cart count in sync
   useEffect(() => {
     const updateName = () => {
       try {
@@ -133,10 +151,22 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
         setCurrentUserName(null);
       }
     };
+
+    // Initialize
     updateName();
+    computeCartCount();
+
+    // Keep in sync across tabs and when guest_cart changes
     window.addEventListener('storage', updateName);
-    return () => window.removeEventListener('storage', updateName);
-  }, []);
+    window.addEventListener('storage', computeCartCount as any);
+    window.addEventListener('guest_cart_updated', computeCartCount as EventListener);
+
+    return () => {
+      window.removeEventListener('storage', updateName);
+      window.removeEventListener('storage', computeCartCount as any);
+      window.removeEventListener('guest_cart_updated', computeCartCount as EventListener);
+    };
+  }, [computeCartCount]);
 
   const toggleMenu = () => {
     setNavOpen((prev) => !prev);
@@ -400,11 +430,12 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
             {/* Cart icon placed near the user name with dynamic badge */}
             <a href="/cart" className="cart-icon-link" aria-label="View cart">
               <IoCartOutline size={20} />
-              {cartItemCount > 0 && (
+                  {cartItemCount > 0 && (
                 <span className="cart-badge" aria-label={`Cart items: ${cartItemCount >= 100 ? '99+' : cartItemCount}`}>
                   {cartItemCount >= 100 ? '99+' : cartItemCount}
                 </span>
               )}
+                  {/* removed the small merging indicator for a cleaner header UI */}
             </a>
             {currentUserName ? (
               <div

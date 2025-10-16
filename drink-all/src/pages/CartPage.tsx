@@ -10,8 +10,46 @@ const CartPage: React.FC = () => {
   const { items, isLoading, error, updateCartItem, removeFromCart, subtotal } = useCart();
   const [workingIds, setWorkingIds] = useState<Record<string, boolean>>({});
   const [selectedCartIds, setSelectedCartIds] = useState<string[]>([]);
+  const [guestItems, setGuestItems] = useState<Array<{ _id: string; name: string; price: number; image?: string; quantity: number }>>([]);
+  const [mergeInfo, setMergeInfo] = useState<{ count?: number; total?: number } | null>(null);
+  // no external navigate used here
 
   const isAuthenticated = !!localStorage.getItem('accessToken');
+
+  // Load guest cart when not authenticated
+  useEffect(() => {
+    if (isAuthenticated) return;
+    try {
+      const raw = localStorage.getItem('guest_cart');
+      const list = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(list)) setGuestItems(list);
+    } catch {}
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('guest_cart_merged');
+      if (raw) {
+        setMergeInfo(JSON.parse(raw));
+        // keep the localStorage key until user dismisses or auto-timeout clears it
+      }
+    } catch {}
+  }, []);
+
+  // Auto-dismiss and cleanup when mergeInfo is shown
+  useEffect(() => {
+    if (!mergeInfo) return;
+    const t = setTimeout(() => {
+      try { localStorage.removeItem('guest_cart_merged'); } catch {}
+      setMergeInfo(null);
+    }, 6000);
+    return () => clearTimeout(t);
+  }, [mergeInfo]);
+
+  const dismissMerge = () => {
+    try { localStorage.removeItem('guest_cart_merged'); } catch {}
+    setMergeInfo(null);
+  };
 
   const onIncrement = async (productId: string, currentQty: number) => {
     setWorkingIds((m) => ({ ...m, [productId]: true }));
@@ -38,6 +76,19 @@ const CartPage: React.FC = () => {
   };
 
   const onRemove = async (productId: string) => {
+    if (!isAuthenticated) {
+      // guest remove
+      try {
+        const raw = localStorage.getItem('guest_cart');
+        const list = raw ? JSON.parse(raw) : [];
+        const filtered = Array.isArray(list) ? list.filter((it: any) => it._id !== productId) : [];
+        localStorage.setItem('guest_cart', JSON.stringify(filtered));
+        setGuestItems(filtered);
+        setSelectedCartIds((prev) => prev.filter((id) => id !== productId));
+        try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch {}
+      } catch {}
+      return;
+    }
     setWorkingIds((m) => ({ ...m, [productId]: true }));
     try {
       await removeFromCart(productId);
@@ -47,22 +98,51 @@ const CartPage: React.FC = () => {
     }
   };
 
-  const getCartItemId = (ci: { _id?: string; item: any }) => {
-    const p = typeof ci.item === 'object' ? ci.item : undefined;
-    const productId = p?._id || String(ci.item);
-    return ci._id || productId;
+  const onGuestIncrement = (productId: string) => {
+    try {
+      const raw = localStorage.getItem('guest_cart');
+      const list = raw ? JSON.parse(raw) : [];
+      const updated = list.map((it: any) => it._id === productId ? { ...it, quantity: (it.quantity || 0) + 1 } : it);
+      localStorage.setItem('guest_cart', JSON.stringify(updated));
+      setGuestItems(updated);
+      try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch {}
+    } catch {}
   };
 
+  const onGuestDecrement = (productId: string) => {
+    try {
+      const raw = localStorage.getItem('guest_cart');
+      const list = raw ? JSON.parse(raw) : [];
+      let updated = list.map((it: any) => it._id === productId ? { ...it, quantity: Math.max(1, (it.quantity || 0) - 1) } : it);
+      updated = updated.filter((it: any) => it.quantity > 0);
+      localStorage.setItem('guest_cart', JSON.stringify(updated));
+      setGuestItems(updated);
+      try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch {}
+    } catch {}
+  };
+
+  // getCartItemId removed: viewItems is used instead
+
+  const viewItems = isAuthenticated ? items.map(ci => {
+    const productId = typeof ci.item === 'object' ? (ci.item as any)._id : String(ci.item);
+    const name = typeof ci.item === 'object' ? (ci.item as any).name : String(ci.item);
+    const price = typeof ci.item === 'object' ? (ci.item as any).price : 0;
+    const image = typeof ci.item === 'object' ? (ci.item as any).image : undefined;
+    // prefer the cart subdocument id when available (backend expects this for update/remove),
+    // otherwise fall back to the product id
+    return { _id: ci._id || productId, productId, name, price, image, quantity: ci.quantity };
+  }) : guestItems;
+
   const isAllSelected = useMemo(() => {
-    if (items.length === 0) return false;
-    return items.every((ci) => selectedCartIds.includes(getCartItemId(ci)));
-  }, [items, selectedCartIds]);
+    if (viewItems.length === 0) return false;
+    return viewItems.every((ci) => selectedCartIds.includes(ci._id));
+  }, [viewItems, selectedCartIds]);
 
   const toggleSelectAll = () => {
     if (isAllSelected) {
       setSelectedCartIds([]);
     } else {
-      const allIds = items.map((ci) => getCartItemId(ci));
+      const allIds = viewItems.map((ci) => ci._id);
       setSelectedCartIds(allIds);
     }
   };
@@ -74,13 +154,11 @@ const CartPage: React.FC = () => {
   };
 
   const selectedSubtotal = useMemo(() => {
-    return items.reduce((sum, ci) => {
-      const p = typeof ci.item === 'object' ? ci.item : undefined;
-      const price = typeof p?.price === 'number' ? p.price : 0;
-      const id = getCartItemId(ci);
-      return selectedCartIds.includes(id) ? sum + price * ci.quantity : sum;
+    return viewItems.reduce((sum, ci) => {
+      const price = typeof ci?.price === 'number' ? ci.price : 0;
+      return selectedCartIds.includes(ci._id) ? sum + price * (ci.quantity || 0) : sum;
     }, 0);
-  }, [items, selectedCartIds]);
+  }, [viewItems, selectedCartIds]);
 
   // Persist selection for checkout page
   useEffect(() => {
@@ -109,7 +187,7 @@ const CartPage: React.FC = () => {
           <header className="cart-header">
             <h1 className="cart-title"><IoCartOutline size={28} aria-hidden="true" /> Your Cart</h1>
             <p className="cart-subtitle">Review items and manage quantities in real-time</p>
-            {items.length > 0 && (
+            {viewItems.length > 0 && (
               <div className="cart-select-controls">
                 <button
                   className="select-all-button"
@@ -125,9 +203,16 @@ const CartPage: React.FC = () => {
             )}
           </header>
 
-          {!isAuthenticated && (
+          {!isAuthenticated && guestItems.length === 0 && (
             <div className="cart-banner cart-error" role="alert">
               Please sign in to view and manage your cart.
+            </div>
+          )}
+
+          {mergeInfo && (
+            <div className="merge-success cart-banner" role="status">
+              <div>Guest cart merged: {mergeInfo.count ?? 0} items restored (approx. ₱{(mergeInfo.total ?? 0).toFixed(2)})</div>
+              <button className="close" onClick={dismissMerge} aria-label="Dismiss merge banner">×</button>
             </div>
           )}
 
@@ -137,7 +222,7 @@ const CartPage: React.FC = () => {
 
           {isLoading ? (
             <div className="cart-loading">Loading your cart…</div>
-          ) : items.length === 0 ? (
+          ) : viewItems.length === 0 ? (
             <div className="cart-empty">
               <IoCartOutline size={48} />
               <h2>Your cart is empty</h2>
@@ -147,63 +232,58 @@ const CartPage: React.FC = () => {
           ) : (
             <div className="cart-grid">
               <section className="cart-items">
-                {items.map((ci) => {
-                  const p = typeof ci.item === 'object' ? ci.item : undefined;
-                  const productId = p?._id || (ci.item as string);
-                  const cartItemId = ci._id || productId;
-                  const working = !!workingIds[productId];
-                  const selected = selectedCartIds.includes(cartItemId);
+                {viewItems.map((ci) => {
+                  const uiId = (ci as any)._id; // id used for UI selection
+                  const productId = (ci as any).productId || uiId; // id used for server API calls
+                  const selected = selectedCartIds.includes(uiId);
                   return (
-                    <div className={`cart-item ${selected ? 'selected' : ''}`} key={productId}>
+                    <div className={`cart-item ${selected ? 'selected' : ''}`} key={uiId}>
                       <div className="cart-item-select">
                         <input
                           type="checkbox"
                           className="cart-select-radio"
                           checked={selected}
-                          onChange={() => toggleSelect(cartItemId)}
-                          aria-label={`Select ${p?.name || 'Product'} for checkout`}
+                          onChange={() => toggleSelect(uiId)}
+                          aria-label={`Select ${ci.name || 'Product'} for checkout`}
                         />
                       </div>
                       <div className="cart-item-media">
-                        {p?.image ? (
-                          <img src={p.image} alt={p?.name || 'Product'} className="cart-item-image" />
+                        {ci.image ? (
+                          <img src={ci.image} alt={ci.name || 'Product'} className="cart-item-image" />
                         ) : (
                           <div className="cart-item-image placeholder" aria-hidden="true" />
                         )}
                       </div>
                       <div className="cart-item-info">
-                        <h3 className="cart-item-name">{p?.name || 'Product'}</h3>
+                        <h3 className="cart-item-name">{ci.name || 'Product'}</h3>
                         <div className="cart-item-meta">
-                          {p?.measurement && <span className="cart-chip">{p.measurement}</span>}
-                          {p?.origin && <span className="cart-chip">{p.origin === 'imported' ? 'Imported' : 'Local'}</span>}
-                          {p?.category && <span className="cart-chip">{p.category}</span>}
                         </div>
                         <div className="cart-item-actions">
-                          <div className="cart-item-price">₱{(p?.price || 0).toFixed(2)}</div>
-                          <div className="cart-qty" aria-label={`Quantity for ${p?.name || 'Product'}`}>
+                          <div className="cart-item-price">₱{(ci.price || 0).toFixed(2)}</div>
+                          <div className="cart-qty" aria-label={`Quantity for ${ci.name || 'Product'}`}>
                             <button
                               className="qty-button"
-                              disabled={working}
-                              onClick={() => onDecrement(productId, ci.quantity)}
-                              aria-label={`Decrease ${p?.name || 'product'} quantity`}
+                              disabled={isAuthenticated ? !!workingIds[productId] : false}
+                              onClick={() => isAuthenticated ? onDecrement(productId, ci.quantity) : onGuestDecrement(uiId)}
+                              aria-label={`Decrease ${ci.name || 'product'} quantity`}
                             >
                               −
                             </button>
                             <span className="qty-value" aria-live="polite">{ci.quantity}</span>
                             <button
                               className="qty-button"
-                              disabled={working}
-                              onClick={() => onIncrement(productId, ci.quantity)}
-                              aria-label={`Increase ${p?.name || 'product'} quantity`}
+                              disabled={isAuthenticated ? !!workingIds[productId] : false}
+                              onClick={() => isAuthenticated ? onIncrement(productId, ci.quantity) : onGuestIncrement(uiId)}
+                              aria-label={`Increase ${ci.name || 'product'} quantity`}
                             >
                               +
                             </button>
                           </div>
                           <button
                             className="cart-delete-button"
-                            disabled={working}
-                            onClick={() => onRemove(productId)}
-                            aria-label={`Remove ${p?.name || 'product'} from cart`}
+                            disabled={isAuthenticated ? !!workingIds[productId] : false}
+                            onClick={() => isAuthenticated ? onRemove(productId) : onRemove(uiId)}
+                            aria-label={`Remove ${ci.name || 'product'} from cart`}
                             title="Remove from cart"
                           >
                             <MdDeleteForever size={20} color="#FF0000" />
@@ -221,7 +301,7 @@ const CartPage: React.FC = () => {
                   <span>Selected Subtotal</span>
                   <span className="summary-amount">₱{selectedSubtotal.toFixed(2)}</span>
                 </div>
-                {selectedCartIds.length !== items.length && (
+                {selectedCartIds.length !== viewItems.length && (
                   <div className="summary-row">
                     <span>Total (all items)</span>
                     <span className="summary-amount">₱{subtotal.toFixed(2)}</span>

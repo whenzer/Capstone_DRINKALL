@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { IoBagCheckOutline } from 'react-icons/io5';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
@@ -126,6 +127,7 @@ const CheckoutPage: React.FC = () => {
   const [existingOrderMode, setExistingOrderMode] = useState<boolean>(false);
 
   const isAuthenticated = !!localStorage.getItem('accessToken');
+  const navigate = useNavigate();
 
   // Support paying an existing order: read params and localStorage payload
   useEffect(() => {
@@ -256,6 +258,13 @@ const CheckoutPage: React.FC = () => {
         setSubmitSuccess('Order created. Please complete payment below.');
       } else {
         setSubmitSuccess('Order placed successfully. You selected Cash on Delivery.');
+        try {
+          const paidAmount = existingOrderMode ? (existingTotalAmount ?? 0) : grandTotal;
+          const payload = { orderId: data.orderId || orderId, amount: paidAmount, message: 'Order placed (COD)' };
+          localStorage.setItem('recentPayment', JSON.stringify(payload));
+        } catch {}
+  // Redirect to thank-you page so the user sees their order/receipt
+  navigate('/thank-you');
       }
     } catch (err) {
       setSubmitError((err as Error)?.message || 'Failed to process checkout');
@@ -265,8 +274,16 @@ const CheckoutPage: React.FC = () => {
   };
 
   const onPaymentSuccess = () => {
+    // Called after Stripe confirms a successful payment
     setSubmitSuccess('Payment successful. Thank you for your purchase!');
     setSubmitError(null);
+    try {
+      const paidAmount = existingOrderMode ? (existingTotalAmount ?? 0) : grandTotal;
+      const payload = { orderId, amount: paidAmount, message: 'Payment successful' };
+      localStorage.setItem('recentPayment', JSON.stringify(payload));
+    } catch {}
+  // Redirect user to Thank You page to view order and receipt
+  navigate('/thank-you');
   };
 
   const onPaymentError = (message: string) => {

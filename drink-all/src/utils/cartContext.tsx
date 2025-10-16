@@ -30,6 +30,7 @@ interface CartContextValue {
   removeFromCart: (productId: string) => Promise<void>;
   refreshCart: () => Promise<void>;
   subtotal: number;
+  isMerging?: boolean;
 }
 
 const CartContext = createContext<CartContextValue | undefined>(undefined);
@@ -37,6 +38,7 @@ const CartContext = createContext<CartContextValue | undefined>(undefined);
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [items, setItems] = useState<BackendCartItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isMerging, setIsMerging] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
   const refreshCart = async () => {
@@ -126,9 +128,115 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    // Load cart on mount if authenticated
-    const token = localStorage.getItem('accessToken');
-    if (token) refreshCart();
+    // Merge guest cart into server cart when user is authenticated.
+    // Guard carefully so we don't run twice (React StrictMode/dev) and so isMerging
+    // is always cleared.
+    const tryMergeGuest = async () => {
+      const token = localStorage.getItem('accessToken');
+      if (!token) return; // nothing to do when not authenticated
+
+      // Prevent concurrent merges across tabs or StrictMode double-invoke
+      const lockKey = 'guest_cart_merge_lock';
+      const existingLock = localStorage.getItem(lockKey);
+      if (existingLock) {
+        // Another tab/process is merging; just refresh cart and exit
+        try { await refreshCart(); } catch {}
+        return;
+      }
+      try {
+        localStorage.setItem(lockKey, '1');
+      } catch {}
+      // Mark merging state
+      setIsMerging(true);
+      try {
+        const raw = localStorage.getItem('guest_cart');
+        if (!raw) {
+          await refreshCart();
+          return;
+        }
+
+        const guestItems = JSON.parse(raw) as Array<{ _id: string; quantity: number; price?: number }>;
+        if (!Array.isArray(guestItems) || guestItems.length === 0) {
+          await refreshCart();
+          return;
+        }
+
+  // Remove guest cart immediately to act as a lock so duplicate effect runs
+  // (for example in StrictMode/dev) won't re-process the same items.
+  try { localStorage.removeItem('guest_cart'); } catch {}
+  // notify UI that guest cart cleared
+  try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch {}
+
+        // Ensure we have the latest server cart to diff against
+        await refreshCart();
+
+        // Build a lookup of server items by product id by fetching the latest cart directly
+        const serverMap = new Map<string, { quantity: number }>();
+        try {
+          const res = await fetchWithRefresh(`${API_BASE_URL}/protected/view-cart`, { method: 'GET', headers: { Accept: 'application/json' } });
+          if (res.ok) {
+            const data = await res.json().catch(() => ({}));
+            const serverCart = Array.isArray(data?.cart) ? data.cart : [];
+            for (const ci of serverCart) {
+              const pid = typeof ci.item === 'string' ? ci.item : (ci.item as Product)?._id;
+              if (!pid) continue;
+              serverMap.set(pid, { quantity: ci.quantity });
+            }
+          }
+        } catch (e) {
+          // ignore and proceed — we'll attempt adds/updates which may fail individually
+        }
+
+        let mergedCount = 0;
+        let mergedTotal = 0;
+
+        // For each guest item, update server item if exists, otherwise add-to-cart.
+        // Use direct API calls here to avoid intermediate refreshes; refresh once at the end.
+        for (const g of guestItems) {
+          try {
+            const existing = serverMap.get(g._id);
+            if (existing) {
+              const newQty = (existing.quantity || 0) + (g.quantity || 0);
+              // Call update endpoint directly
+              await fetchWithRefresh(`${API_BASE_URL}/protected/update-cart-item/${g._id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ quantity: newQty }),
+              });
+              mergedCount += g.quantity || 0;
+              mergedTotal += (g.price || 0) * (g.quantity || 0);
+            } else {
+              // Not present on server, add the guest quantity
+              await fetchWithRefresh(`${API_BASE_URL}/protected/add-to-cart`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ productId: g._id, quantity: g.quantity || 1 }),
+              });
+              mergedCount += g.quantity || 0;
+              mergedTotal += (g.price || 0) * (g.quantity || 0);
+            }
+          } catch (e) {
+            // ignore individual failures; continue merging others
+          }
+        }
+
+        // Persist a small merged flag for UI banners
+        try {
+          localStorage.setItem('guest_cart_merged', JSON.stringify({ count: mergedCount, total: mergedTotal }));
+        } catch {}
+
+        // Refresh server cart to reflect merged items
+        await refreshCart();
+      } catch (err) {
+        // Try to refresh cart if anything went wrong while keeping merging state handling
+        try { await refreshCart(); } catch {}
+      } finally {
+        try { localStorage.removeItem(lockKey); } catch {}
+        setIsMerging(false);
+      }
+    };
+
+    tryMergeGuest();
   }, []);
 
   const subtotal = useMemo(() => {
@@ -148,6 +256,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     removeFromCart,
     refreshCart,
     subtotal,
+    isMerging,
   };
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

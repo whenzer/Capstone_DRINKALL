@@ -6,6 +6,7 @@ import { FiStar, FiFilter, FiSearch } from 'react-icons/fi';
 import { CiShop } from 'react-icons/ci';
 import { IoIosClose } from 'react-icons/io';
 import { TbShoppingCartPlus } from "react-icons/tb";
+import { useNavigate } from 'react-router-dom';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
 import { API_BASE_URL } from '../utils/apiService';
@@ -39,6 +40,9 @@ const ShopPage: React.FC = () => {
   const { addToCart: addToCartApi } = useCart();
   const [cartNotice, setCartNotice] = useState<string | null>(null);
   const [cartError, setCartError] = useState<string | null>(null);
+  const [guestCartItem, setGuestCartItem] = useState<Product | null>(null);
+  const navigate = useNavigate();
+  const [mergeInfo, setMergeInfo] = useState<{ count?: number; total?: number } | null>(null);
   // Pagination
   const [currentPage, setCurrentPage] = useState<number>(1);
   const PRODUCTS_PER_PAGE = 16; // 4 lanes x 4 rows
@@ -117,6 +121,32 @@ const ShopPage: React.FC = () => {
     load();
     return () => { alive = false; };
   }, []);
+
+  // Show merge banner if backend merged guest cart on sign-in
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('guest_cart_merged');
+      if (raw) {
+        const obj = JSON.parse(raw);
+        setMergeInfo(obj);
+        // keep key until user dismisses or auto-timeout clears it
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    if (!mergeInfo) return;
+    const t = setTimeout(() => {
+      try { localStorage.removeItem('guest_cart_merged'); } catch {}
+      setMergeInfo(null);
+    }, 6000);
+    return () => clearTimeout(t);
+  }, [mergeInfo]);
+
+  const dismissMerge = () => {
+    try { localStorage.removeItem('guest_cart_merged'); } catch {}
+    setMergeInfo(null);
+  };
 
   // Close modal on Escape
   useEffect(() => {
@@ -220,6 +250,32 @@ const ShopPage: React.FC = () => {
     if (e) e.stopPropagation();
     setCartError(null);
     setCartNotice(null);
+    // If not authenticated, store a guest cart locally and show a banner
+    const token = !!localStorage.getItem('accessToken');
+    if (!token) {
+      try {
+        const raw = localStorage.getItem('guest_cart');
+        const list: Array<any> = raw ? JSON.parse(raw) : [];
+        const existing = list.find((it) => it._id === product._id);
+        if (existing) {
+          existing.quantity = (existing.quantity || 0) + 1;
+        } else {
+          list.push({ _id: product._id, name: product.name, price: product.price, image: product.image, quantity: 1 });
+        }
+        localStorage.setItem('guest_cart', JSON.stringify(list));
+            // notify other tabs/components that guest cart changed
+            try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch {}
+        setCartNotice(`${product.name} added to cart (guest)`);
+        setGuestCartItem(product);
+        setTimeout(() => setCartNotice(null), 3500);
+      } catch (err) {
+        const message = (err as Error)?.message || 'Failed to add to cart';
+        setCartError(message);
+        setTimeout(() => setCartError(null), 3000);
+      }
+      return;
+    }
+
     try {
       await addToCartApi(product._id, 1);
       setCartNotice(`${product.name} added to cart`);
@@ -242,6 +298,21 @@ const ShopPage: React.FC = () => {
         )}
         {cartNotice && (
           <div className="shop-success-banner" role="status" aria-live="polite">{cartNotice}</div>
+        )}
+        {mergeInfo && (
+          <div className="merge-success shop-success-banner" role="status">
+            <div>Guest cart merged: {mergeInfo.count ?? 0} items added (approx. ₱{(mergeInfo.total ?? 0).toFixed(2)})</div>
+            <button className="close" onClick={dismissMerge} aria-label="Dismiss merge banner">×</button>
+          </div>
+        )}
+        {guestCartItem && (
+          <div className="shop-guest-banner" role="status">
+            <div className="guest-msg">You added <strong>{guestCartItem.name}</strong> to a guest cart. Please sign in to keep your cart synced.</div>
+            <div className="guest-actions">
+              <button className="guest-btn" onClick={() => navigate('/')}>Sign in</button>
+              <button className="guest-btn ghost" onClick={() => navigate('/cart')}>View guest cart</button>
+            </div>
+          </div>
         )}
           <header className="shop-header">
             <h1 className="shop-title"><CiShop style={{ verticalAlign: 'middle', marginRight: 8 }} /> Shop</h1>

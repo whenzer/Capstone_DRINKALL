@@ -24,6 +24,7 @@
 
 .cart-banner { padding: 10px 14px; border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 16px; }
 .cart-error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+.cart-success { background: #dcfce7; color: #14532d; border: 1px solid #bbf7d0; }
 
 .cart-loading { text-align: center; color: var(--muted-text); padding: 24px; }
 

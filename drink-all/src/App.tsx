@@ -4,6 +4,7 @@ import ShopPage from './pages/ShopPage'
 import CartPage from './pages/CartPage'
 import PurchasesPage from './pages/PurchasesPage'
 import CheckoutPage from './pages/CheckoutPage'
+import ThankYouPage from './pages/ThankYouPage'
 
 function App() {
   return (
@@ -14,6 +15,7 @@ function App() {
         <Route path="/cart" element={<CartPage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="/purchases" element={<PurchasesPage />} />
+        <Route path="/thank-you" element={<ThankYouPage />} />
       </Routes>
     </BrowserRouter>
   )
