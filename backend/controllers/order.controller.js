@@ -31,6 +31,15 @@ export const checkout = async (req, res) => {
                 return res.status(400).json({ success: false, message: `Insufficient stock for product ${product.name}` });
             }
         }
+        // age verification for alcohol products
+        const userDetails = await User.findById(req.user._id, 'age');
+        const hasAlcohol = user.cart.some(cartItem => 
+            ['beer', 'wine', 'spirits'].includes(cartItem.item.category) && 
+            req.body.selectedItems.some(selected => selected.cartId === cartItem._id.toString())
+        );
+        if (hasAlcohol && userDetails.age < 18) {
+            return res.status(403).json({ success: false, message: "You must be at least 18 years old to purchase alcoholic products." });
+        }
         // calculate shipping fee
         const userRegion = req.body.region;
         if (!user) {

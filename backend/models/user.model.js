@@ -42,11 +42,26 @@ const userSchema = new mongoose.Schema({
         enum: ['user', 'admin'],
         default: 'user'
     },
+    age: {
+        type: Number,
+        required: true,
+        min: 0
+    },
     cart: [{
         item: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
         quantity: { type: Number, default: 1, min: 1 }
     }],
     orders: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Order' }]
 }, { timestamps: true });
+
+// Pre-save hook to calculate age from date of birth
+userSchema.pre('save', function (next) {
+    if (this.dateofbirth) {
+        const ageDifMs = Date.now() - this.dateofbirth.getTime();
+        const ageDate = new Date(ageDifMs);
+        this.age = Math.abs(ageDate.getUTCFullYear() - 1970);
+    }
+    next();
+});
 
 export default mongoose.model("User", userSchema);
