@@ -26,7 +26,7 @@ export const addToCart = async (req, res) => {
 
 export const viewCart = async (req, res) => {
     try {
-        const user = await User.findById(req.user._id).populate('cart.item');
+        const user = await User.findById(req.user._id).populate('cart.item', '-__v -stock -createdAt -updatedAt -ratings');
         if (!user) {
             return res.status(404).json({ success: false, message: "User not found" });
         }

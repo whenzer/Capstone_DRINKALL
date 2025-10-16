@@ -15,8 +15,7 @@ export const checkout = async (req, res) => {
         Mindanao: 250
     };
     try {
-        console.log("Checkout request body:", req.body);
-        const user = await User.findById(req.user._id, 'cart').populate('cart.item', 'name price measurement image');
+        const user = await User.findById(req.user._id, 'cart age').populate('cart.item', 'name price measurement image category');
         // check stock availability
         for (const selected of req.body.selectedItems) {
             const cartItem = user.cart.find(ci => ci._id.toString() === selected.cartId);
@@ -37,6 +36,7 @@ export const checkout = async (req, res) => {
             ['beer', 'wine', 'spirits'].includes(cartItem.item.category) && 
             req.body.selectedItems.some(selected => selected.cartId === cartItem._id.toString())
         );
+        console.log("User age:", userDetails.age, "Has alcohol in cart:", hasAlcohol);
         if (hasAlcohol && userDetails.age < 18) {
             return res.status(403).json({ success: false, message: "You must be at least 18 years old to purchase alcoholic products." });
         }
