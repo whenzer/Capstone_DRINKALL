@@ -63,6 +63,7 @@ const CardPaymentForm: React.FC<{
     if (!stripe || !elements) return;
     setIsSubmitting(true);
     try {
+      elements.submit();
       const result = await stripe.confirmPayment({
         elements,
         clientSecret,
