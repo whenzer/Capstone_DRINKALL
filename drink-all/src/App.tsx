@@ -5,13 +5,15 @@ import CartPage from './pages/CartPage'
 import PurchasesPage from './pages/PurchasesPage'
 import CheckoutPage from './pages/CheckoutPage'
 import ThankYouPage from './pages/ThankYouPage'
+import ProductPage from './pages/ProductPage'
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<LandingPage />} />
-        <Route path="/shop" element={<ShopPage />} />
+  <Route path="/shop" element={<ShopPage />} />
+  <Route path="/product/:id" element={<ProductPage />} />
         <Route path="/cart" element={<CartPage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="/purchases" element={<PurchasesPage />} />

@@ -36,8 +36,10 @@ export const getAllProducts = async (req, res) => {
 export const getProductById = async (req, res) => {
     const { id } = req.params;
     try {
+        // populate the ratings userId field with firstname and lastname
         const product = await Product
-            .findById(id);
+            .findById(id)
+            .populate('ratings.userId', 'firstname lastname');
         if (!product) {
             return res.status(404).json({ success: false, message: "Product not found" });
         }

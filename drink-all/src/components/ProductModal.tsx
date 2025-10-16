@@ -3,6 +3,7 @@ import { LazyLoadImage } from 'react-lazy-load-image-component';
 import { IoIosClose } from 'react-icons/io';
 import { TbShoppingCartPlus } from 'react-icons/tb';
 import { useCart } from '../utils/cartContext';
+import getReviewerName from '../utils/getReviewerName';
 import '../styles/shop.css';
 
 interface Props {
@@ -105,10 +106,7 @@ const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = 
                   const star = r?.star ?? 0;
                   const txt = r?.review ?? '';
                   const uid = rv?._id ?? `idx-${idx}`;
-                  const first = rv?.userId?.firstname;
-                  const last = rv?.userId?.lastname;
-                  const nameFallback = rv?.userId?.name;
-                  const user = first || last ? [first, last].filter(Boolean).join(' ') : (nameFallback || '');
+                  const user = getReviewerName(rv);
                   const key = `rev-${uid}`;
                   const isExpanded = !!expandedReviews[key];
                   const showToggle = txt && txt.length > 180;

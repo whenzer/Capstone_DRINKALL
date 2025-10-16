@@ -4,11 +4,13 @@ import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import { FiStar, FiFilter, FiSearch } from 'react-icons/fi';
 import { CiShop } from 'react-icons/ci';
-import { IoIosClose } from 'react-icons/io';
 import { TbShoppingCartPlus } from "react-icons/tb";
 import { useNavigate } from 'react-router-dom';
+import useIsMobile from '../utils/useIsMobile';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
+import ProductModal from '../components/ProductModal';
+import getReviewerName from '../utils/getReviewerName';
 import { API_BASE_URL } from '../utils/apiService';
 import { getMaybeStale, setCached } from '../utils/cache';
 import { useCart } from '../utils/cartContext';
@@ -38,13 +40,12 @@ const ShopPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [showModalReviews, setShowModalReviews] = useState(false);
-  const [descExpanded, setDescExpanded] = useState(false);
-  const [expandedReviews, setExpandedReviews] = useState<Record<string, boolean>>({});
   const { addToCart: addToCartApi } = useCart();
   const [cartNotice, setCartNotice] = useState<string | null>(null);
   const [cartError, setCartError] = useState<string | null>(null);
   const [guestCartItem, setGuestCartItem] = useState<Product | null>(null);
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const [mergeInfo, setMergeInfo] = useState<{ count?: number; total?: number } | null>(null);
   // Pagination
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -242,9 +243,13 @@ const ShopPage: React.FC = () => {
   };
 
   const openModal = (product: Product) => {
+    if (isMobile) {
+      // Use dedicated product page on mobile
+      navigate(`/product/${product._id}`);
+      return;
+    }
     setActiveProduct(product);
     setShowModalReviews(false);
-    setDescExpanded(false);
   };
 
   // Listen for product updates (after rating) and refresh local product data
@@ -504,7 +509,8 @@ const ShopPage: React.FC = () => {
                             const r = first?.rating;
                             const star = r?.star ?? 0;
                             const text = r?.review ?? '';
-                            const user = first?.userId?.firstname || first?.userId?.name || '';
+                            // Use helper to extract reviewer name across different backend shapes
+                            const user = getReviewerName(first) || '';
                             const truncated = text.length > 100 ? text.slice(0, 97) + '...' : text;
                             return (
                               <div className="shop-product-review">
@@ -596,136 +602,7 @@ const ShopPage: React.FC = () => {
         </div>
       </main>
       {activeProduct && (
-        <div
-          className="shop-modal-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Product details for ${activeProduct.name}`}
-          onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}
-        >
-          <div className="shop-modal">
-            <div className="shop-modal-inner">
-              <div className="shop-modal-main">
-                {/* Move close inside the visual modal so it sits anchored to the product card */}
-                <button className="shop-modal-close" aria-label="Close product details" onClick={closeModal}>
-                  <IoIosClose size={24} />
-                </button>
-                <div className="shop-modal-image-wrap">
-                  <LazyLoadImage src={activeProduct.image} alt={activeProduct.name} className="shop-modal-image" effect="blur" />
-                </div>
-                <div className="shop-modal-details">
-                  <h2 className="shop-modal-title">{activeProduct.name}</h2>
-                  <div className="shop-modal-rating">
-                    <div className="modal-stars" aria-hidden="true">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <span key={i} className={`star ${i < Math.round(activeProduct.rating || 0) ? 'filled' : ''}`}>{i < Math.round(activeProduct.rating || 0) ? '★' : '☆'}</span>
-                      ))}
-                    </div>
-                    <div className="modal-rating-meta">{(activeProduct.rating ?? 0).toFixed(1)} • {(Array.isArray((activeProduct as any).ratings) ? (activeProduct as any).ratings.length : 0)} reviews</div>
-                  </div>
-                  <div className="shop-modal-meta">
-                    <span className="shop-chip">{activeProduct.measurement}</span>
-                    <span className="shop-chip">{activeProduct.origin === 'imported' ? 'Imported' : 'Local'}</span>
-                    <span className="shop-chip">{activeProduct.category}</span>
-                  </div>
-                  {(() => {
-                    const desc = activeProduct.description || '';
-                    const MAX = 400;
-                    const isLong = typeof desc === 'string' && desc.length > MAX;
-                    return (
-                      <>
-                        <p className="shop-modal-desc">{(!isLong || descExpanded) ? desc : `${desc.slice(0, MAX).trim()}…`}</p>
-                        {isLong && !descExpanded && (
-                          <button className="modal-read-more" onClick={(e) => { e.stopPropagation(); setDescExpanded(true); }}>Read more</button>
-                        )}
-                        {isLong && descExpanded && (
-                          <button className="modal-read-more" onClick={(e) => { e.stopPropagation(); setDescExpanded(false); }}>Show less</button>
-                        )}
-                      </>
-                    );
-                  })()}
-                  {/* Visible reviews toggle in product panel */}
-                  {Array.isArray((activeProduct as any).ratings) && (activeProduct as any).ratings.length > 0 && (
-                    <div className="product-reviews-toggle-wrap">
-                      <button className="show-reviews-toggle" onClick={() => setShowModalReviews((s) => !s)}>{showModalReviews ? 'Hide reviews' : `Show reviews (${(activeProduct as any).ratings.length})`}</button>
-                    </div>
-                  )}
-                  <div className="shop-modal-price">₱{activeProduct.price.toFixed(2)}</div>
-                  {Array.isArray(activeProduct.variants) && activeProduct.variants.length > 0 && (
-                    <div className="shop-modal-variants">
-                      <h4 className="shop-modal-section-title">Available variants</h4>
-                      <ul className="shop-variant-list">
-                        {activeProduct.variants.map((v, idx) => (
-                          <li className="shop-variant-item" key={`${activeProduct._id}-variant-${idx}`}>{v}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  <div className="shop-modal-actions">
-                    <button
-                      className="shop-cart-button"
-                      aria-label={`Add ${activeProduct.name} to cart`}
-                      onClick={(e) => addToCart(activeProduct, e)}
-                    >
-                      <TbShoppingCartPlus size={18} /> Add to Cart
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Reviews panel is a sibling so both panels sit side-by-side and are centered */}
-              <div className={`shop-modal-reviews-panel ${showModalReviews ? 'open' : ''}`}>
-                <div className="shop-modal-reviews-header">
-                  <div className="modal-stars" aria-hidden>
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <span key={i} className={`star ${i < Math.round(activeProduct.rating || 0) ? 'filled' : ''}`}>{i < Math.round(activeProduct.rating || 0) ? '★' : '☆'}</span>
-                    ))}
-                  </div>
-                  <div className="modal-rating-meta">{(activeProduct.rating ?? 0).toFixed(1)} • {(Array.isArray((activeProduct as any).ratings) ? (activeProduct as any).ratings.length : 0)} reviews</div>
-                  <button className="show-reviews-toggle small" onClick={() => setShowModalReviews((s) => !s)}>{showModalReviews ? 'Hide' : 'Show'}</button>
-                </div>
-                <div className="shop-modal-review-list scrollable">
-                  {((activeProduct as any).ratings || []).slice(0, 50).map((rv: any, idx: number) => {
-                    const r = rv?.rating ?? {};
-                    const star = r?.star ?? 0;
-                    const txt = r?.review ?? '';
-                    const uid = rv?._id ?? `idx-${idx}`;
-                    // Build full user name: prefer firstname + lastname, else fallback to name
-                    const first = rv?.userId?.firstname;
-                    const last = rv?.userId?.lastname;
-                    const nameFallback = rv?.userId?.name;
-                    const user = first || last ? [first, last].filter(Boolean).join(' ') : (nameFallback || '');
-                    const key = `rev-${uid}`;
-                    const isExpanded = !!expandedReviews[key];
-                    const showToggle = txt && txt.length > 180; // only show toggle for long reviews
-                    return (
-                      <div className="shop-modal-review-item" key={key}>
-                        <div className="review-item-stars" aria-hidden>
-                          {Array.from({ length: 5 }).map((_, j) => (
-                            <span key={j} className={`star ${j < Math.round(star) ? 'filled' : ''}`}>{j < Math.round(star) ? '★' : '☆'}</span>
-                          ))}
-                        </div>
-                        <div className="review-item-body">
-                          <div className={`review-item-text ${isExpanded ? 'expanded' : 'multi-line'}`}>{txt}</div>
-                          {showToggle && (
-                            <button
-                              className="review-expand-toggle"
-                              onClick={() => setExpandedReviews((prev) => ({ ...prev, [key]: !prev[key] }))}
-                              aria-expanded={isExpanded}
-                            >
-                              {isExpanded ? 'Show less' : 'Read more'}
-                            </button>
-                          )}
-                          {user && <div className="review-item-by">— {user}</div>}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <ProductModal product={activeProduct} onClose={closeModal} initialShowReviews={showModalReviews} />
       )}
       <GlobalFooter />
     </div>

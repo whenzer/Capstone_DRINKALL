@@ -1051,6 +1051,20 @@ body {
   display: block;
 }
 
+/* Ensure product modal images use contain and aren't stretched on small screens */
+.shop-modal-image {
+  width: 100%;
+  height: auto;
+  max-height: 420px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #f3f4f6;
+}
+
+@media (max-width: 920px) {
+  .shop-modal-image { max-height: 320px; }
+}
+
 /* Rating & meta tweaks */
 .lp-meta { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .lp-rating { color: #d4af37; font-weight: 600; display:flex; align-items:center; gap:8px; }

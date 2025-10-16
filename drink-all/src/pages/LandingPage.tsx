@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, useScroll, useTransform, useSpring, useAnimationControls } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
+import useIsMobile from '../utils/useIsMobile';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import { FiShoppingCart, FiSend, FiTruck, FiAward, FiShield, FiHeadphones } from 'react-icons/fi';
@@ -289,8 +290,6 @@ interface Testimonial {
     }
   };
 
-  const navigate = useNavigate();
-
   // Toggle mobile menu
   const toggleMobileMenu = () => {
     setMobileMenuOpen(!mobileMenuOpen);
@@ -304,6 +303,8 @@ interface Testimonial {
 
   const [activeProduct, setActiveProduct] = useState<BackendProduct | null>(null);
   const [ratingProduct, setRatingProduct] = useState<BackendProduct | null>(null);
+  const navigate = useNavigate();
+  const isMobile = useIsMobile();
 
   const getRating = (product: any) => {
     // prefer product.rating numeric if available, else compute from ratings array
@@ -318,6 +319,10 @@ interface Testimonial {
   };
 
   const onQuickView = (product: BackendProduct) => {
+    if (isMobile) {
+      navigate(`/product/${product._id}`);
+      return;
+    }
     setActiveProduct(product);
   };
 
