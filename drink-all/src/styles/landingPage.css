@@ -305,6 +305,25 @@ body {
 .carousel-btn:hover { transform: scale(1.05); background: rgba(0,0,0,0.6); }
 .carousel-btn:active { transform: scale(0.98); }
 
+/* Left/Right buttons placed over the carousel */
+.products-carousel-wrapper .carousel-btn.left {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+}
+.products-carousel-wrapper .carousel-btn.right {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+}
+
+/* Slightly larger buttons for better hit area */
+.products-carousel-wrapper .carousel-btn { width: 44px; height: 44px; font-size: 20px; }
+
 .products-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));

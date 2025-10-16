@@ -3,7 +3,7 @@ import { motion, useScroll, useTransform, useSpring, useAnimationControls } from
 import { useNavigate } from 'react-router-dom';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
-import { FiShoppingCart, FiSend, FiTruck, FiAward, FiShield, FiHeadphones } from 'react-icons/fi';
+import { FiShoppingCart, FiSend, FiTruck, FiAward, FiShield, FiHeadphones, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import '../styles/landingPage.css';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
@@ -218,12 +218,8 @@ interface Testimonial {
   const productsCarouselRef = useRef<HTMLDivElement | null>(null);
   const carouselControls = useAnimationControls();
 
-  // pointer-drag to scroll state
-  const isPointerDownRef = useRef(false);
-  const startXRef = useRef(0);
-  const scrollLeftRef = useRef(0);
-  const movedRef = useRef(false);
-  const DRAG_THRESHOLD = 6;
+  // arrow scroll helpers
+  const scrollStep = 340; // amount to scroll per arrow press (matches card width)
 
   const startCarousel = () => {
     carouselControls.start({ x: ['0%', '-50%'], transition: { duration: 30, repeat: Infinity, ease: 'linear' } });
@@ -243,30 +239,20 @@ interface Testimonial {
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
 
-  // Pointer handlers for drag-to-scroll (keeps button clicks working)
-  const onPointerDownCarousel = (e: React.PointerEvent) => {
+  const scrollLeft = () => {
     const el = productsCarouselRef.current;
     if (!el) return;
-    isPointerDownRef.current = true;
-    movedRef.current = false;
-    startXRef.current = e.clientX;
-    scrollLeftRef.current = el.scrollLeft;
-    try { (e.target as Element).setPointerCapture?.(e.pointerId); } catch {}
+    pauseCarousel();
+    el.scrollBy({ left: -scrollStep, behavior: 'smooth' });
+    setTimeout(() => startCarousel(), 800);
   };
 
-  const onPointerMoveCarousel = (e: React.PointerEvent) => {
-    if (!isPointerDownRef.current) return;
+  const scrollRight = () => {
     const el = productsCarouselRef.current;
     if (!el) return;
-    const dx = e.clientX - startXRef.current;
-    if (Math.abs(dx) > DRAG_THRESHOLD) movedRef.current = true;
-    el.scrollLeft = scrollLeftRef.current - dx;
-  };
-
-  const onPointerUpCarousel = (e: React.PointerEvent) => {
-    isPointerDownRef.current = false;
-    try { (e.target as Element).releasePointerCapture?.(e.pointerId); } catch {}
-    // leave movedRef as-is so click handlers can detect a drag
+    pauseCarousel();
+    el.scrollBy({ left: scrollStep, behavior: 'smooth' });
+    setTimeout(() => startCarousel(), 800);
   };
 
   // Add to cart wrapper with guest fallback (stores guest_cart in localStorage)
@@ -292,8 +278,11 @@ interface Testimonial {
           const price = prod?.price || 0;
           updated.push({ _id: productId, quantity: 1, price });
         }
-        localStorage.setItem('guest_cart', JSON.stringify(updated));
-        try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch (e) {}
+        const newRaw = JSON.stringify(updated);
+        if (newRaw !== raw) {
+          localStorage.setItem('guest_cart', newRaw);
+          // avoid dispatching a global event here - some listeners may trigger a full reload
+        }
       } catch (e) {
         // ignore localStorage errors
       }
@@ -420,16 +409,20 @@ interface Testimonial {
             <motion.h2 className="section-title" variants={fadeUp}>Featured Products</motion.h2>
             <motion.p className="section-description" variants={fadeUp}>Hand-selected premium spirits from the world's finest distilleries</motion.p>
           </motion.div>
-          <div
-            className="products-carousel"
-            style={{ willChange: 'transform' }}
-            onMouseEnter={pauseCarousel}
-            onMouseLeave={startCarousel}
-            ref={productsCarouselRef}
-            onPointerDown={onPointerDownCarousel}
-            onPointerMove={onPointerMoveCarousel}
-            onPointerUp={onPointerUpCarousel}
-          >
+          <div className="products-carousel-wrapper" style={{ position: 'relative' }}>
+            <button aria-label="Scroll left" className="carousel-btn left" onClick={scrollLeft}>
+              <FiChevronLeft />
+            </button>
+            <button aria-label="Scroll right" className="carousel-btn right" onClick={scrollRight}>
+              <FiChevronRight />
+            </button>
+            <div
+              className="products-carousel"
+              style={{ willChange: 'transform' }}
+              onMouseEnter={pauseCarousel}
+              onMouseLeave={startCarousel}
+              ref={productsCarouselRef}
+            >
             {error && (
               <div className="section-description" role="alert" style={{ color: '#b00020', marginBottom: '16px' }}>
                 {error}
@@ -463,8 +456,7 @@ interface Testimonial {
                           key={`${product._id}-${idx}`}
                           className="lp-card hover-lift"
                           style={{ minWidth: 320, marginRight: 24, cursor: 'pointer' }}
-                          onClick={() => { if (!movedRef.current) onQuickView(product); }}
-                          onPointerDown={() => { /* stop propagation so carousel receives pointer events first */ }}
+                          onClick={() => onQuickView(product)}
                         >
                           <div className="lp-image-container">
                             <LazyLoadImage src={(product.image || '').replace(/[`]/g, '').trim() || cocktailImage} alt={product.name} className="lp-image" effect="blur" />
@@ -508,6 +500,7 @@ interface Testimonial {
                 );
               })()
             )}
+            </div>
           </div>
           <div className="view-all-container">
             <motion.button
