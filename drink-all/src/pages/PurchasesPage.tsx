@@ -183,7 +183,7 @@ const PurchasesPage: React.FC = () => {
                   <FiSearch className="purchases-search-icon" aria-hidden="true" />
                   <input
                     type="text"
-                    placeholder="Search by Order ID or Product name"
+                    placeholder="Search by Order ID / Name"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     aria-label="Search orders"
