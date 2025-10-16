@@ -323,6 +323,20 @@ body {
 
 /* Slightly larger buttons for better hit area */
 .products-carousel-wrapper .carousel-btn { width: 44px; height: 44px; font-size: 20px; }
+/* ensure svg icons fill the button and are centered */
+.products-carousel-wrapper .carousel-btn svg { display: block; margin: 0 auto; }
+
+/* Read more buttons */
+.lp-read-more, .modal-read-more {
+  margin-top: 8px;
+  background: transparent;
+  border: none;
+  color: var(--secondary-color);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  padding: 0;
+}
+.lp-read-more:hover, .modal-read-more:hover { text-decoration: underline; }
 
 .products-grid {
   display: grid;

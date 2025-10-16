@@ -3,7 +3,7 @@ import { motion, useScroll, useTransform, useSpring, useAnimationControls } from
 import { useNavigate } from 'react-router-dom';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
-import { FiShoppingCart, FiSend, FiTruck, FiAward, FiShield, FiHeadphones, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+import { FiShoppingCart, FiSend, FiTruck, FiAward, FiShield, FiHeadphones } from 'react-icons/fi';
 import '../styles/landingPage.css';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
@@ -411,10 +411,14 @@ interface Testimonial {
           </motion.div>
           <div className="products-carousel-wrapper" style={{ position: 'relative' }}>
             <button aria-label="Scroll left" className="carousel-btn left" onClick={scrollLeft}>
-              <FiChevronLeft />
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+                <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </button>
             <button aria-label="Scroll right" className="carousel-btn right" onClick={scrollRight}>
-              <FiChevronRight />
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+                <path d="M9 6L15 12L9 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </button>
             <div
               className="products-carousel"
@@ -466,7 +470,21 @@ interface Testimonial {
                           </div>
                           <div className="lp-info">
                             <h3 className="lp-name">{product.name}</h3>
-                            <p className="lp-desc">{product.description || 'Premium selection curated for you'}</p>
+                            {(() => {
+                              const desc = product.description || 'Premium selection curated for you';
+                              const MAX = 140;
+                              const isLong = typeof desc === 'string' && desc.length > MAX;
+                              return (
+                                <>
+                                  <p className="lp-desc">{isLong ? `${desc.slice(0, MAX).trim()}…` : desc}</p>
+                                  {isLong && (
+                                    <button className="lp-read-more" onClick={(e) => { e.stopPropagation(); onQuickView(product); }} aria-label={`Read more about ${product.name}`}>
+                                      Read more
+                                    </button>
+                                  )}
+                                </>
+                              );
+                            })()}
                             <div className="lp-meta">
                               <div className="lp-price">{formatPrice(product.price)}</div>
                               {/* Ratings display: average + count - clickable to open rating modal */}

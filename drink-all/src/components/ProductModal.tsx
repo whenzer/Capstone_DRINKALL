@@ -13,6 +13,7 @@ interface Props {
 
 const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = false }) => {
   const [showModalReviews, setShowModalReviews] = useState<boolean>(initialShowReviews);
+  const [descExpanded, setDescExpanded] = useState(false);
   const [expandedReviews, setExpandedReviews] = useState<Record<string, boolean>>({});
   const { addToCart: addToCartApi } = useCart() as any;
 
@@ -60,7 +61,22 @@ const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = 
                 {product.origin && <span className="shop-chip">{product.origin === 'imported' ? 'Imported' : 'Local'}</span>}
                 {product.category && <span className="shop-chip">{product.category}</span>}
               </div>
-              <p className="shop-modal-desc">{product.description}</p>
+              {(() => {
+                const desc = product.description || '';
+                const MAX = 400;
+                const isLong = typeof desc === 'string' && desc.length > MAX;
+                return (
+                  <>
+                    <p className="shop-modal-desc">{(!isLong || descExpanded) ? desc : `${desc.slice(0, MAX).trim()}…`}</p>
+                    {isLong && !descExpanded && (
+                      <button className="modal-read-more" onClick={() => setDescExpanded(true)}>Read more</button>
+                    )}
+                    {isLong && descExpanded && (
+                      <button className="modal-read-more" onClick={() => setDescExpanded(false)}>Show less</button>
+                    )}
+                  </>
+                );
+              })()}
 
               <div className="shop-modal-price">{formatPrice(product.price)}</div>
 
