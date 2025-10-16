@@ -3,6 +3,7 @@ import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import { BiPurchaseTagAlt } from 'react-icons/bi';
+import { FiSearch } from 'react-icons/fi';
 import '../styles/purchases.css';
 
 // Stripe handled on Checkout page; here we initiate payment intent and redirect
@@ -162,28 +163,32 @@ const PurchasesPage: React.FC = () => {
               {errorMessage && (
                 <div className="purchases-banner purchases-error" role="alert">{errorMessage}</div>
               )}
-              <div className="purchases-tabs" role="tablist" aria-label="Order status categories">
-                {tabs.map(t => (
-                  <button
-                    key={`tab-${t}`}
-                    role="tab"
-                    aria-selected={activeTab === t}
-                    className={`purchases-tab ${activeTab === t ? 'active' : ''}`}
-                    onClick={() => setActiveTab(t)}
-                  >
-                    {t}{t === 'To Receive' && counts['To Receive'] > 0 ? ` (${counts['To Receive']})` : ''}
-                  </button>
-                ))}
-              </div>
+              <div className="purchases-toolbar">
+                <div className="purchases-tabs" role="tablist" aria-label="Order status categories">
+                  {tabs.map(t => (
+                    <button
+                      key={`tab-${t}`}
+                      role="tab"
+                      aria-selected={activeTab === t}
+                      className={`purchases-tab ${activeTab === t ? 'active' : ''}`}
+                      onClick={() => setActiveTab(t)}
+                    >
+                      {t}
+                      {counts[t] > 0 && <span className="tab-badge" aria-hidden="true">{counts[t]}</span>}
+                    </button>
+                  ))}
+                </div>
 
-              <div className="purchases-search">
-                <input
-                  type="text"
-                  placeholder="You can search by Seller Name, Order ID or Product name"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  aria-label="Search orders"
-                />
+                <div className="purchases-search purchases-search-bar">
+                  <FiSearch className="purchases-search-icon" aria-hidden="true" />
+                  <input
+                    type="text"
+                    placeholder="Search by Order ID or Product name"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    aria-label="Search orders"
+                  />
+                </div>
               </div>
 
               <section className="purchases-list" aria-labelledby="orders-title">
@@ -193,14 +198,15 @@ const PurchasesPage: React.FC = () => {
                 ) : (
                   filtered.map(order => (
                     <div
-                      className="purchase-card"
+                      className={`purchase-card ${mapToTab(order.status) === 'To Pay' && order.paymentMethod === 'Card' ? 'clickable' : ''}`}
                       key={order._id}
                       onClick={() => { if (mapToTab(order.status) === 'To Pay' && order.paymentMethod === 'Card') onPayExisting(order); }}
+                      onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && mapToTab(order.status) === 'To Pay' && order.paymentMethod === 'Card') { e.preventDefault(); onPayExisting(order); } }}
                       role={mapToTab(order.status) === 'To Pay' && order.paymentMethod === 'Card' ? 'button' : undefined}
                       aria-label={mapToTab(order.status) === 'To Pay' && order.paymentMethod === 'Card' ? `Pay order ${order._id}` : undefined}
                       tabIndex={mapToTab(order.status) === 'To Pay' && order.paymentMethod === 'Card' ? 0 : -1}
                     >
-                      <div className="purchase-top">
+                      <div className="purchase-header">
                         <div className="purchase-id">Order ID: {order._id}</div>
                         <div className={`purchase-status status-${order.status.replace(/\s+/g, '-')}`}>{order.status}</div>
                       </div>
@@ -224,7 +230,7 @@ const PurchasesPage: React.FC = () => {
                           );
                         })}
                       </div>
-                      <div className="purchase-bottom">
+                      <div className="purchase-footer">
                         <div className="purchase-total">Total: ₱{(order.totalAmount || 0).toFixed(2)}</div>
                         {mapToTab(order.status) === 'To Pay' && order.paymentMethod === 'Card' && (
                           <button
