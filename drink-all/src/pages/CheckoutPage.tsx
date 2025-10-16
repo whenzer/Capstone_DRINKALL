@@ -264,7 +264,7 @@ const CheckoutPage: React.FC = () => {
     }
   };
 
-  const onPaymentSuccess = (pi?: string) => {
+  const onPaymentSuccess = () => {
     setSubmitSuccess('Payment successful. Thank you for your purchase!');
     setSubmitError(null);
   };

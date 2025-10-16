@@ -12,7 +12,6 @@ import { API_BASE_URL } from '../utils/apiService';
 import zxcvbn from 'zxcvbn';
 import logo from '../assets/images/DrinkAllLogo.png';
 import yellowLogo from '../assets/images/Drink-all-Yellow.png';
-import styles from './GlobalHeader.module.css';
 
 interface GlobalHeaderProps {
   onMenuToggle?: () => void;
