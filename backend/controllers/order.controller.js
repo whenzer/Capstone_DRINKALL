@@ -164,8 +164,13 @@ export const getUserOrders = async (req, res) => {
         // const orders = await Order.find({ user: req.user._id }, '-paymentIntentId')
         // .populate('items.productId', 'name price measurement image').sort({ createdAt: -1 });
         const user = await User.findById(req.user._id, 'orders')
-            .populate('orders')
-            .populate('orders.items.productId', 'name price measurement image');
+            .populate({
+                path: 'orders',
+                populate: {
+                    path: 'items.productId',
+                    select: 'name price measurement image'
+                }
+            });
         res.status(200).json({ success: true, orders: user.orders });
     }
     catch (error) {

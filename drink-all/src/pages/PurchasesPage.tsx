@@ -134,13 +134,13 @@ const PurchasesPage: React.FC = () => {
     }
   };
 
-  const onPaymentSuccessRefresh = async () => {
-    // Refresh orders when returning from checkout (noop here but kept for parity)
-    try {
-      const res = await fetchWithRefresh(`${API_BASE_URL}/protected/orders`, { method: 'GET' });
-      if (res?.success && Array.isArray(res.orders)) setOrders(res.orders);
-    } catch {}
-  };
+  // const onPaymentSuccessRefresh = async () => {
+  //   // Refresh orders when returning from checkout (noop here but kept for parity)
+  //   try {
+  //     const res = await fetchWithRefresh(`${API_BASE_URL}/protected/orders`, { method: 'GET' });
+  //     if (res?.success && Array.isArray(res.orders)) setOrders(res.orders);
+  //   } catch {}
+  // };
 
   return (
     <div className="purchases-page">
