@@ -89,6 +89,18 @@ const CartPage: React.FC = () => {
     } catch {}
   }, [selectedCartIds]);
 
+  const onProceedToCheckout = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (selectedCartIds.length === 0) {
+      e.preventDefault();
+      return;
+    }
+    try {
+      // Ensure checkout shows only selected items by clearing any stale existing-order state
+      localStorage.removeItem('existingOrderPayment');
+    } catch {}
+    // allow navigation
+  };
+
   return (
     <div className="cart-page">
       <GlobalHeader />
@@ -217,7 +229,8 @@ const CartPage: React.FC = () => {
                 )}
                 <p className="summary-note">Shipping and taxes calculated at checkout.</p>
                 <a
-                  href={selectedCartIds.length > 0 ? '/checkout' : '#'}
+                  href={'/checkout'}
+                  onClick={onProceedToCheckout}
                   className={`checkout-button ${selectedCartIds.length === 0 ? 'disabled' : ''}`}
                   aria-label="Proceed to checkout"
                   aria-disabled={selectedCartIds.length === 0}

@@ -390,16 +390,7 @@ const ShopPage: React.FC = () => {
                             <FiStar className="shop-star" /> {p.rating.toFixed(1)}
                           </div>
                         )}
-                        {/* Quick View overlay to match LandingPage design */}
-                        <div className="product-overlay" aria-hidden="true">
-                          <button
-                            className="quick-view-button"
-                            onClick={(e) => { e.stopPropagation(); openModal(p); }}
-                            aria-label={`Quick view ${p.name}`}
-                          >
-                            Quick View
-                          </button>
-                        </div>
+                        {/* Quick View removed to simplify product listing */}
                       </div>
                       <div className="product-info shop-product-info">
                         <h3 className="product-name shop-product-name">{p.name}</h3>

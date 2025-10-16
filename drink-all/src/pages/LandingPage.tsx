@@ -325,9 +325,9 @@ interface Testimonial {
             {isLoading ? (
               <div style={{ display: 'flex', overflow: 'hidden' }}>
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={`skeleton-${i}`} className="product-card skeleton-card" aria-hidden="true" style={{ minWidth: 280, marginRight: 24 }}>
+                  <div key={`skeleton-${i}`} className="lp-card skeleton-card" aria-hidden="true" style={{ minWidth: 280, marginRight: 24 }}>
                     <div className="skeleton-image shimmer" />
-                    <div className="product-info">
+                    <div className="lp-info">
                       <div className="skeleton-line shimmer" style={{ width: '70%' }} />
                       <div className="skeleton-line shimmer" style={{ width: '90%' }} />
                       <div className="skeleton-line shimmer" style={{ width: '40%' }} />
@@ -343,25 +343,25 @@ interface Testimonial {
                 return (
                   <>
                   <motion.div
-                    className="carousel-track"
+                    className="lp-carousel-track"
                     animate={carouselControls}
                     style={{ y: productsYSpring }}
                   >
                     {marqueeProducts.map((product, idx) => (
-                      <div key={`${product._id}-${idx}`} className="product-card hover-lift" style={{ minWidth: 280, marginRight: 24 }}>
-                        <div className="product-image-container">
-                          <LazyLoadImage src={(product.image || '').replace(/[`]/g, '').trim() || cocktailImage} alt={product.name} className="product-image" effect="blur" />
-                          <div className="product-overlay">
-                            <button className="quick-view-button" aria-label={`Quick view ${product.name}`}>
+                      <div key={`${product._id}-${idx}`} className="lp-card hover-lift" style={{ minWidth: 280, marginRight: 24 }}>
+                        <div className="lp-image-container">
+                          <LazyLoadImage src={(product.image || '').replace(/[`]/g, '').trim() || cocktailImage} alt={product.name} className="lp-image" effect="blur" />
+                          <div className="lp-overlay">
+                            <button className="lp-quick-view" aria-label={`Quick view ${product.name}`}>
                               <FiEye style={{ marginRight: 6 }} /> Quick View
                             </button>
                           </div>
                         </div>
-                        <div className="product-info">
-                          <h3 className="product-name">{product.name}</h3>
-                          <p className="product-description">{product.description || 'Premium selection curated for you'}</p>
-                          <div className="product-price">₱{product.price.toFixed(2)}</div>
-                          <button className="add-to-cart-button" aria-label={`Add ${product.name} to cart`}>
+                        <div className="lp-info">
+                          <h3 className="lp-name">{product.name}</h3>
+                          <p className="lp-desc">{product.description || 'Premium selection curated for you'}</p>
+                          <div className="lp-price">₱{product.price.toFixed(2)}</div>
+                          <button className="lp-add-to-cart" aria-label={`Add ${product.name} to cart`}>
                             <FiShoppingCart style={{ marginRight: 6 }} /> Add to Cart
                           </button>
                         </div>
@@ -375,7 +375,7 @@ interface Testimonial {
           </div>
           <div className="view-all-container">
             <motion.button
-              className="view-all-button"
+              className="lp-view-all-button"
               aria-label="Go to shop"
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.98 }}

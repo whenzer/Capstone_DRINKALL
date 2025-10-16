@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { FiMenu, FiUser, FiMail, FiLock, FiPhone } from 'react-icons/fi';
-import { BiLogOut } from 'react-icons/bi';
+import { BiLogOut, BiPurchaseTagAlt } from 'react-icons/bi';
 import { IoIosClose, IoMdArrowRoundBack } from 'react-icons/io';
 import { IoCartOutline } from 'react-icons/io5';
 import { useCart } from '../utils/cartContext';
@@ -12,7 +12,7 @@ import { API_BASE_URL } from '../utils/apiService';
 import zxcvbn from 'zxcvbn';
 import logo from '../assets/images/DrinkAllLogo.png';
 import yellowLogo from '../assets/images/Drink-all-Yellow.png';
-import './components.css';
+import styles from './GlobalHeader.module.css';
 
 interface GlobalHeaderProps {
   onMenuToggle?: () => void;
@@ -45,6 +45,8 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   const [regStrength, setRegStrength] = useState<'weak' | 'medium' | 'strong' | null>(null);
   const [isRegSuccessOpen, setIsRegSuccessOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  let hoverOpenTimer: number | null = null;
+  let hoverCloseTimer: number | null = null;
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [currentUserName, setCurrentUserName] = useState<string | null>(null);
   // Cart badge count source
@@ -213,7 +215,28 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
     }
   };
 
-  const toggleUserMenu = () => setUserMenuOpen((prev) => !prev);
+  const openUserMenuWithDelay = () => {
+    if (hoverCloseTimer) {
+      clearTimeout(hoverCloseTimer);
+      hoverCloseTimer = null;
+    }
+    if (hoverOpenTimer) clearTimeout(hoverOpenTimer);
+    hoverOpenTimer = window.setTimeout(() => setUserMenuOpen(true), 100);
+  };
+  const closeUserMenuWithDelay = () => {
+    if (hoverOpenTimer) {
+      clearTimeout(hoverOpenTimer);
+      hoverOpenTimer = null;
+    }
+    if (hoverCloseTimer) clearTimeout(hoverCloseTimer);
+    hoverCloseTimer = window.setTimeout(() => setUserMenuOpen(false), 120);
+  };
+  const onUserAreaFocus = () => setUserMenuOpen(true);
+  const onUserAreaBlur: React.FocusEventHandler<HTMLDivElement> = (e) => {
+    const next = e.relatedTarget as HTMLElement | null;
+    const isInside = next && e.currentTarget.contains(next);
+    if (!isInside) setUserMenuOpen(false);
+  };
   const openLogoutConfirm = () => setLogoutConfirmOpen(true);
   const closeLogoutConfirm = () => setLogoutConfirmOpen(false);
 
@@ -385,13 +408,18 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
               )}
             </a>
             {currentUserName ? (
-              <div className="user-menu">
+              <div
+                className={`user-menu ${userMenuOpen ? 'open' : ''}`}
+                onMouseEnter={openUserMenuWithDelay}
+                onMouseLeave={closeUserMenuWithDelay}
+                onFocus={onUserAreaFocus}
+                onBlur={onUserAreaBlur}
+              >
                 <button
                   className="user-button"
                   aria-haspopup="menu"
                   aria-expanded={userMenuOpen}
                   aria-controls="user-menu-dropdown"
-                  onClick={toggleUserMenu}
                 >
                   <FiUser /> {currentUserName}
                 </button>
@@ -402,6 +430,10 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
                     role="menu"
                     aria-label="User menu"
                   >
+                    <a className="menu-item" role="menuitem" href="/purchases">
+                      <span className="icon"><BiPurchaseTagAlt /></span>
+                      My Purchases
+                    </a>
                     <button className="menu-item logout" role="menuitem" onClick={openLogoutConfirm}>
                       <span className="icon"><BiLogOut /></span>
                       Logout

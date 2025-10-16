@@ -840,6 +840,18 @@ a:focus {
   text-align: center;
   font-size: 0.95rem;
   z-index: 50;
+  opacity: 0;
+  transform: translateY(-6px);
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 300ms ease-in-out, transform 300ms ease-in-out;
+}
+.user-menu.open .user-button { background: rgba(255,255,255,0.15); }
+.user-menu.open .user-menu-dropdown {
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+  pointer-events: auto;
 }
 .menu-item {
   display: flex;
@@ -856,6 +868,7 @@ a:focus {
   text-align: center;
 }
 .menu-item:hover { background: rgba(0,0,0,0.06); }
+.menu-item:focus { outline: 2px solid #ff6b00; outline-offset: 2px; background: rgba(0,0,0,0.06); }
 .menu-item.logout { color: #FF0000; }
 .menu-item.logout .icon { color: #FF0000; }
 
