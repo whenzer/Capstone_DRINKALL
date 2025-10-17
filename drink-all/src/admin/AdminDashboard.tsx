@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import '../styles/admin-dashboard.css';
 import { useNavigate } from 'react-router-dom';
@@ -25,15 +25,21 @@ const AdminDashboard: React.FC = () => {
   const [endDate, setEndDate] = useState(() => new Date().toISOString().slice(0,10));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const progressRef = useRef<number | null>(null);
 
   const load = async () => {
     setLoading(true);
     setError(null);
+    // if UI was rendered before, show a determinate progress bar instead of skeleton
+    if (hasLoadedOnce) startProgress();
     try {
       const r = await fetchWithRefresh(`${API_BASE_URL}/api/admin/sales/statistics?startDate=${startDate}&endDate=${endDate}`, { method: 'GET' });
       const data = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(data?.message || `Failed to load statistics (${r.status})`);
       setStats(data as StatResp);
+  setHasLoadedOnce(true);
 
       const r2 = await fetchWithRefresh(`${API_BASE_URL}/api/admin/orders`, { method: 'GET' });
       const d2 = await r2.json().catch(() => ({}));
@@ -46,7 +52,26 @@ const AdminDashboard: React.FC = () => {
   if (rp.ok && Array.isArray(dp?.data)) setProducts(dp.data);
     } catch (err) {
       setError((err as Error).message || 'Failed to load dashboard');
-    } finally { setLoading(false); }
+    } finally { setLoading(false); stopProgress(); }
+  };
+
+  const startProgress = () => {
+    // start at 10% and increment toward 90% until stopped
+    setProgress(10);
+    if (progressRef.current) window.clearInterval(progressRef.current);
+    progressRef.current = window.setInterval(() => {
+      setProgress(p => {
+        const inc = Math.random() * 6 + 1; // 1-7%
+        return Math.min(90, Math.round((p + inc) * 10) / 10);
+      });
+    }, 350) as unknown as number;
+  };
+
+  const stopProgress = () => {
+    if (progressRef.current) { window.clearInterval(progressRef.current); progressRef.current = null; }
+    setProgress(100);
+    // show completed state briefly then hide
+    setTimeout(() => setProgress(0), 450);
   };
 
   useEffect(() => { load(); }, []);
@@ -233,7 +258,43 @@ const AdminDashboard: React.FC = () => {
         </div>
       </div>
 
-      {loading && <div className="admin-loading">Loading…</div>}
+      {loading && (
+        hasLoadedOnce ? (
+          <div className="progress-wrap">
+            <div className="progress-bar" style={{ width: `${progress}%` }} />
+          </div>
+        ) : (
+          <div className="admin-loading-skeleton">
+            <div className="kpi-row">
+              <div className="skeleton kpi kpi-skel" />
+              <div className="skeleton kpi kpi-skel" />
+              <div className="skeleton kpi kpi-skel" />
+            </div>
+
+            <div style={{ display: 'flex', gap: 12 }}>
+              <div style={{ flex: 2 }}>
+                <div className="skeleton chart" />
+              </div>
+              <div style={{ flex: 1 }}>
+                <div className="side-skel">
+                  <div className="skeleton list-item" />
+                  <div className="skeleton list-item" />
+                  <div className="skeleton list-item" />
+                </div>
+              </div>
+            </div>
+
+            <div className="transactions-skel">
+              <div className="skeleton table-skel" style={{ height: 36, marginBottom: 8 }} />
+              <div style={{ display: 'grid', gap: 8 }}>
+                <div className="skeleton row" style={{ height: 14 }} />
+                <div className="skeleton row" style={{ height: 14 }} />
+                <div className="skeleton row" style={{ height: 14 }} />
+              </div>
+            </div>
+          </div>
+        )
+      )}
       {error && <div className="error">{error}</div>}
 
       {stats && (
