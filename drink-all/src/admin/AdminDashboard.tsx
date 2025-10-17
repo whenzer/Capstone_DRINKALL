@@ -90,9 +90,15 @@ const AdminDashboard: React.FC = () => {
     const map = new Map<string, number>();
     // base from stats.chartData (stripe)
     (stats?.chartData || []).forEach((c: any) => { map.set(c.date, (map.get(c.date) || 0) + (Number(c.amount) || 0)); });
-    // add COD orders by created date using net amounts
+    // helper to pick the most accurate date for an order (delivery date > updatedAt > createdAt)
+    const pickOrderDate = (o: any) => {
+      const candidates = [o.deliveryDate, o.updatedAt, o.lastUpdate, o.updated_at, o.createdAt];
+      for (const c of candidates) if (c) return (new Date(c)).toISOString().slice(0,10);
+      return (new Date()).toISOString().slice(0,10);
+    };
+    // add COD orders by best available date using net amounts
     codOrders.forEach((o, idx) => {
-      const d = (o.createdAt || '').slice(0,10) || (new Date(o.createdAt || o.updatedAt || Date.now())).toISOString().slice(0,10);
+      const d = pickOrderDate(o);
       const net = codNets[idx];
       map.set(d, (map.get(d) || 0) + (net || 0));
     });
@@ -349,9 +355,12 @@ const AdminDashboard: React.FC = () => {
               }));
 
               // COD: only include delivered COD orders for export (privacy: no email)
+              const pickOrderDateFull = (o:any) => {
+                return o.deliveryDate || o.updatedAt || o.lastUpdate || o.updated_at || o.createdAt || '';
+              };
               const codList = orders.filter(o => (o.paymentMethod || '').toLowerCase().includes('cash'))
                 .filter(o => {
-                  const d = new Date(o.createdAt || o.updatedAt || 0);
+                  const d = new Date(pickOrderDateFull(o) || o.createdAt || o.updatedAt || 0);
                   const sd = new Date(startDate);
                   const ed = new Date(endDate);
                   return d >= sd && d <= new Date(ed.getFullYear(), ed.getMonth(), ed.getDate(), 23,59,59);
@@ -360,7 +369,7 @@ const AdminDashboard: React.FC = () => {
                 .map(o => ({
                   type: 'cod',
                   id: o._id,
-                  date: o.createdAt,
+                  date: pickOrderDateFull(o) || o.createdAt,
                   amount: Number(o.totalAmount) || 0,
                   shippingFee: Number(o.shippingFee) || 0,
                   netAmount: (Number(o.totalAmount) || 0) - (Number(o.shippingFee) || 0),
@@ -559,10 +568,11 @@ const AdminDashboard: React.FC = () => {
               <>
                 {/* create COD list and pagination */}
                 {(() => {
+                  const pickOrderDateFull = (o:any) => o.deliveryDate || o.updatedAt || o.lastUpdate || o.updated_at || o.createdAt || '';
                   const codList = orders.filter(o => (o.paymentMethod || '').toLowerCase().includes('cash'))
                     .map(o => ({
                         id: o._id,
-                        date: o.createdAt,
+                        date: pickOrderDateFull(o) || o.createdAt,
                         amount: Number(o.totalAmount) || 0,
                         shippingFee: Number(o.shippingFee) || 0,
                         net: (Number(o.totalAmount) || 0) - (Number(o.shippingFee) || 0),

@@ -32,14 +32,15 @@ export const shipOrder = async (req, res) => {
             if (!trackingData) {
                 return res.status(500).json({ success: false, message: "Failed to create tracking entry" });
             }
-            // Update the order status and tracking number
-            order.status = "Shipped";
-            order.shippingTrackingNumber = trackingNumber;
-            order.slug = slug;
-            await order.save();
-            res.status(200).json({ success: true, message: "Order shipped successfully", trackingData });
-        }
-        return res.status(400).json({ success: false, message: "Order is already shipped." });
+      // Update the order status and tracking number
+      order.status = "Shipped";
+      order.shippingTrackingNumber = trackingNumber;
+      order.slug = slug;
+      await order.save();
+      return res.status(200).json({ success: true, message: "Order shipped successfully", trackingData });
+    } else {
+      return res.status(400).json({ success: false, message: "Order is already shipped." });
+    }
         
     } catch (error) {
         console.error("Error shipping order:", error);

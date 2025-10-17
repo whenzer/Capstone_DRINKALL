@@ -48,7 +48,7 @@ export const handleAftershipWebhook = async (req, res) => {
         }
         
         if (tag === "Delivered") {
-          const updated = await Order.findOneAndUpdate({ shippingTrackingNumber: trackingNumber }, { status: "Delivered" }, { new: true });
+          const updated = await Order.findOneAndUpdate({ shippingTrackingNumber: trackingNumber }, { status: "Delivered", deliveryDate: new Date() }, { new: true });
 
           if (updated) {
             console.log(`✅ Order ${updated._id} marked as Delivered`);
