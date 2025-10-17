@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route, Link, useNavigate } from 'react-router-dom';
+import { Routes, Route, NavLink, useNavigate } from 'react-router-dom';
 import ProtectedLayout from '../utils/ProtectedLayout';
 import AdminDashboard from './AdminDashboard';
 import AdminOrders from './AdminOrders';
@@ -34,9 +34,9 @@ const AdminLayout: React.FC = () => {
               <div className="brand">DrinkAll — Admin</div>
               <nav>
                 <ul>
-                  <li><Link to="/admin">Dashboard</Link></li>
-                  <li><Link to="/admin/orders">Orders</Link></li>
-                  <li><Link to="/admin/products">Products</Link></li>
+                  <li><NavLink to="/admin" end className={({ isActive }) => isActive ? 'active' : ''}>Dashboard</NavLink></li>
+                  <li><NavLink to="/admin/orders" className={({ isActive }) => isActive ? 'active' : ''}>Orders</NavLink></li>
+                  <li><NavLink to="/admin/products" className={({ isActive }) => isActive ? 'active' : ''}>Products</NavLink></li>
                 </ul>
               </nav>
               <div className="sidebar-footer">

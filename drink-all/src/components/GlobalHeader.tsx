@@ -12,6 +12,7 @@ import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import zxcvbn from 'zxcvbn';
 import logo from '../assets/images/DrinkAllLogo.png';
 import yellowLogo from '../assets/images/Drink-all-Yellow.png';
+import { GrUserAdmin } from 'react-icons/gr';
 
 interface GlobalHeaderProps {
   onMenuToggle?: () => void;
@@ -528,7 +529,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
                     </a>
                     {isAdmin && (
                       <a className="menu-item" role="menuitem" href="/admin">
-                        <span className="icon">⚙️</span>
+                        <span className="icon"><GrUserAdmin /></span>
                         Admin Dashboard
                       </a>
                     )}
