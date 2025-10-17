@@ -96,10 +96,10 @@ export const updateProduct = async (req, res) => {
         if (name) product.name = name;
         if (description) product.description = description;
         if (category) product.category = category;
-        if (price) product.price = price;
+        if (price || price === 0) product.price = price;
         if (measurement) product.measurement = measurement;
         if (origin) product.origin = origin;
-        if (stock) product.stock = stock;
+        if (stock || stock === 0) product.stock = stock;
         if (image) {
             // the old image is a cloudinary link like: https://res.cloudinary.com/dxl8wkxeh/image/upload/v1760679964/drinkall_products/ujdj4mqauiozw3j62tft.png
             const imageUrl = product.image;
