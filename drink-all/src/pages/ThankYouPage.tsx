@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 
 const ThankYouPage: React.FC = () => {
   const [payload, setPayload] = useState<{ orderId?: string; amount?: number; message?: string } | null>(null);
+  const issuedAt = new Date().toLocaleString();
 
   useEffect(() => {
     try {
@@ -30,20 +31,61 @@ const ThankYouPage: React.FC = () => {
       <GlobalHeader />
       <main className="thankyou-content">
         <div className="thankyou-card">
-          <h1>Thank you for your purchase</h1>
+          <div className="ty-success-icon" aria-hidden="true">
+            <svg
+              className="ty-success-svg"
+              viewBox="0 0 52 52"
+              role="img"
+              aria-label="Payment success"
+            >
+              <circle className="ty-success-circle" cx="26" cy="26" r="25" fill="none" />
+              <path
+                className="ty-success-check"
+                fill="none"
+                d="M14 27 L22 35 L38 19"
+              />
+            </svg>
+          </div>
+          <h1 className="ty-title">Thank you for your purchase</h1>
           {payload ? (
-            <div className="thankyou-body">
-              <p className="ty-message">{payload.message || 'Payment successful.'}</p>
-              {payload.orderId && <p>Order ID: <strong>{payload.orderId}</strong></p>}
-              {typeof payload.amount === 'number' && <p>Total paid: <strong>₱{payload.amount.toFixed(2)}</strong></p>}
+            <div className="thankyou-body receipt">
+              <p className="ty-message" aria-live="polite">{payload.message || 'Payment successful.'}</p>
+              <div className="receipt-meta">
+                {payload.orderId && (
+                  <div className="receipt-row">
+                    <span className="receipt-label">Order ID</span>
+                    <span className="receipt-value"><strong>{payload.orderId}</strong></span>
+                  </div>
+                )}
+                <div className="receipt-row">
+                  <span className="receipt-label">Issued</span>
+                  <span className="receipt-value">{issuedAt}</span>
+                </div>
+              </div>
+              <div className="receipt-line" aria-hidden="true" />
+              {typeof payload.amount === 'number' && (
+                <div className="receipt-total">
+                  <span className="receipt-label">Total Paid</span>
+                  <span className="receipt-value amount">₱{payload.amount.toFixed(2)}</span>
+                </div>
+              )}
+              <p className="receipt-note">This receipt confirms your order and payment.</p>
               <div className="ty-actions">
                 <Link to="/purchases" className="btn">View my orders</Link>
                 <Link to="/shop" className="btn ghost">Continue shopping</Link>
               </div>
             </div>
           ) : (
-            <div className="thankyou-body">
-              <p className="ty-message">Your order was placed. You can view it on the Purchases page.</p>
+            <div className="thankyou-body receipt">
+              <p className="ty-message" aria-live="polite">Your order was placed. You can view it on the Purchases page.</p>
+              <div className="receipt-meta">
+                <div className="receipt-row">
+                  <span className="receipt-label">Issued</span>
+                  <span className="receipt-value">{issuedAt}</span>
+                </div>
+              </div>
+              <div className="receipt-line" aria-hidden="true" />
+              <p className="receipt-note">Keep this receipt for your records.</p>
               <div className="ty-actions">
                 <Link to="/purchases" className="btn">View my orders</Link>
                 <Link to="/shop" className="btn ghost">Continue shopping</Link>

@@ -1,11 +1,86 @@
+/* Page layout */
 .thankyou-page { min-height: 100vh; display: flex; flex-direction: column; background: #fff; color: #111827; }
-.thankyou-content { flex: 1; display: flex; align-items: center; justify-content: center; padding: 48px 16px; }
-.thankyou-card { max-width: 760px; width: 100%; background: #fff; border-radius: 12px; padding: 32px; box-shadow: 0 12px 40px rgba(2,6,23,0.08); text-align: center; }
-.thankyou-card h1 { color: #0f172a; margin-bottom: 8px; }
-.thankyou-body { color: #374151; margin-top: 12px; }
-.ty-message { font-weight: 600; margin-bottom: 8px; }
-.ty-actions { display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
-.btn { padding: 10px 16px; border-radius: 10px; background: #ff6b00; color: #fff; text-decoration: none; font-weight: 700; }
-.btn.ghost { background: #fff; color: #374151; border: 1px solid #e5e7eb; }
+.thankyou-content { flex: 1; display: flex; align-items: center; justify-content: center; padding: 48px 16px; margin-top: 80px; min-height: calc(100vh - 80px); }
 
-@media (max-width: 640px) { .thankyou-card { padding: 20px; } .ty-actions { flex-direction: column; } }
+/* Card */
+.thankyou-card {
+  max-width: 760px;
+  width: 100%;
+  background: #fff;
+  border-radius: 14px;
+  padding: 36px;
+  box-shadow: 0 12px 40px rgba(2,6,23,0.08);
+  border: 1px solid #e5e7eb;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.thankyou-card::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, rgba(255,107,0,0.9), rgba(255,171,94,0.7));
+}
+.thankyou-card h1, .ty-title { color: #0f172a; margin-top: 8px; margin-bottom: 8px; letter-spacing: 0.2px; font-weight: 800; font-size: 1.5rem; }
+
+/* Body */
+.thankyou-body { color: #374151; margin-top: 12px; }
+.thankyou-body p { margin: 6px 0; }
+.ty-message { font-weight: 600; margin-bottom: 8px; }
+
+/* Receipt layout */
+.receipt {
+  text-align: left;
+}
+.receipt-meta { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; margin-top: 8px; }
+.receipt-row { display: contents; }
+.receipt-label { color: #6b7280; font-weight: 600; }
+.receipt-value { color: #111827; }
+.receipt-line { border-top: 1px dashed #e5e7eb; margin: 14px 0; }
+.receipt-total { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.receipt-total .amount { font-weight: 800; font-size: 1.125rem; color: #0f172a; }
+.receipt-note { color: #6b7280; font-size: 0.95rem; margin-top: 6px; }
+
+/* Actions */
+.ty-actions { display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
+.btn {
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #ff6b00;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 700;
+  transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+.btn:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(194, 116, 60, 0.25); background-color: #000000; }
+.btn:active { transform: translateY(0); box-shadow: none; }
+.btn.ghost { background: #fff; color: #374151; border: 1px solid #e5e7eb; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease; }
+.btn.ghost:hover { background: #f9fafb; border-color: #d1d5db; }
+
+/* Success icon */
+.ty-success-icon { display: flex; justify-content: center; align-items: center; margin-bottom: 10px; }
+.ty-success-svg { width: clamp(64px, 10vw, 96px); height: clamp(64px, 10vw, 96px); filter: drop-shadow(0 6px 18px rgba(22, 163, 74, 0.25)); }
+.ty-success-circle { stroke: #22c55e; stroke-width: 3; opacity: 0.25; transform-origin: center; animation: success-pop 600ms ease-out both; }
+.ty-success-check { stroke: #16a34a; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 48; stroke-dashoffset: 48; animation: check-draw 700ms 150ms ease-out forwards; }
+
+@keyframes success-pop {
+  0% { transform: scale(0.85); opacity: 0; }
+  60% { transform: scale(1.05); opacity: 0.25; }
+  100% { transform: scale(1); opacity: 0.25; }
+}
+
+@keyframes check-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* Reduce motion for accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .ty-success-circle,
+  .ty-success-check { animation: none; }
+}
+
+@media (max-width: 640px) {
+  .thankyou-card { padding: 22px; border-radius: 12px; }
+  .ty-actions { flex-direction: column; }
+}
