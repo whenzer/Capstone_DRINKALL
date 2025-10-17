@@ -4,9 +4,11 @@ import Product from '../models/product.model.js';
 import {AfterShip} from 'aftership';
 import dotenv from 'dotenv';
 import cloudinary from '../config/cloudinary.js';
+import Stripe from 'stripe';
 dotenv.config();
 
 const afterShip = new AfterShip(process.env.AFTERSHIP_API_KEY);
+const stripe = new Stripe(process.env.STRIPE_API_KEY);
 export const adminController = (req, res) => {
     res.status(200).json({ success: true, message: "welcome to Admin Panel!", user: req.user });
 }
@@ -147,3 +149,129 @@ export const markOrderAsProcessing = async (req, res) => {
         res.status(500).json({ success: false, message: "Internal server error" });
     }
 }
+
+
+export const stripeSalesStatistics = async (req, res) => {
+  try {
+    
+    const { startDate, endDate } = req.query;
+
+    const startUnix = Math.floor(new Date(startDate).getTime() / 1000);
+    const endUnix = Math.floor(new Date(endDate).getTime() / 1000);
+
+    const paymentIntents = await stripe.paymentIntents.list({
+      limit: 100,
+      created: { gte: startUnix, lte: endUnix },
+      expand: ["data.latest_charge"],
+    });
+
+    let totalAmount = 0;
+    const dailySales = {};
+    const transactions = [];
+
+    for (const p of paymentIntents.data) {
+        const order = await Order.findById(p.metadata?.orderId).select('shippingFee');
+        if (!order) {
+          continue; // skip if order not found
+        }
+      const charge = p.latest_charge || null;
+
+      const amountReceived = (p.amount_received || 0) / 100;
+      const refundedAmount = charge?.amount_refunded
+        ? charge.amount_refunded / 100
+        : 0;
+      let netAmount = Math.max(amountReceived - refundedAmount, 0);
+
+      const refunded = refundedAmount > 0;
+      const date = new Date(p.created * 1000).toISOString().split("T")[0];
+
+      // Customer email/name
+      let customerEmail = "Guest";
+      if (p.customer) {
+        try {
+          const customer = await stripe.customers.retrieve(p.customer);
+          customerEmail = customer.email || customer.name || "Guest";
+        } catch {
+          customerEmail = "Guest";
+        }
+      } else if (charge?.billing_details?.email) {
+        customerEmail = charge.billing_details.email;
+      } else if (charge?.billing_details?.name) {
+        customerEmail = charge.billing_details.name;
+      }
+
+      // Description
+      const description =
+        p.description ||
+        charge?.description ||
+        p.metadata?.description ||
+        "No description";
+
+        
+        netAmount -= (order.shippingFee || 0);
+        if (netAmount < 0) {
+          netAmount = 0;
+        }
+        
+      
+      // Always include transaction for display
+      transactions.push({
+        id: p.id,
+        amount: amountReceived,
+        refundedAmount,
+        netAmount: netAmount,
+        currency: p.currency,
+        shippingFee: order.shippingFee || 0,
+        description,
+        customer: customerEmail,
+        paymentMethod: charge?.payment_method_details?.type || "unknown",
+        status: refunded
+          ? refundedAmount === amountReceived
+            ? "refunded"
+            : "partially_refunded"
+          : p.status,
+        createdAt: new Date(p.created * 1000),
+        metadata: p.metadata,
+        receiptUrl: charge?.receipt_url,
+      });
+
+      // For chart + totals → use net amount
+      if (p.status === "succeeded" && amountReceived > 0) {
+        totalAmount += netAmount - (order.shippingFee || 0);
+        dailySales[date] = (dailySales[date] || 0) + netAmount;
+        if (totalAmount < 0) {
+          totalAmount = 0;
+        }
+        if (dailySales[date] < 0) {
+          dailySales[date] = 0;
+        }
+      }
+    }
+
+    const chartData = Object.entries(dailySales).map(([date, amount]) => ({
+      date,
+      amount,
+    }));
+
+    // Count only non-pending intents
+    const totalOrders = transactions.filter(
+      (t) =>
+        t.status === "succeeded" ||
+        t.status === "partially_refunded"
+    ).length;
+
+    res.status(200).json({
+      success: true,
+      totalSales: totalAmount,
+      totalOrders,
+      chartData,
+      transactions,
+    });
+  } catch (error) {
+    console.error("Error fetching detailed sales statistics:", error);
+    res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+};
