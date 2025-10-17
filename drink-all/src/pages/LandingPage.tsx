@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, useScroll, useTransform, useSpring, useAnimationControls } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import useIsMobile from '../utils/useIsMobile';
@@ -278,7 +278,7 @@ interface Testimonial {
 
   const [activeProduct, setActiveProduct] = useState<BackendProduct | null>(null);
   const [ratingProduct, setRatingProduct] = useState<BackendProduct | null>(null);
-  const [featureModal, setFeatureModal] = useState<{ title: string; content: string; icon?: JSX.Element } | null>(null);
+  const [featureModal, setFeatureModal] = useState<{ title: string; content: string; icon?: React.ReactNode } | null>(null);
   const [activeTestimonial, setActiveTestimonial] = useState<Testimonial | null>(null);
   const navigate = useNavigate();
   const isMobile = useIsMobile();
@@ -317,7 +317,7 @@ interface Testimonial {
 
   const closeModal = () => setActiveProduct(null);
 
-  const openFeatureInfo = (title: string, content: string, icon?: JSX.Element) => setFeatureModal({ title, content, icon });
+  const openFeatureInfo = (title: string, content: string, icon?: React.ReactNode) => setFeatureModal({ title, content, icon });
   const closeFeatureInfo = () => setFeatureModal(null);
   const closeTestimonialModal = () => setActiveTestimonial(null);
 
