@@ -6,6 +6,7 @@ import PurchasesPage from './pages/PurchasesPage'
 import CheckoutPage from './pages/CheckoutPage'
 import ThankYouPage from './pages/ThankYouPage'
 import ProductPage from './pages/ProductPage'
+import AdminLayout from './admin/AdminLayout';
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
         <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="/purchases" element={<PurchasesPage />} />
         <Route path="/thank-you" element={<ThankYouPage />} />
+        <Route path="/admin/*" element={<AdminLayout />} />
       </Routes>
     </BrowserRouter>
   )

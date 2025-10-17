@@ -145,6 +145,16 @@ async function fetchWithRefresh(
       };
 
       response = await fetch(fullUrl, { ...options, headers: retryHeaders });
+      // If the retried response is not ok, attempt to surface server message
+      if (!response.ok) {
+        try {
+          const json = await response.json().catch(() => null);
+          const msg = json?.message || response.statusText || `Request failed (${response.status})`;
+          throw new Error(msg);
+        } catch (err) {
+          throw err;
+        }
+      }
       return response;
     }
 
@@ -152,6 +162,17 @@ async function fetchWithRefresh(
     console.error("Refresh token failed. Logging out.");
     handleForceLogout();
     throw new Error("Session expired");
+  }
+
+  // Surface server error messages for non-OK responses so callers can display res.message
+  if (!response.ok) {
+    try {
+      const json = await response.json().catch(() => null);
+      const msg = json?.message || response.statusText || `Request failed (${response.status})`;
+      throw new Error(msg);
+    } catch (err) {
+      throw err;
+    }
   }
 
   return response;

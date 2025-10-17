@@ -48,6 +48,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   let hoverCloseTimer: number | null = null;
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [currentUserName, setCurrentUserName] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   // Cart badge count source
   const { items } = useCart() as any;
   const [cartItemCount, setCartItemCount] = useState<number>(0);
@@ -134,6 +135,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
           const u = JSON.parse(userDataRaw);
           const name = u.firstname || u.firstName || u.name || null;
           setCurrentUserName(name);
+          try { setIsAdmin(Boolean(u?.role === 'admin')); } catch { setIsAdmin(false); }
           return;
         }
         const token = localStorage.getItem('accessToken');
@@ -143,12 +145,15 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
             const json = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
             const name = json.firstname || json.firstName || json.name || null;
             setCurrentUserName(name);
+            try { setIsAdmin(Boolean(json?.role === 'admin' || json?.roles === 'admin')); } catch { setIsAdmin(false); }
             return;
           }
         }
         setCurrentUserName(null);
+        setIsAdmin(false);
       } catch {
         setCurrentUserName(null);
+        setIsAdmin(false);
       }
     };
 
@@ -521,6 +526,12 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
                       <span className="icon"><BiPurchaseTagAlt /></span>
                       My Purchases
                     </a>
+                    {isAdmin && (
+                      <a className="menu-item" role="menuitem" href="/admin">
+                        <span className="icon">⚙️</span>
+                        Admin Dashboard
+                      </a>
+                    )}
                     <button className="menu-item logout" role="menuitem" onClick={openLogoutConfirm}>
                       <span className="icon"><BiLogOut /></span>
                       Logout

@@ -15,7 +15,6 @@ import blackLabelImage from '../assets/images/BlackLabel.jpg';
 import jagermeisterImage from '../assets/images/jagermeister.jpg';
 import blueLabelImage from '../assets/images/BlueLabel.jpg';
 import { API_BASE_URL } from '../utils/apiService';
-import { useCart } from '../utils/cartContext';
 import ProductModal from '../components/ProductModal';
 
 interface BackendProduct {
@@ -257,39 +256,8 @@ interface Testimonial {
     setTimeout(() => startCarousel(), 800);
   };
 
-  // Add to cart wrapper with guest fallback (stores guest_cart in localStorage)
-  const handleAddToCart = async (productId: string, e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    try {
-      await addToCartApi(productId, 1);
-    } catch (err) {
-      try {
-        const raw = localStorage.getItem('guest_cart');
-        const existing = raw ? JSON.parse(raw) : [];
-        const arr = Array.isArray(existing) ? existing : [];
-        let found = false;
-        const updated = arr.map((it: any) => {
-          if (it?._id === productId) {
-            found = true;
-            return { ...it, quantity: (it.quantity || 0) + 1 };
-          }
-          return it;
-        });
-        if (!found) {
-          const prod = displayProducts.find((p) => p._id === productId);
-          const price = prod?.price || 0;
-          updated.push({ _id: productId, quantity: 1, price });
-        }
-        const newRaw = JSON.stringify(updated);
-        if (newRaw !== raw) {
-          localStorage.setItem('guest_cart', newRaw);
-          // avoid dispatching a global event here - some listeners may trigger a full reload
-        }
-      } catch (e) {
-        // ignore localStorage errors
-      }
-    }
-  };
+  // Add-to-cart is handled by navigating to the Shop page with modal query params.
+  // Guest fallback logic lives in the cart context and Shop/ProductModal flows.
 
   // Toggle mobile menu
   const toggleMobileMenu = () => {
@@ -300,7 +268,7 @@ interface Testimonial {
   const displayProducts = useMemo(() => (topProducts && topProducts.length > 0 ? topProducts : sampleProducts).slice(0, 5), [topProducts]);
   const marqueeProducts = useMemo(() => [...displayProducts, ...displayProducts], [displayProducts]);
 
-  const { addToCart: addToCartApi } = useCart() as any;
+  // cart actions are invoked from Shop/ProductModal instead of directly here
 
   const [activeProduct, setActiveProduct] = useState<BackendProduct | null>(null);
   const [ratingProduct, setRatingProduct] = useState<BackendProduct | null>(null);

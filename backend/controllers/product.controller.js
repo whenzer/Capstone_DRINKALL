@@ -5,7 +5,7 @@ import cloudinary from '../config/cloudinary.js';
 export const createProduct = async (req, res) => {
     try {
         const product = req.body;
-        if (!product.name || !product.description || !product.category || !product.price || !product.measurement) {
+        if (!product.name || !product.description || !product.category || !product.measurement) {
             return res.status(400).json({ success: false, message: "All fields are required" });
         }
         // validate image base64
