@@ -430,11 +430,12 @@ body.modal-open { overflow: hidden; }
 .shop-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.45);
+  background: radial-gradient(1200px 800px at 50% 40%, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.45) 40%, rgba(0,0,0,0.35) 100%);
   display: grid;
   place-items: center;
   z-index: 1000;
   padding: 16px;
+  backdrop-filter: blur(3px);
 }
 .shop-modal {
   position: relative;
@@ -450,19 +451,20 @@ body.modal-open { overflow: hidden; }
   right: 12px;
   background: #fff;
   border: 1px solid var(--border);
-  border-radius: 999px;
-  width: 36px;
-  height: 36px;
+  border-radius: 12px;
+  width: 40px;
+  height: 40px;
   display: grid;
   place-items: center;
   line-height: 0;
   padding: 0;
   cursor: pointer;
   z-index: 6;
-  box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+  box-shadow: 0 8px 22px rgba(0,0,0,0.08);
+  transition: transform 160ms var(--transition), background 160ms var(--transition), box-shadow 160ms var(--transition);
 }
 .shop-modal-close svg { display: block; }
-.shop-modal-close:hover { background: var(--secondary-color); color: #111; }
+.shop-modal-close:hover { background: var(--secondary-color); color: #111; transform: translateY(-2px); box-shadow: 0 10px 26px rgba(212,175,55,0.28); }
 
 .shop-modal-inner {
   display: flex;
@@ -474,22 +476,31 @@ body.modal-open { overflow: hidden; }
 
 .shop-modal-main {
   background: var(--card-bg);
-  border-radius: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   display: flex;
-  gap: 16px;
+  gap: 20px;
   /* allow internal scrolling for the main panel so overall modal height remains stable */
   overflow: auto;
-  width: 720px;
+  width: 740px;
   max-height: 86vh;
   align-items: stretch;
+  box-shadow: var(--shadow-lg);
+  /* Ensure absolutely positioned elements (like close button) anchor here */
+  position: relative;
 }
 
 .shop-modal-image-wrap {
-  padding: 16px;
+  padding: 18px;
   border-right: 1px solid var(--border);
   box-sizing: border-box;
+  background: #fff;
   /* reserve a sensible width for the image panel on wide screens */
   flex: 0 0 360px;
+  /* Center the product image within the left panel */
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .shop-modal-image {
   width: 100%;
@@ -499,19 +510,31 @@ body.modal-open { overflow: hidden; }
   border-radius: var(--radius);
   background: #f3f4f6;
 }
-.shop-modal-details { padding: 18px; width: 100%; box-sizing: border-box; }
-.shop-modal-rating { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-.shop-modal-rating .modal-stars .star { font-size: 18px; color: #FFB400; margin-right: 2px; }
-.shop-modal-title { font-size: 1.6rem; color: var(--primary-color); }
-.shop-modal-meta { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
-.shop-modal-desc { color: var(--muted-text); margin: 8px 0 12px; }
-.shop-modal-price { font-weight: 800; font-size: 1.25rem; color: var(--primary-color); }
+.shop-modal-details { padding: 20px; width: 100%; box-sizing: border-box; }
+.shop-modal-rating { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.shop-modal-rating .modal-stars .star { font-size: 18px; color: var(--secondary-color); margin-right: 2px; }
+.shop-modal-title { font-size: 1.75rem; line-height: 1.25; letter-spacing: 0.2px; color: var(--primary-color); font-weight: 800; margin-bottom: 6px; }
+.shop-modal-meta { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.shop-modal-desc { color: var(--muted-text); margin: 10px 0 14px; line-height: 1.6; }
+.shop-modal-price { font-weight: 900; font-size: 1.35rem; color: var(--primary-color); margin-top: 10px; }
+
+/* refine actions group for stronger hierarchy */
+.shop-modal-actions { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.shop-modal-actions .shop-cart-button { min-width: 220px; }
+.shop-modal-actions .show-reviews-toggle { flex: none; }
+
+/* rating meta and read more buttons */
+.modal-rating-meta { color: var(--muted-text); font-weight: 600; font-size: 0.95rem; }
+.modal-read-more { background: transparent; border: none; color: var(--secondary-color); font-weight: 700; cursor: pointer; padding: 0; }
+.modal-read-more:hover { text-decoration: underline; }
+.modal-read-more:focus-visible { outline: 2px solid rgba(212,175,55,0.25); outline-offset: 2px; }
 
 .shop-modal-reviews-panel {
   width: 0;
   max-height: 86vh;
   background: var(--card-bg);
-  border-radius: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   box-shadow: var(--shadow-lg);
   padding: 0;
   box-sizing: border-box;
@@ -530,11 +553,10 @@ body.modal-open { overflow: hidden; }
   /* keep panel capped so it doesn't grow the modal; inner list will scroll */
   max-height: 86vh;
 }
-
-.shop-modal-reviews-header { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid rgba(0,0,0,0.06); }
-.shop-modal-review-list.scrollable { margin-top: 10px; overflow: auto; padding-right: 6px; display: flex; flex-direction: column; gap: 12px; max-height: calc(86vh - 160px); }
+.shop-modal-reviews-header { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid rgba(0,0,0,0.06); }
+.shop-modal-review-list.scrollable { margin-top: 12px; overflow: auto; padding-right: 6px; display: flex; flex-direction: column; gap: 14px; max-height: calc(86vh - 160px); }
 .shop-modal-review-item { display: flex; gap: 12px; }
-.review-item-text.multi-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; text-overflow: ellipsis; word-break: break-word; overflow-wrap: anywhere; }
+.review-item-text.multi-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; text-overflow: ellipsis; word-break: break-word; overflow-wrap: anywhere; }
 .review-item-stars .star { color: #f59e0b; font-size: 14px; margin-right: 4px; }
 .review-item-body { font-size: 13px; color: #111827; }
 .review-item-by { color: #6b7280; font-weight: 600; font-size: 12px; }
