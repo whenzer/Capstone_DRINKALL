@@ -1,4 +1,6 @@
 import Order from '../models/order.model.js';
+import User from '../models/user.model.js';
+import Product from '../models/product.model.js';
 import {AfterShip} from 'aftership';
 import dotenv from 'dotenv';
 dotenv.config();
@@ -37,3 +39,33 @@ export const shipOrder = async (req, res) => {
         res.status(500).json({ success: false, message: "Internal server error" });
     }
 }
+
+export const getAllOrders = async (req, res) => {
+    try {
+        const orders = await Order.find()
+            .populate('user', 'firstname middlename lastname email contact address age')
+            .populate('items.productId', 'name price measurement image category');
+        res.status(200).json({ success: true, orders });
+    } catch (error) {
+        console.error("Error fetching orders:", error);
+        res.status(500).json({ success: false, message: "Internal server error" });
+    }
+}
+
+export const updateProductStock = async (req, res) => {
+    const { productId } = req.params;
+    const { quantity } = req.body;
+    try {
+        const product = await Product.findById(productId);
+        if (!product) {
+            return res.status(404).json({ success: false, message: "Product not found" });
+        }
+        product.stock = quantity;
+        await product.save();
+        res.status(200).json({ success: true, message: "Product stock updated successfully" });
+    } catch (error) {
+        console.error("Error updating product stock:", error);
+        res.status(500).json({ success: false, message: "Internal server error" });
+    }
+}
+
