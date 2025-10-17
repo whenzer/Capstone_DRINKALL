@@ -34,7 +34,25 @@ const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = 
 
   const addToCart = async (p: any, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    try { await addToCartApi(p._id, 1); } catch { /* ignore */ }
+    // Support guest users: store in localStorage without refreshing the page
+    try {
+      const token = !!localStorage.getItem('accessToken');
+      if (!token) {
+        const raw = localStorage.getItem('guest_cart');
+        const list: Array<any> = raw ? JSON.parse(raw) : [];
+        const existing = list.find((it) => it._id === p._id);
+        if (existing) {
+          existing.quantity = (existing.quantity || 0) + 1;
+        } else {
+          list.push({ _id: p._id, name: p.name, price: p.price, image: p.image, quantity: 1 });
+        }
+        localStorage.setItem('guest_cart', JSON.stringify(list));
+        try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch {}
+        return;
+      }
+      // Authenticated path uses backend API
+      await addToCartApi(p._id, 1);
+    } catch { /* ignore */ }
   };
 
   return (
