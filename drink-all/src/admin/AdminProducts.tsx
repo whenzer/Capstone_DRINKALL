@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import ProductModal from './ProductModal';
+import { useLocation, useParams } from 'react-router-dom';
 
 const AdminProducts: React.FC = () => {
   const [products, setProducts] = useState<any[]>([]);
@@ -8,6 +9,8 @@ const AdminProducts: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<any | null>(null);
   const [showCreate, setShowCreate] = useState(false);
+  const location = useLocation();
+  const params = useParams();
 
   const load = async () => {
     setLoading(true);
@@ -22,6 +25,32 @@ const AdminProducts: React.FC = () => {
   };
 
   useEffect(() => { load(); }, []);
+
+  useEffect(() => {
+    // if navigated with state to open a specific product
+    const state: any = (location && (location as any).state) || {};
+  const openId = state?.openProductId || params?.id;
+    if (openId) {
+      const id = openId;
+      // attempt to find product in loaded list, otherwise refetch and open
+      (async () => {
+        if (products.length === 0) await load();
+        const found = products.find(p => p._id === id);
+        if (found) setEditing(found);
+        else {
+          // try fetching single product from API
+          try {
+            const r = await fetchWithRefresh(`${API_BASE_URL}/shop/products/${id}`, { method: 'GET' });
+            if (r.ok) {
+              const d = await r.json().catch(() => ({}));
+              const prod = d?.product || d?.data || d;
+              if (prod) setEditing(prod);
+            }
+          } catch (e) { /* ignore */ }
+        }
+      })();
+    }
+  }, [location]);
 
   const onDelete = async (id: string) => {
     if (!confirm('Delete product? This action cannot be undone.')) return;

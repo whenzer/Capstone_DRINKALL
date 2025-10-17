@@ -1,15 +1,361 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
+import '../styles/admin-dashboard.css';
+import { useNavigate } from 'react-router-dom';
+import SalesChart from './SalesChart';
+
+interface StatResp {
+  success: boolean;
+  totalSales: number;
+  totalOrders: number;
+  chartData: { date: string; amount: number }[];
+  transactions?: any[];
+}
 
 const AdminDashboard: React.FC = () => {
+  const [stats, setStats] = useState<StatResp | null>(null);
+  const [orders, setOrders] = useState<any[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
+  const [showStockExpanded, setShowStockExpanded] = useState(false);
+  const [stockThreshold, setStockThreshold] = useState<number>(() => {
+    try { const s = localStorage.getItem('admin_stock_threshold'); return s ? Number(s) : 5; } catch { return 5; }
+  });
+  const navigate = useNavigate();
+  const [startDate, setStartDate] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0,10));
+  const [endDate, setEndDate] = useState(() => new Date().toISOString().slice(0,10));
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const r = await fetchWithRefresh(`${API_BASE_URL}/api/admin/sales/statistics?startDate=${startDate}&endDate=${endDate}`, { method: 'GET' });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data?.message || `Failed to load statistics (${r.status})`);
+      setStats(data as StatResp);
+
+      const r2 = await fetchWithRefresh(`${API_BASE_URL}/api/admin/orders`, { method: 'GET' });
+      const d2 = await r2.json().catch(() => ({}));
+      if (r2.ok && Array.isArray(d2?.orders)) setOrders(d2.orders);
+
+      // fetch products for stock alerts
+  const rp = await fetchWithRefresh(`${API_BASE_URL}/shop/products`, { method: 'GET' });
+  const dp = await rp.json().catch(() => ({}));
+  // backend returns { success: true, data: products }
+  if (rp.ok && Array.isArray(dp?.data)) setProducts(dp.data);
+    } catch (err) {
+      setError((err as Error).message || 'Failed to load dashboard');
+    } finally { setLoading(false); }
+  };
+
+  useEffect(() => { load(); }, []);
+
+  // compute COD delivered totals and merge into chartData
+  const { mergedChartData, codTotal, codOrdersCount } = useMemo(() => {
+    // consider COD orders marked as Delivered only
+    const codOrders = orders.filter(o => (o.paymentMethod || '').toLowerCase().includes('cash') && (o.status === 'Delivered' || o.status === 'delivered' || o.status === 'DELIVERED'));
+    // compute net for each COD order (prefer explicit netAmount if provided)
+    const codNets = codOrders.map(o => {
+      const net = typeof o.netAmount !== 'undefined' ? Number(o.netAmount) : (Number(o.totalAmount) || 0) - (Number(o.shippingFee) || 0);
+      return Math.max(0, net || 0);
+    });
+    const codTotalLocal = codNets.reduce((s, v) => s + v, 0);
+    const codCount = codOrders.length;
+    const map = new Map<string, number>();
+    // base from stats.chartData (stripe)
+    (stats?.chartData || []).forEach((c: any) => { map.set(c.date, (map.get(c.date) || 0) + (Number(c.amount) || 0)); });
+    // add COD orders by created date using net amounts
+    codOrders.forEach((o, idx) => {
+      const d = (o.createdAt || '').slice(0,10) || (new Date(o.createdAt || o.updatedAt || Date.now())).toISOString().slice(0,10);
+      const net = codNets[idx];
+      map.set(d, (map.get(d) || 0) + (net || 0));
+    });
+    const merged = Array.from(map.entries()).map(([date, amount]) => ({ date, amount }));
+    merged.sort((a,b) => a.date.localeCompare(b.date));
+    return { mergedChartData: merged, codTotal: codTotalLocal, codOrdersCount: codCount };
+  }, [stats, orders]);
+
+  const topProducts = useMemo(() => {
+    const map: Record<string, { product: any; qty: number }> = {};
+    orders.forEach(o => {
+      (o.items || []).forEach((it: any) => {
+        const id = it.productId?._id || it.productId;
+        if (!id) return;
+        if (!map[id]) map[id] = { product: it.productId || { name: it.name || 'Unknown' }, qty: 0 };
+        map[id].qty += (it.quantity || 0);
+      });
+    });
+    return Object.values(map).sort((a,b) => b.qty - a.qty).slice(0,6);
+  }, [orders]);
+
+  const stockAlerts = useMemo(() => {
+    const alerts: any[] = [];
+    products.forEach((p) => {
+      if (typeof p.stock === 'number' && p.stock <= stockThreshold) alerts.push(p);
+    });
+    return alerts.slice(0,8);
+  }, [products, stockThreshold]);
+
+  const formatPrice = (v: any) => {
+    const n = Number(v) || 0; try { return n.toLocaleString('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 2 }); } catch { return `₱${n.toFixed(2)}`; }
+  };
+
+  // transactions pagination
+  const [txPage, setTxPage] = useState(1);
+  const txPageSize = 8;
+  // COD pagination
+  const [codPage, setCodPage] = useState(1);
+  const [txFilterStatus, setTxFilterStatus] = useState<string>('succeeded'); // default to succeeded per request
+  const filteredTx = (stats?.transactions || []).filter((t:any) => {
+    if (txFilterStatus === 'all') return true;
+    if (txFilterStatus === 'refunded') return (t.status === 'refunded' || t.status === 'partially_refunded');
+    return t.status === txFilterStatus;
+  });
+  const txTotal = filteredTx.length;
+  const txTotalPages = Math.max(1, Math.ceil(txTotal / txPageSize));
+  const txPageItems = filteredTx.slice((txPage-1)*txPageSize, txPage*txPageSize);
+  const [expandedRefunds, setExpandedRefunds] = useState<Record<string, boolean>>({});
+
+  const toggleRefund = (id: string) => {
+    setExpandedRefunds(prev => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const renderMetadata = (m: any) => {
+    if (!m) return '\u2014';
+    // clickable links to admin pages
+    if (m.orderId) return <button className="linkish" onClick={() => navigate(`/admin/orders/${m.orderId}`)}>{`Order ID: ${m.orderId}`}</button>;
+    if (m.productId) return <button className="linkish" onClick={() => navigate(`/admin/products/${m.productId}`)}>{`Product ID: ${m.productId}`}</button>;
+    const keys = Object.keys(m || {});
+    if (keys.length === 0) return '\u2014';
+    return keys.slice(0,2).map(k => `${k}: ${String(m[k])}`).join(' | ');
+  };
+
+  const metadataText = (m: any) => {
+    if (!m) return '';
+    if (m.orderId) return `Order ID: ${m.orderId}`;
+    if (m.productId) return `Product ID: ${m.productId}`;
+    const keys = Object.keys(m || {});
+    if (keys.length === 0) return '';
+    return keys.slice(0,2).map(k => `${k}: ${String(m[k])}`).join(' | ');
+  };
+
+  const statusBadge = (s: string) => {
+    const base: React.CSSProperties = { padding: '4px 8px', borderRadius: 6, color: '#fff', display: 'inline-block', fontSize: 12 };
+    switch ((s||'').toLowerCase()) {
+      case 'succeeded': return <span style={{ ...base, background: '#16a34a' }}>{s}</span>;
+      case 'refunded': return <span style={{ ...base, background: '#7c3aed' }}>{s}</span>;
+      case 'partially_refunded': return <span style={{ ...base, background: '#a78bfa' }}>{s}</span>;
+      case 'requires_payment_method': return <span style={{ ...base, background: '#f59e0b' }}>{s}</span>;
+      case 'canceled': return <span style={{ ...base, background: '#dc2626' }}>{s}</span>;
+      default: return <span style={{ ...base, background: '#6b7280' }}>{s}</span>;
+    }
+  };
+
   return (
-    <div className="admin-panel container">
-      <h2>Admin Dashboard</h2>
-      <p>Quick links and metrics will appear here.</p>
-      <div className="admin-grid">
-        <div className="card">Orders: <strong>—</strong></div>
-        <div className="card">Products: <strong>—</strong></div>
-        <div className="card">Revenue: <strong>—</strong></div>
+    <div className="admin-panel container dashboard-root">
+      <div className="dashboard-header">
+        <div>
+          <h2>Admin Dashboard</h2>
+          <div className="admin-sub">Overview of sales, orders and activity</div>
+        </div>
+        <div className="dashboard-actions">
+          <button className="btn-small" onClick={load}>Refresh</button>
+        </div>
       </div>
+
+      {loading && <div className="admin-loading">Loading…</div>}
+      {error && <div className="error">{error}</div>}
+
+      {stats && (
+        <>
+          <div className="kpis">
+            <div className="kpi-card">
+              <div className="kpi-title">Total Sales</div>
+              <div className="kpi-value">{formatPrice((stats?.totalSales || 0) + (codTotal || 0))}</div>
+              <div className="kpi-sub">{(stats?.totalOrders || 0) + (codOrdersCount || 0)} orders (includes COD Delivered)</div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-title">Orders</div>
+              <div className="kpi-value">{(stats?.totalOrders || 0) + (codOrdersCount || 0)}</div>
+              <div className="kpi-sub">Period</div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-title">Transactions</div>
+              <div className="kpi-value">{(stats?.transactions || []).length}</div>
+              <div className="kpi-sub">Stripe succeeded</div>
+            </div>
+          </div>
+
+          <div className="date-controls" style={{ marginBottom: 12 }}>
+            <label>Start: <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} /></label>
+            <label style={{ marginLeft: 12 }}>End: <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} /></label>
+            <button className="btn-small" style={{ marginLeft: 8 }} onClick={load}>Apply</button>
+            <label style={{ marginLeft: 12 }} title="Filter transactions by Stripe status">Status:
+              <select value={txFilterStatus} onChange={(e) => { setTxFilterStatus(e.target.value); setTxPage(1); }} style={{ marginLeft: 8 }}>
+                <option value="succeeded">succeeded</option>
+                <option value="refunded">refunded</option>
+                <option value="requires_payment_method">requires_payment_method</option>
+                <option value="canceled">canceled</option>
+                <option value="all">all</option>
+              </select>
+            </label>
+            <button className="btn-small" style={{ marginLeft: 8 }} onClick={() => {
+              // CSV export of filtered transactions (include refundedAmount if present)
+              if (!filteredTx || filteredTx.length === 0) return alert('No transactions to export');
+              const rows = filteredTx.map((t:any) => ({ id: t.id, date: t.createdAt, amount: t.amount, shippingFee: t.shippingFee ?? '', netAmount: t.netAmount ?? '', refundedAmount: t.refundedAmount ?? '', status: t.status, customer: t.customer?.name || t.customer || 'Guest', method: t.paymentMethod, metadata: metadataText(t.metadata), receipt: t.receiptUrl || '' }));
+          const header = Object.keys(rows[0]);
+          const csv = [header.join(','), ...rows.map(r => header.map(h => String((r as any)[h] ?? '')).map(s => `"${s.replace(/"/g,'""')}"`).join(',')).join('\n')];
+              const csvStr = Array.isArray(csv) ? csv.join('\n') : String(csv);
+              const blob = new Blob([csvStr], { type: 'text/csv' });
+              const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `transactions_${txFilterStatus}_${startDate}_${endDate}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+            }}>Export CSV</button>
+            <label style={{ marginLeft: 12 }} title="Products at or below this stock are shown in alerts">Stock alert threshold: <input type="number" min={0} value={stockThreshold} onChange={(e) => { const v = Number(e.target.value || 0); setStockThreshold(v); try { localStorage.setItem('admin_stock_threshold', String(v)); } catch {} }} style={{ width: 72, marginLeft: 8 }} /></label>
+          </div>
+
+          <div className="dashboard-grid">
+            <div className="card chart-card">
+                <h3>Sales (by day)</h3>
+                <div className="chart-area">
+                  {(mergedChartData && mergedChartData.length > 0) ? (
+                    <SalesChart data={mergedChartData} />
+                  ) : <div className="muted">No chart data</div>}
+                </div>
+              </div>
+
+            <div className="card side-card">
+              <h3>Top Products</h3>
+              {topProducts.length === 0 ? <div className="muted">No product data</div> : (
+                <ul className="top-products">
+                  {topProducts.map((t, i) => (
+                    <li key={i} className="top-product">
+                      <div className="tp-name">{t.product?.name || 'Unnamed'}</div>
+                      <div className="tp-qty">{t.qty} sold</div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <h3 style={{ marginTop: 18 }}>Stock Alerts</h3>
+              {stockAlerts.length === 0 ? <div className="muted">No stock alerts</div> : (
+                <>
+                  <ul className="stock-alerts">
+                    {stockAlerts.slice(0, showStockExpanded ? undefined : 2).map((s, idx) => (
+                      <li key={idx}><button className="linkish" onClick={() => navigate(`/admin/products`, { state: { openProductId: s._id } })} style={{ fontWeight:600 }}>{s.name}</button><span className="muted">{s.stock}</span></li>
+                    ))}
+                  </ul>
+                  {stockAlerts.length > 2 && (
+                    <button className="btn-small" style={{ marginTop:8 }} onClick={() => setShowStockExpanded(v => !v)}>{showStockExpanded ? 'Show less ▲' : `Show ${stockAlerts.length - 2} more ▼`}</button>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="card transactions-card">
+            <h3>Card Transactions (Stripe)</h3>
+            {(stats.transactions || []).length === 0 ? <div className="muted">No card transactions</div> : (
+              <>
+                <table className="transactions-table">
+                  <thead>
+                    <tr><th>ID</th><th>Date</th><th>Amount</th><th>Status</th><th>Customer</th><th>Method</th><th>Metadata</th><th>Receipt</th></tr>
+                  </thead>
+                  <tbody>
+                    {txPageItems.map((t: any) => (
+                      <React.Fragment key={t.id}>
+                        <tr>
+                          <td className="mono">{t.id}</td>
+                          <td>{new Date(t.createdAt).toLocaleString()}</td>
+                          <td>
+                            <div>{formatPrice(t.amount)}</div>
+                            <div className="muted" style={{ fontSize: 12 }}>{`Shipping: ${formatPrice(t.shippingFee ?? 0)} — Net: ${formatPrice(typeof t.netAmount !== 'undefined' ? t.netAmount : ((t.amount || 0) - (t.refundedAmount || 0) - (t.shippingFee || 0)))}`}</div>
+                          </td>
+                          <td>{(t.status === 'refunded' || t.status === 'partially_refunded') ? <button className="linkish" onClick={() => toggleRefund(t.id)} style={{ padding:0, border:'none', background:'transparent' }}>{statusBadge(t.status)}</button> : statusBadge(t.status)}</td>
+                          <td>{t.customer?.name || t.customer || 'Guest'}</td>
+                          <td>{t.paymentMethod}</td>
+                          <td style={{ maxWidth: 220 }}>{renderMetadata(t.metadata)}</td>
+                          <td>{t.receiptUrl ? <a href={t.receiptUrl} target="_blank" rel="noreferrer">View</a> : '—'}</td>
+                        </tr>
+                        {(t.status === 'refunded' || t.status === 'partially_refunded') && expandedRefunds[t.id] && (
+                          <tr className="muted"><td colSpan={8} style={{ padding: '8px 12px' }}>Refunded: {formatPrice(t.refundedAmount)} — Net: {formatPrice(t.netAmount ?? (t.amount - (t.refundedAmount || 0)))}</td></tr>
+                        )}
+                      </React.Fragment>
+                    ))}
+                  </tbody>
+                </table>
+                <div className="transactions-footer">
+                  <div className="muted">Showing {(txPage-1)*txPageSize + 1} - {Math.min(txPage*txPageSize, txTotal)} of {txTotal}</div>
+                  <div className="pagination">
+                    <button onClick={() => setTxPage(p => Math.max(1, p-1))} disabled={txPage<=1}>Prev</button>
+                    <div style={{ padding: '6px 8px' }}>Page {txPage} / {txTotalPages}</div>
+                    <button onClick={() => setTxPage(p => Math.min(txTotalPages, p+1))} disabled={txPage>=txTotalPages}>Next</button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="card transactions-card" style={{ marginTop: 16 }}>
+            <h3>COD Transactions</h3>
+            {orders.filter(o => (o.paymentMethod || '').toLowerCase().includes('cash')).length === 0 ? <div className="muted">No COD transactions</div> : (
+              <>
+                {/* create COD list and pagination */}
+                {(() => {
+                  const codList = orders.filter(o => (o.paymentMethod || '').toLowerCase().includes('cash'))
+                    .map(o => ({
+                      id: o._id,
+                      date: o.createdAt,
+                      amount: Number(o.totalAmount) || 0,
+                      shippingFee: Number(o.shippingFee) || 0,
+                      net: (Number(o.totalAmount) || 0) - (Number(o.shippingFee) || 0),
+                      status: o.status,
+                      customer: o.user?.email || `${o.user?.firstname || ''} ${o.user?.lastname || ''}`,
+                      method: o.paymentMethod,
+                      tracking: o.shippingTrackingNumber || '',
+                      courier: o.slug || ''
+                    }));
+                  const codPageSize = txPageSize;
+                  const codPageItems = codList.slice((codPage-1)*codPageSize, codPage*codPageSize);
+                  return (
+                    <>
+                      <table className="transactions-table">
+                        <thead>
+                          <tr><th>Order ID</th><th>Date</th><th>Amount</th><th>Status</th><th>Customer</th><th>Method</th><th>Tracking</th><th>Courier</th></tr>
+                        </thead>
+                        <tbody>
+                          {codPageItems.map((c:any) => (
+                            <tr key={c.id}>
+                              <td className="mono"><button className="linkish" onClick={() => navigate(`/admin/orders/${c.id}`)}>{c.id}</button></td>
+                              <td>{new Date(c.date).toLocaleString()}</td>
+                              <td>
+                                <div>{formatPrice(c.amount)}</div>
+                                <div className="muted" style={{ fontSize: 12 }}>{`Shipping: ${formatPrice(c.shippingFee)} — Net: ${formatPrice(c.net)}`}</div>
+                              </td>
+                              <td>{c.status}</td>
+                              <td>{c.customer}</td>
+                              <td>{c.method}</td>
+                              <td className="mono">{c.tracking || '—'}</td>
+                              <td>{c.courier || '—'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      <div className="transactions-footer">
+                        <div className="muted">Showing {(codPage-1)*codPageSize + 1} - {Math.min(codPage*codPageSize, codList.length)} of {codList.length}</div>
+                        <div className="pagination">
+                          <button onClick={() => setCodPage(p => Math.max(1, p-1))} disabled={codPage<=1}>Prev</button>
+                          <div style={{ padding: '6px 8px' }}>Page {codPage} / {Math.max(1, Math.ceil(codList.length / codPageSize))}</div>
+                          <button onClick={() => setCodPage(p => Math.min(Math.max(1, Math.ceil(codList.length / codPageSize)), p+1))} disabled={codPage >= Math.max(1, Math.ceil(codList.length / codPageSize))}>Next</button>
+                        </div>
+                      </div>
+                    </>
+                  );
+                })()}
+              </>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 };

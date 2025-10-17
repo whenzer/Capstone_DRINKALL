@@ -1,0 +1,50 @@
+/* Admin dashboard styles */
+.dashboard-root { padding: 18px 0; }
+.dashboard-header { display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px }
+.kpis { display:flex; gap:12px; margin-bottom:14px }
+.kpi-card { background:#fff; padding:14px; border-radius:10px; box-shadow:0 8px 20px rgba(2,6,23,0.06); flex:1 }
+.kpi-title { color:#6b7280; font-size:13px }
+.kpi-value { font-weight:700; font-size:20px; margin-top:6px }
+.kpi-sub { color:#94a3b8; font-size:12px; margin-top:6px }
+
+.dashboard-grid { display:grid; grid-template-columns:2fr 1fr; gap:12px; margin-bottom:12px }
+.chart-card { padding:12px }
+.side-card { padding:12px }
+.card { background:#fff; border-radius:10px; padding:12px; box-shadow:0 8px 24px rgba(2,6,23,0.06) }
+
+.date-controls { display:flex; align-items:center; gap:8px }
+.date-controls input[type=date] { padding:6px 8px; border-radius:6px; border:1px solid #e6eef8 }
+.stock-alerts { list-style:none; padding:0; margin:0 }
+.stock-alerts li { padding:8px 0; border-bottom:1px dashed #f1f5f9; display:flex; justify-content:space-between }
+
+.transactions-table { width:100%; border-collapse:collapse }
+.transactions-table thead th { text-align:left; padding:8px; border-bottom:1px solid #eef2f7 }
+.transactions-table tbody td { padding:8px; border-bottom:1px solid #f7fafc }
+.transactions-footer { display:flex; justify-content:space-between; align-items:center; margin-top:8px }
+.pagination { display:flex; gap:6px; }
+.pagination button { padding:6px 8px; border-radius:6px; border:1px solid #e6eef8; background:#fff }
+
+.chart-area { padding:8px 6px }
+.bars { display:flex; gap:10px; align-items:end; height: 180px; }
+.bar { display:flex; flex-direction:column; align-items:center; gap:6px }
+.bar-fill { width:24px; background: linear-gradient(180deg,#60a5fa,#3b82f6); border-radius:6px }
+.bar-label { font-size:11px; color:#64748b }
+.bar-value { font-size:12px; color:#0b1220; margin-bottom:6px }
+
+.linkish{ background:transparent;border:0;color:#0b61ff;cursor:pointer;padding:0;font-weight:600 }
+
+.top-products { list-style:none; padding:0; margin:0 }
+.top-product { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px dashed #f1f5f9 }
+.tp-name { font-weight:600 }
+.tp-qty { color:#64748b }
+
+.transactions-card { margin-top:12px; padding:12px }
+.transactions-table { width:100%; border-collapse:collapse }
+.transactions-table thead th { text-align:left; padding:8px; border-bottom:1px solid #eef2f7 }
+.transactions-table tbody td { padding:8px; border-bottom:1px solid #f7fafc }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Segoe UI Mono", monospace; font-size:12px }
+
+@media (max-width:900px) {
+  .dashboard-grid { grid-template-columns:1fr }
+  .kpis { flex-direction:column }
+}

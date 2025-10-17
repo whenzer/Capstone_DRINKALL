@@ -51,6 +51,7 @@ const AdminLayout: React.FC = () => {
                 <Route path="orders" element={<AdminOrders />} />
                 <Route path="orders/:id" element={<AdminOrderDetail />} />
                 <Route path="products" element={<AdminProducts />} />
+                <Route path="products/:id" element={<AdminProducts />} />
               </Routes>
             </main>
           </div>
