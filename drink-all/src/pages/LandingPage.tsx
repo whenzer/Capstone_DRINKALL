@@ -16,6 +16,7 @@ import jagermeisterImage from '../assets/images/jagermeister.jpg';
 import blueLabelImage from '../assets/images/BlueLabel.jpg';
 import { API_BASE_URL } from '../utils/apiService';
 import ProductModal from '../components/ProductModal';
+import InfoModal from '../components/InfoModal';
 
 interface BackendProduct {
   _id: string;
@@ -155,21 +156,26 @@ interface Testimonial {
     }
   ];
 
-  // Calculate countdown timer
+  // Calculate countdown timer (stable end time)
   useEffect(() => {
+    // Lock the end time so the countdown decreases in real time
+    const endTime = Date.now() + 31 * 24 * 60 * 60 * 1000; // 31 days from mount
+
     const calculateCountdown = () => {
-      const endDate = new Date();
-      endDate.setDate(endDate.getDate() + 7); // 7 days from now
-      const difference = endDate.getTime() - new Date().getTime();
-      
-      if (difference > 0) {
-        setCountdown({
-          days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-          hours: Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
-          minutes: Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60)),
-          seconds: Math.floor((difference % (1000 * 60)) / 1000)
-        });
+      const now = Date.now();
+      const difference = endTime - now;
+
+      if (difference <= 0) {
+        setCountdown({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+        return;
       }
+
+      setCountdown({
+        days: Math.floor(difference / (1000 * 60 * 60 * 24)),
+        hours: Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
+        minutes: Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60)),
+        seconds: Math.floor((difference % (1000 * 60)) / 1000)
+      });
     };
 
     const timer = setInterval(calculateCountdown, 1000);
@@ -272,6 +278,8 @@ interface Testimonial {
 
   const [activeProduct, setActiveProduct] = useState<BackendProduct | null>(null);
   const [ratingProduct, setRatingProduct] = useState<BackendProduct | null>(null);
+  const [featureModal, setFeatureModal] = useState<{ title: string; content: string; icon?: JSX.Element } | null>(null);
+  const [activeTestimonial, setActiveTestimonial] = useState<Testimonial | null>(null);
   const navigate = useNavigate();
   const isMobile = useIsMobile();
 
@@ -308,6 +316,10 @@ interface Testimonial {
   };
 
   const closeModal = () => setActiveProduct(null);
+
+  const openFeatureInfo = (title: string, content: string, icon?: JSX.Element) => setFeatureModal({ title, content, icon });
+  const closeFeatureInfo = () => setFeatureModal(null);
+  const closeTestimonialModal = () => setActiveTestimonial(null);
 
   
 
@@ -522,6 +534,23 @@ interface Testimonial {
         <ProductModal product={ratingProduct} onClose={closeRatingModal} initialShowReviews={true} />
       )}
 
+      {/* Info modal for features */}
+      {featureModal && (
+        <InfoModal title={featureModal.title} content={featureModal.content} icon={featureModal.icon} onClose={closeFeatureInfo} />
+      )}
+
+      {/* Testimonial modal */}
+      {activeTestimonial && (
+        <InfoModal
+          title={activeTestimonial.name}
+          subtitle={activeTestimonial.role}
+          content={`"${activeTestimonial.content}"`}
+          avatar={activeTestimonial.avatar}
+          icon={<FiAward />}
+          onClose={closeTestimonialModal}
+        />
+      )}
+
       {/* Promotions Section */}
       <section id="promotions" className="promotions-section">
         <div className="container">
@@ -563,22 +592,54 @@ interface Testimonial {
             <motion.p className="section-description" variants={fadeUp}>Uncompromising quality, exceptional service, and unparalleled expertise</motion.p>
           </motion.div>
           <motion.div className="features-grid" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.div className="feature-card glass-card" variants={fadeUp} whileHover={{ y: -6 }}>
+            <motion.div
+              className="feature-card glass-card"
+              variants={fadeUp}
+              whileHover={{ y: -6 }}
+              role="button"
+              tabIndex={0}
+              onClick={() => openFeatureInfo('Premium Delivery', 'Temperature-controlled delivery ensuring perfect condition', <FiTruck />)}
+              onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Premium Delivery', 'Temperature-controlled delivery ensuring perfect condition', <FiTruck />); }}
+            >
               <div className="feature-icon"><FiTruck /></div>
               <h3 className="feature-title">Premium Delivery</h3>
               <p className="feature-description">Temperature-controlled delivery ensuring perfect condition</p>
             </motion.div>
-            <motion.div className="feature-card glass-card" variants={fadeUp} whileHover={{ y: -6 }}>
+            <motion.div
+              className="feature-card glass-card"
+              variants={fadeUp}
+              whileHover={{ y: -6 }}
+              role="button"
+              tabIndex={0}
+              onClick={() => openFeatureInfo('Master Curation', 'Handpicked by spirits experts and master sommeliers', <FiAward />)}
+              onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Master Curation', 'Handpicked by spirits experts and master sommeliers', <FiAward />); }}
+            >
               <div className="feature-icon"><FiAward /></div>
               <h3 className="feature-title">Master Curation</h3>
               <p className="feature-description">Handpicked by spirits experts and master sommeliers</p>
             </motion.div>
-            <motion.div className="feature-card glass-card" variants={fadeUp} whileHover={{ y: -6 }}>
+            <motion.div
+              className="feature-card glass-card"
+              variants={fadeUp}
+              whileHover={{ y: -6 }}
+              role="button"
+              tabIndex={0}
+              onClick={() => openFeatureInfo('Authenticity Guaranteed', 'Every bottle verified for authenticity and provenance', <FiShield />)}
+              onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Authenticity Guaranteed', 'Every bottle verified for authenticity and provenance', <FiShield />); }}
+            >
               <div className="feature-icon"><FiShield /></div>
               <h3 className="feature-title">Authenticity Guaranteed</h3>
               <p className="feature-description">Every bottle verified for authenticity and provenance</p>
             </motion.div>
-            <motion.div className="feature-card glass-card" variants={fadeUp} whileHover={{ y: -6 }}>
+            <motion.div
+              className="feature-card glass-card"
+              variants={fadeUp}
+              whileHover={{ y: -6 }}
+              role="button"
+              tabIndex={0}
+              onClick={() => openFeatureInfo('Concierge Service', 'Personal spirits consultant for every customer', <FiHeadphones />)}
+              onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Concierge Service', 'Personal spirits consultant for every customer', <FiHeadphones />); }}
+            >
               <div className="feature-icon"><FiHeadphones /></div>
               <h3 className="feature-title">Concierge Service</h3>
               <p className="feature-description">Personal spirits consultant for every customer</p>
@@ -596,7 +657,15 @@ interface Testimonial {
           </motion.div>
           <motion.div className="testimonials-grid" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
             {testimonials.map(testimonial => (
-              <motion.div key={testimonial.id} className="testimonial-card" variants={fadeUp}>
+              <motion.div
+                key={testimonial.id}
+                className="testimonial-card"
+                variants={fadeUp}
+                role="button"
+                tabIndex={0}
+                onClick={() => setActiveTestimonial(testimonial)}
+                onKeyDown={(e) => { if (e.key === 'Enter') setActiveTestimonial(testimonial); }}
+              >
                 <div className="testimonial-content">
                   <div className="testimonial-text">"{testimonial.content}"</div>
                   <div className="testimonial-author">
