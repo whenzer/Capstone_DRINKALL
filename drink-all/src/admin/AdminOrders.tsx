@@ -133,7 +133,8 @@ const AdminOrders: React.FC = () => {
             <div className="order-row">
               <div>
                 <div className="order-id">{o._id}</div>
-                <div className="order-customer">{o.user ? `${o.user.firstname || ''} ${o.user.lastname || ''}` : '—'}</div>
+                  <div className="order-customer">{o.user ? `${o.user.firstname || ''} ${o.user.lastname || ''}` : '—'}</div>
+                  <div className="muted" style={{ marginTop: 4 }}>{o.user?.address ? (o.user.address.length > 60 ? `${o.user.address.slice(0,60)}…` : o.user.address) : ''}</div>
               </div>
               <div className="order-meta">
                 <div className={`badge status-${String(o.status || '').replace(/\s+/g, '-').toLowerCase()}`}>{o.status || '—'}</div>

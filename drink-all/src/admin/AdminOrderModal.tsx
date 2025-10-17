@@ -63,6 +63,7 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
               <h4>Customer</h4>
               <div>{order.user?.firstname} {order.user?.lastname}</div>
               <div className="muted">{order.user?.email} · {order.user?.contact}</div>
+              <div style={{ marginTop: 8 }}><strong>Customer address:</strong> {order.user?.address || '—'}</div>
             </section>
 
             <section style={{ marginTop: 12 }}>
