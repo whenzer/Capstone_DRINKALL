@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import AdminOrderModal from './AdminOrderModal';
-// import { Link } from 'react-router-dom'; // Removed unused import
 import ShipModal from './ShipModal';
 import { FiSearch, FiFilter } from 'react-icons/fi';
+import { PiShoppingBag } from 'react-icons/pi';
 
 interface OrderItem {
   _id: string;
@@ -61,7 +61,7 @@ const AdminOrders: React.FC = () => {
   }, [orders, query, statusFilter]);
 
   // pagination
-  const pageSize = 8;
+  const pageSize = 9;
   const [page, setPage] = useState(1);
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -105,7 +105,7 @@ const AdminOrders: React.FC = () => {
     <div className="admin-panel container">
       <div className="admin-panel-header">
         <div>
-          <h2>Orders</h2>
+          <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}><PiShoppingBag /> Orders</h2>
           <div className="admin-sub">Manage orders, shipments and statuses</div>
         </div>
 
@@ -129,7 +129,7 @@ const AdminOrders: React.FC = () => {
 
       <div className="orders-grid">
         {pageItems.map((o) => (
-          <div key={o._id} className="order-card">
+          <div key={o._id} className="order-card clickable" onClick={() => setViewOrderId(o._id)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setViewOrderId(o._id); }}>
             <div className="order-row">
               <div>
                 <div className="order-id">{o._id}</div>
@@ -143,19 +143,30 @@ const AdminOrders: React.FC = () => {
             </div>
             <div className="order-info">
               <div>{Array.isArray(o.items) ? o.items.length : '—'} items • <strong>{formatPrice((o as any).totalAmount)}</strong></div>
-              <div className="muted">{o.createdAt ? new Date(o.createdAt).toLocaleString() : '—'}</div>
+              <div className="muted order-date">{o.createdAt ? new Date(o.createdAt).toLocaleString() : '—'}</div>
             </div>
-            {/* additional details */}
-            <div className="order-details muted" style={{ marginTop: 8 }}>
-              <div>Shipping: {o.shippingAddress || '—'} · Fee: {formatPrice((o as any).shippingFee)}</div>
-              <div>Tracking: {o.shippingTrackingNumber || '—'} · Courier slug: {o.slug || '—'}</div>
-              <div>Payment: {o.paymentMethod || '—'} { (o as any).paymentIntentId ? <span>· Intent: {(o as any).paymentIntentId}</span> : null }</div>
-            </div>
+
             {Array.isArray(o.items) && o.items.length > 0 && (
-              <div style={{ marginTop: 8 }}>
-                <button className="btn-small" onClick={() => setExpandedItems((s) => ({ ...s, [o._id]: !s[o._id] }))}>
+              <div style={{ marginTop: 8 }} onClick={(e) => e.stopPropagation()}>
+                <a
+                  href="#"
+                  className="link-button"
+                  role="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setExpandedItems((s) => ({ ...s, [o._id]: !s[o._id] }));
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setExpandedItems((s) => ({ ...s, [o._id]: !s[o._id] }));
+                    }
+                  }}
+                >
                   {expandedItems[o._id] ? 'Hide items' : 'Show items'}
-                </button>
+                </a>
                 {expandedItems[o._id] && (
                   <ul style={{ marginTop: 8 }}>
                     {o.items.map((it: any) => (
@@ -168,7 +179,7 @@ const AdminOrders: React.FC = () => {
                 )}
               </div>
             )}
-            <div className="order-actions">
+            <div className="order-actions" onClick={(e) => e.stopPropagation()}>
               <button className="btn-small" onClick={() => setViewOrderId(o._id)}>View</button>
               <button className="btn-small" onClick={() => handleProcess(o._id, o)} style={{ marginLeft: 8 }}>Process</button>
               <button className="btn-small" onClick={() => setShipOpenFor(o._id)} style={{ marginLeft: 8 }}>Ship</button>

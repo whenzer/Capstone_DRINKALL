@@ -41,7 +41,7 @@ const AdminProducts: React.FC = () => {
           <button className="btn-primary" onClick={() => setShowCreate(true)}>Create product</button>
         </div>
       </div>
-      {loading && <div>Loading…</div>}
+      {loading && <div className="admin-loading">Loading…</div>}
       {error && <div className="error">{error}</div>}
 
       <table className="admin-table">

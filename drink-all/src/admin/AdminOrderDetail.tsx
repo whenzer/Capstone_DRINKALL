@@ -29,7 +29,7 @@ const AdminOrderDetail: React.FC = () => {
 
   return (
     <div className="admin-panel container">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="admin-panel-header">
         <button onClick={() => navigate(-1)} className="button-ghost">Back</button>
         <div>
           {/* Action buttons: Process / Ship (availability depends on status and payment method) */}
@@ -95,16 +95,16 @@ const AdminOrderDetail: React.FC = () => {
           })()}
         </div>
       </div>
-      {loading && <div>Loading…</div>}
+      {loading && <div className="admin-loading">Loading…</div>}
       {error && <div className="error">{error}</div>}
       {order && (
-        <div>
-          <h2>Order {order._id}</h2>
+        <div className="card" style={{ marginTop: 12 }}>
+          <h2 style={{ marginTop: 0 }}>Order {order._id}</h2>
           <p><strong>Status:</strong> {order.status}</p>
           <p><strong>Payment:</strong> {order.paymentMethod || 'Unknown'}</p>
           <p><strong>Customer:</strong> {order.user?.firstname} {order.user?.lastname}</p>
           <h3>Items</h3>
-          <ul>
+          <ul style={{ paddingLeft: 18 }}>
             {Array.isArray(order.items) ? order.items.map((it: any) => (
               <li key={it._id || it.productId}>{it.productId?.name || it.productId || it._id} × {it.quantity}</li>
             )) : null}
