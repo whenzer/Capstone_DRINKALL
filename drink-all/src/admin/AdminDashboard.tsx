@@ -204,10 +204,11 @@ const AdminDashboard: React.FC = () => {
             <button className="btn-small" style={{ marginLeft: 8 }} onClick={() => {
               // CSV export of filtered transactions (include refundedAmount if present)
               if (!filteredTx || filteredTx.length === 0) return alert('No transactions to export');
-              const rows = filteredTx.map((t:any) => ({ id: t.id, date: t.createdAt, amount: t.amount, shippingFee: t.shippingFee ?? '', netAmount: t.netAmount ?? '', refundedAmount: t.refundedAmount ?? '', status: t.status, customer: t.customer?.name || t.customer || 'Guest', method: t.paymentMethod, metadata: metadataText(t.metadata), receipt: t.receiptUrl || '' }));
-          const header = Object.keys(rows[0]);
-          const csv = [header.join(','), ...rows.map(r => header.map(h => String((r as any)[h] ?? '')).map(s => `"${s.replace(/"/g,'""')}"`).join(',')).join('\n')];
-              const csvStr = Array.isArray(csv) ? csv.join('\n') : String(csv);
+        const rows = filteredTx.map((t:any) => ({ id: t.id, date: t.createdAt, amount: t.amount, shippingFee: t.shippingFee ?? '', netAmount: t.netAmount ?? '', refundedAmount: t.refundedAmount ?? '', status: t.status, customer: t.customer?.name || t.customer || 'Guest', method: t.paymentMethod, metadata: metadataText(t.metadata), receipt: t.receiptUrl || '' }));
+      const header = Object.keys(rows[0] || {});
+      const rowStrings = rows.map(r => header.map(h => String((r as any)[h] ?? '')).map(s => `"${s.replace(/"/g,'""')}` + '"').join(','));
+        const csvArr = [header.join(',')].concat(rowStrings);
+        const csvStr = csvArr.join('\n');
               const blob = new Blob([csvStr], { type: 'text/csv' });
               const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `transactions_${txFilterStatus}_${startDate}_${endDate}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
             }}>Export CSV</button>
