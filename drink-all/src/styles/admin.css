@@ -47,6 +47,16 @@
 .submit-button{background:var(--accent);border:none;padding:8px 12px;border-radius:6px}
 .error{color:#ef4444;margin-top:8px}
 
+/* Order detail modal tweaks */
+.admin-modal .modal-card.order-detail{max-width:900px;padding:20px}
+.modal-close{position:absolute;right:14px;top:8px;border:0;background:transparent;font-size:22px;cursor:pointer}
+.order-detail h3{margin-top:0;margin-bottom:6px}
+.order-detail section{border-top:1px dashed #eef2f7;padding-top:10px;margin-top:8px}
+.order-detail ul{list-style:none;padding:0;margin:0}
+.order-detail li{padding:8px 0;border-bottom:1px solid #f7fafc}
+.order-detail img{border-radius:6px}
+.badge{display:inline-block}
+
 @media (max-width:800px){
   .admin-root{flex-direction:column}
   .admin-sidebar{width:100%;display:flex;flex-direction:row;gap:12px;overflow:auto}
