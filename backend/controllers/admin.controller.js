@@ -237,7 +237,7 @@ export const stripeSalesStatistics = async (req, res) => {
 
       // For chart + totals → use net amount
       if (p.status === "succeeded" && amountReceived > 0) {
-        totalAmount += netAmount - (order.shippingFee || 0);
+        totalAmount += netAmount;
         dailySales[date] = (dailySales[date] || 0) + netAmount;
         if (totalAmount < 0) {
           totalAmount = 0;

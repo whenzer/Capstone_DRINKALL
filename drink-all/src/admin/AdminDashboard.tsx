@@ -110,6 +110,7 @@ const AdminDashboard: React.FC = () => {
   const filteredTx = (stats?.transactions || []).filter((t:any) => {
     if (txFilterStatus === 'all') return true;
     if (txFilterStatus === 'refunded') return (t.status === 'refunded' || t.status === 'partially_refunded');
+    if (txFilterStatus === 'succeeded') return (t.status === 'succeeded' || t.status === 'partially_refunded');
     return t.status === txFilterStatus;
   });
   const txTotal = filteredTx.length;
