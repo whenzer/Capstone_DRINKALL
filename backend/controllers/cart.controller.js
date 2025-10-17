@@ -76,3 +76,21 @@ export const updateCartItem = async (req, res) => {
         res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
     }
 };
+
+export const deleteCart = async (req, res) => {
+    const cartId = req.params.cartId;
+    if (!cartId) {
+        return res.status(400).json({ success: false, message: "Cart ID is required" });
+    }
+    try {
+        const user = await User.findById(req.user._id);
+        if (!user) {
+            return res.status(404).json({ success: false, message: "User not found" });
+        }
+        user.cart = user.cart.filter(item => String(item._id) !== String(cartId));
+        await user.save();
+        res.status(200).json({ success: true, message: "Cart deleted successfully", cart: user.cart });
+    } catch (error) {
+        res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
+    }
+};

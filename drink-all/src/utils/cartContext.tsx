@@ -27,7 +27,7 @@ interface CartContextValue {
   error: string | null;
   addToCart: (productId: string, quantity: number) => Promise<void>;
   updateCartItem: (productId: string, quantity: number) => Promise<void>;
-  removeFromCart: (productId: string) => Promise<void>;
+  removeFromCart: (id: string, opts?: { byCartId?: boolean }) => Promise<void>;
   refreshCart: () => Promise<void>;
   subtotal: number;
   isMerging?: boolean;
@@ -109,16 +109,30 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const removeFromCart = async (productId: string) => {
+  const removeFromCart = async (id: string, opts?: { byCartId?: boolean }) => {
     setError(null);
     try {
-      const res = await fetchWithRefresh(`${API_BASE_URL}/protected/remove-from-cart/${productId}`, {
-        method: 'DELETE',
-        headers: { Accept: 'application/json' },
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || data?.success === false) {
-        throw new Error(data?.message || `Failed to remove from cart (${res.status})`);
+      let res;
+      // If caller explicitly indicates this id is a cart subdocument id, call delete-cart
+      if (opts?.byCartId) {
+        res = await fetchWithRefresh(`${API_BASE_URL}/protected/delete-cart/${id}`, {
+          method: 'DELETE',
+          headers: { Accept: 'application/json' },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data?.success === false) {
+          throw new Error(data?.message || `Failed to remove from cart (${res?.status})`);
+        }
+      } else {
+        // treat id as productId and call existing endpoint
+        res = await fetchWithRefresh(`${API_BASE_URL}/protected/remove-from-cart/${id}`, {
+          method: 'DELETE',
+          headers: { Accept: 'application/json' },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data?.success === false) {
+          throw new Error(data?.message || `Failed to remove from cart (${res?.status})`);
+        }
       }
       await refreshCart();
     } catch (err) {

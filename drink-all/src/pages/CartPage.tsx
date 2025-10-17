@@ -123,14 +123,18 @@ const CartPage: React.FC = () => {
 
   // getCartItemId removed: viewItems is used instead
 
-  const viewItems = isAuthenticated ? items.map(ci => {
-    const productId = typeof ci.item === 'object' ? (ci.item as any)._id : String(ci.item);
-    const name = typeof ci.item === 'object' ? (ci.item as any).name : String(ci.item);
-    const price = typeof ci.item === 'object' ? (ci.item as any).price : 0;
-    const image = typeof ci.item === 'object' ? (ci.item as any).image : undefined;
-    // prefer the cart subdocument id when available (backend expects this for update/remove),
-    // otherwise fall back to the product id
-    return { _id: ci._id || productId, productId, name, price, image, quantity: ci.quantity };
+  const viewItems = isAuthenticated ? items.map((ci, idx) => {
+    // ci.item may be a populated Product object, a product id string, or null.
+    const itemIsObject = ci.item !== null && typeof ci.item === 'object';
+  const itemId = itemIsObject ? (ci.item as any)?._id : (typeof ci.item === 'string' ? String(ci.item) : '');
+    const name = itemIsObject ? (ci.item as any)?.name ?? 'Unavailable' : (String(ci.item ?? 'Unavailable'));
+    const price = itemIsObject ? Number((ci.item as any)?.price ?? 0) : 0;
+    const image = itemIsObject ? (ci.item as any)?.image : undefined;
+    const qty = typeof ci.quantity === 'number' ? ci.quantity : 1;
+    // uiId uses the cart subdocument id when present, otherwise the productRef or a generated id
+    const uiId = ci._id || itemId || `cart-${idx}`;
+    const cartId = ci._id || null;
+    return { _id: uiId, itemId, name, price, image, quantity: qty, cartId };
   }) : guestItems;
 
   const isAllSelected = useMemo(() => {
@@ -234,7 +238,8 @@ const CartPage: React.FC = () => {
               <section className="cart-items">
                 {viewItems.map((ci) => {
                   const uiId = (ci as any)._id; // id used for UI selection
-                  const productId = (ci as any).productId || uiId; // id used for server API calls
+                  const itemId = (ci as any).itemId || uiId; // product/item id used for update endpoints
+                  const cartId = (ci as any).cartId || null; // cart subdocument id if available (use for deletion)
                   const selected = selectedCartIds.includes(uiId);
                   return (
                     <div className={`cart-item ${selected ? 'selected' : ''}`} key={uiId}>
@@ -255,7 +260,7 @@ const CartPage: React.FC = () => {
                         )}
                       </div>
                       <div className="cart-item-info">
-                        <h3 className="cart-item-name">{ci.name || 'Product'}</h3>
+                        <h3 className="cart-item-name">{ci.name || 'Product'}{ci.name === 'Unavailable' && <span className="muted" style={{ marginLeft: 8, fontSize: 12 }}>(Unavailable)</span>}</h3>
                         <div className="cart-item-meta">
                         </div>
                         <div className="cart-item-actions">
@@ -263,8 +268,8 @@ const CartPage: React.FC = () => {
                           <div className="cart-qty" aria-label={`Quantity for ${ci.name || 'Product'}`}>
                             <button
                               className="qty-button"
-                              disabled={isAuthenticated ? !!workingIds[productId] : false}
-                              onClick={() => isAuthenticated ? onDecrement(productId, ci.quantity) : onGuestDecrement(uiId)}
+              disabled={isAuthenticated ? !!workingIds[itemId] : false}
+                onClick={() => isAuthenticated ? onDecrement(itemId, ci.quantity) : onGuestDecrement(uiId)}
                               aria-label={`Decrease ${ci.name || 'product'} quantity`}
                             >
                               −
@@ -272,8 +277,8 @@ const CartPage: React.FC = () => {
                             <span className="qty-value" aria-live="polite">{ci.quantity}</span>
                             <button
                               className="qty-button"
-                              disabled={isAuthenticated ? !!workingIds[productId] : false}
-                              onClick={() => isAuthenticated ? onIncrement(productId, ci.quantity) : onGuestIncrement(uiId)}
+                              disabled={isAuthenticated ? !!workingIds[itemId] : false}
+                              onClick={() => isAuthenticated ? onIncrement(itemId, ci.quantity) : onGuestIncrement(uiId)}
                               aria-label={`Increase ${ci.name || 'product'} quantity`}
                             >
                               +
@@ -281,8 +286,8 @@ const CartPage: React.FC = () => {
                           </div>
                           <button
                             className="cart-delete-button"
-                            disabled={isAuthenticated ? !!workingIds[productId] : false}
-                            onClick={() => isAuthenticated ? onRemove(productId) : onRemove(uiId)}
+                            disabled={isAuthenticated ? !!workingIds[cartId || itemId] : false}
+                            onClick={() => isAuthenticated ? removeFromCart(cartId || itemId, cartId ? { byCartId: true } : undefined) : onRemove(uiId)}
                             aria-label={`Remove ${ci.name || 'product'} from cart`}
                             title="Remove from cart"
                           >
