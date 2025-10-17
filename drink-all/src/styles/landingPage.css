@@ -652,6 +652,7 @@ body {
   box-shadow: 0 4px 20px var(--shadow-light);
   transition: all var(--transition-normal);
   border: 1px solid var(--border-color);
+  cursor: pointer;
 }
 
 .feature-card:hover {
@@ -699,6 +700,7 @@ body {
   box-shadow: 0 4px 20px var(--shadow-light);
   transition: all var(--transition-normal);
   border: 1px solid var(--border-color);
+  cursor: pointer;
 }
 
 .testimonial-card:hover {
@@ -860,6 +862,14 @@ body {
     font-size: 2.5rem;
     min-width: 100px;
   }
+}
+
+@media (max-width: 768px) {
+  .lp-info-modal { width: min(560px, 96%); max-width: 560px; }
+  .lp-info-modal .lp-modal-body { width: 100%; }
+  
+  .lp-modal-inner { flex-direction: column; }
+  .lp-modal-image, .lp-modal-body { width: 100%; }
 }
 
 @media (max-width: 767px) {
@@ -1184,12 +1194,17 @@ body {
 .lp-modal-body { width: 56%; }
 .lp-modal-close { position:absolute; right:18px; top:12px; background:transparent; border:none; font-size:28px; cursor:pointer; color:var(--text-color); }
 
-@media (max-width: 768px) {
-  .lp-modal-inner { flex-direction: column; }
-  .lp-modal-image, .lp-modal-body { width: 100%; }
-}
+.lp-modal-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.lp-modal-avatar { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 2px solid var(--secondary-color); }
+.lp-modal-icon { font-size: 2rem; color: var(--secondary-color); display: grid; place-items: center; }
+.lp-modal-title { font-size: 1.75rem; font-weight: var(--font-weight-extrabold); color: var(--primary-color); margin-bottom: 2px; }
+.lp-modal-subtitle { color: var(--text-light); font-weight: var(--font-weight-semibold); }
+.lp-modal-content { font-size: 1rem; line-height: 1.6; }
 
-/* Rating modal tweaks */
-.lp-modal .lp-modal-body > div { margin-bottom: 8px; }
-.lp-modal .lp-modal-body .review-list > div { padding: 10px; border-radius: 8px; background: rgba(0,0,0,0.03); }
-.lp-modal .lp-modal-body .review-list { display: grid; gap: 8px; }
+.lp-modal-body {
+  display: flex;
+  flex-direction: column;
+}
+.lp-modal-body > div { margin-bottom: 8px; }
+.lp-modal-body .review-list > div { padding: 10px; border-radius: 8px; background: rgba(0,0,0,0.03); }
+.lp-modal-body .review-list { display: grid; gap: 8px; }
