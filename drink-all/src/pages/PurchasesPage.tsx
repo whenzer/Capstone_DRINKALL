@@ -123,19 +123,19 @@ const PurchasesPage: React.FC = () => {
 
   const counts = useMemo(() => {
     const c: Record<TabKey, number> = { All: orders.length, 'To Pay': 0, 'To Ship': 0, 'To Receive': 0, Completed: 0, Cancelled: 0, 'Return Refund': 0 };
-    orders.forEach(o => { const t = mapToTab(o.status); c[t] += 1; });
+    orders.forEach(o => { const t = mapToTab((o.status as OrderStatus) || 'Pending'); c[t] = (c[t] || 0) + 1; });
     return c;
   }, [orders]);
 
   const filtered = useMemo(() => {
-    const byTab = activeTab === 'All' ? orders : orders.filter(o => mapToTab(o.status) === activeTab);
+    const byTab = activeTab === 'All' ? orders : orders.filter(o => mapToTab((o.status as OrderStatus) || 'Pending') === activeTab);
     if (!search.trim()) return byTab;
     const q = search.trim().toLowerCase();
-    return byTab.filter(o => o._id.toLowerCase().includes(q) || o.items.some(it => {
-      const p = typeof it.productId === 'object' ? it.productId : null;
-      const name = p?.name?.toLowerCase() || '';
+    return byTab.filter(o => (String(o._id || '').toLowerCase().includes(q)) || (Array.isArray(o.items) && o.items.some(it => {
+      const p = (it.productId && typeof it.productId === 'object') ? it.productId as any : null;
+      const name = String(p?.name || (typeof it.productId === 'string' ? it.productId : '')).toLowerCase();
       return name.includes(q);
-    }));
+    })));
   }, [orders, activeTab, search]);
 
   const onPayExisting = async (order: Order) => {
@@ -280,16 +280,17 @@ const PurchasesPage: React.FC = () => {
                       aria-label={`View order ${order._id} details`}
                       tabIndex={0}
                     >
-                      <div className="purchase-header">
-                        <div className="purchase-id">Order ID: {order._id}</div>
-                        <div className={`purchase-status status-${order.status.replace(/\s+/g, '-')}`}>{order.status}</div>
-                      </div>
+                                      <div className="purchase-header">
+                                        <div className="purchase-id">Order ID: {order._id}</div>
+                                        <div className={`purchase-status status-${String(order.status || 'Unknown').replace(/\s+/g, '-')}`}>{order.status || 'Unknown'}</div>
+                                      </div>
                       <div className="purchase-items">
-                        {order.items.map((it, idx) => {
-                          const p = typeof it.productId === 'object' ? it.productId : undefined;
-                          const name = p?.name || 'Product';
-                          const img = p?.image;
-                          const lineTotal = (it.price || 0) * (it.quantity || 0);
+                        {(order.items || []).map((it, idx) => {
+                          const p = (it.productId && typeof it.productId === 'object') ? (it.productId as any) : undefined;
+                          const name = p?.name || (typeof it.productId === 'string' ? it.productId : 'Product');
+                          const img = p?.image || undefined;
+                          const priceVal = (typeof it.price !== 'undefined' && it.price !== null) ? Number(it.price) : (p?.price ?? 0);
+                          const lineTotal = (priceVal || 0) * (it.quantity || 0);
                           return (
                             <div className="purchase-item" key={`${order._id}-item-${idx}`}>
                               <div className="purchase-media">
@@ -304,13 +305,13 @@ const PurchasesPage: React.FC = () => {
                                 <div className="purchase-rate">
                                   {(() => {
                                     const already = !!(it as any).rated;
-                                    const pid = typeof it.productId === 'object' ? it.productId._id : String(it.productId);
+                                    const pid = (it.productId && typeof it.productId === 'object') ? (it.productId as any)?._id : String(it.productId || '');
                                     return (
                                       <button
                                         className="po-button"
-                                        onClick={(e) => { e.stopPropagation(); if (!already) { setRatingProductId(pid); setRatingOrderId(order._id); setRatingModalOpen(true); } }}
-                                        disabled={already}
-                                        aria-disabled={already}
+                                        onClick={(e) => { e.stopPropagation(); if (!already && pid) { setRatingProductId(pid); setRatingOrderId(order._id); setRatingModalOpen(true); } }}
+                                        disabled={already || !pid}
+                                        aria-disabled={already || !pid}
                                       >
                                         {already ? 'Rated' : 'Rate'}
                                       </button>
