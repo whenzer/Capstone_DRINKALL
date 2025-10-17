@@ -5,7 +5,7 @@ import 'react-lazy-load-image-component/src/effects/blur.css';
 import { FiStar, FiFilter, FiSearch } from 'react-icons/fi';
 import { CiShop } from 'react-icons/ci';
 import { TbShoppingCartPlus } from "react-icons/tb";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import useIsMobile from '../utils/useIsMobile';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
@@ -45,6 +45,7 @@ const ShopPage: React.FC = () => {
   const [cartError, setCartError] = useState<string | null>(null);
   const [guestCartItem, setGuestCartItem] = useState<Product | null>(null);
   const navigate = useNavigate();
+  const location = useLocation();
   const isMobile = useIsMobile();
   const [mergeInfo, setMergeInfo] = useState<{ count?: number; total?: number } | null>(null);
   // Pagination
@@ -125,6 +126,19 @@ const ShopPage: React.FC = () => {
     load();
     return () => { alive = false; };
   }, []);
+
+  // If navigated from Landing with a product id in the query, open its modal
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const productId = params.get('product');
+    const modal = params.get('modal');
+    if (!productId || !modal) return;
+    if (products.length === 0) return; // wait until products are loaded
+    const p = products.find((it) => it._id === productId);
+    if (p) {
+      openModal(p);
+    }
+  }, [location.search, products]);
 
   // Show merge banner if backend merged guest cart on sign-in
   useEffect(() => {

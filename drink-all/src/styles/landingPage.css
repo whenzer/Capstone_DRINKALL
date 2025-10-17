@@ -324,7 +324,13 @@ body {
 /* Slightly larger buttons for better hit area */
 .products-carousel-wrapper .carousel-btn { width: 44px; height: 44px; font-size: 20px; }
 /* ensure svg icons fill the button and are centered */
-.products-carousel-wrapper .carousel-btn svg { display: block; margin: 0 auto; }
+.products-carousel-wrapper .carousel-btn svg {
+  display: block;
+  margin: 0 auto;
+  width: 26px;
+  height: 26px;
+  color: #ffffff; /* ensure arrow is visible */
+}
 
 /* Read more buttons */
 .lp-read-more, .modal-read-more {
@@ -353,8 +359,10 @@ body {
   box-shadow: 0 4px 20px var(--shadow-light);
   transition: all var(--transition-normal);
   border: 1px solid var(--border-color);
-  /* restored default card min-height so cards don't expand with carousel */
-  min-height: 540px;
+  /* Ensure all featured product cards have consistent dimensions */
+  height: 540px;
+  display: flex;
+  flex-direction: column;
 }
 
 .lp-card:hover {
@@ -401,6 +409,10 @@ body {
 
 .lp-info {
   padding: calc(var(--spacing-md) + 6px);
+  /* Make info section fill remaining space and anchor actions at bottom */
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
 }
 
 .lp-name {
@@ -409,13 +421,22 @@ body {
   color: var(--primary-color);
   margin-bottom: var(--spacing-sm);
   line-height: 1.3;
+  /* Clamp to two lines to keep cards equal height */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .lp-desc {
   color: var(--text-light);
   margin-bottom: var(--spacing-md);
   font-size: 1rem;
-  line-height: 1.5;
+  line-height: 1.4;
+  /* Single-line clamp with ellipsis */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .lp-price {
@@ -465,6 +486,8 @@ body {
   display: flex;
   gap: 10px;
   align-items: center;
+  /* Push actions to the bottom for consistent layout */
+  margin-top: auto;
 }
 
 .lp-add-to-cart {
@@ -1045,9 +1068,9 @@ body {
   background: linear-gradient(180deg, rgba(0,0,0,0.02), rgba(0,0,0,0.01));
 }
 .lp-image {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* ensure uniform cropping across products */
   display: block;
 }
 
@@ -1076,6 +1099,12 @@ body {
   color: #111 !important;
   border-color: rgba(0,0,0,0.06) !important;
   box-shadow: 0 6px 20px rgba(0,0,0,0.06) !important;
+}
+
+/* Center-align the View All Products button container */
+.view-all-container {
+  display: flex;
+  justify-content: center;
 }
 
 /* Ensure price sits above rating (ratings right below price) */

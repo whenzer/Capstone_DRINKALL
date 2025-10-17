@@ -5,6 +5,7 @@ import useIsMobile from '../utils/useIsMobile';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import { FiShoppingCart, FiSend, FiTruck, FiAward, FiShield, FiHeadphones } from 'react-icons/fi';
+import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
 import '../styles/landingPage.css';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
@@ -416,14 +417,10 @@ interface Testimonial {
           </motion.div>
           <div className="products-carousel-wrapper" style={{ position: 'relative' }}>
             <button aria-label="Scroll left" className="carousel-btn left" onClick={scrollLeft}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
-                <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <IoIosArrowBack size={20} aria-hidden />
             </button>
             <button aria-label="Scroll right" className="carousel-btn right" onClick={scrollRight}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
-                <path d="M9 6L15 12L9 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <IoIosArrowForward size={20} aria-hidden />
             </button>
             <div
               className="products-carousel"
@@ -509,7 +506,15 @@ interface Testimonial {
                             </div>
                             <div style={{ display: 'flex', gap: 8 }}>
                               <div className="lp-actions">
-                                <button className="lp-add-to-cart" aria-label={`Add ${product.name} to cart`} onClick={async (e) => { await handleAddToCart(product._id, e); }}>
+                                <button
+                                  className="lp-add-to-cart"
+                                  aria-label={`Add ${product.name} to cart`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    // Navigate to Shop and request opening the product modal
+                                    navigate(`/shop?product=${product._id}&modal=1`);
+                                  }}
+                                >
                                   <FiShoppingCart style={{ marginRight: 6 }} /> Add to Cart
                                 </button>
                                 {/* View button removed - clicking card opens modal */}
