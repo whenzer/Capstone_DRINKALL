@@ -76,6 +76,41 @@ const AdminDashboard: React.FC = () => {
     return { mergedChartData: merged, codTotal: codTotalLocal, codOrdersCount: codCount };
   }, [stats, orders]);
 
+  // chart granularity: day | month | year
+  const [chartGranularity, setChartGranularity] = useState<'day'|'month'|'year'>('day');
+
+  const aggregatedChartData = useMemo(() => {
+    if (!mergedChartData || mergedChartData.length === 0) return mergedChartData || [];
+    // group by granularity
+    const map = new Map<string, number>();
+    mergedChartData.forEach((d: any) => {
+      const dateStr = String(d.date || '');
+      if (!dateStr) return;
+      let key = dateStr;
+      if (chartGranularity === 'month') key = dateStr.slice(0,7); // YYYY-MM
+      else if (chartGranularity === 'year') key = dateStr.slice(0,4); // YYYY
+      map.set(key, (map.get(key) || 0) + (Number(d.amount) || 0));
+    });
+    const entries = Array.from(map.entries()).sort((a,b) => a[0].localeCompare(b[0]));
+    // for month and year, format labels nicer
+    const out = entries.map(([k, amount]) => {
+      if (chartGranularity === 'month') {
+        // format YYYY-MM to 'Mon YYYY'
+        const [y,m] = k.split('-');
+        const label = new Date(Number(y), Number(m)-1, 1).toLocaleString('en-US', { month: 'short', year: 'numeric' });
+        return { date: k, label, amount };
+      }
+      if (chartGranularity === 'year') {
+        const label = k;
+        return { date: k, label, amount };
+      }
+      // day
+      return { date: k, label: k, amount };
+    });
+    // SalesChart expects {date, amount} array where date used as label; we'll use label as date if present
+    return out.map((e:any) => ({ date: e.label || e.date, amount: e.amount }));
+  }, [mergedChartData, chartGranularity]);
+
   const topProducts = useMemo(() => {
     const map: Record<string, { product: any; qty: number }> = {};
     // only count orders within selected date range
@@ -267,10 +302,20 @@ const AdminDashboard: React.FC = () => {
 
           <div className="dashboard-grid">
             <div className="card chart-card">
-                <h3>Sales (by day)</h3>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h3>Sales</h3>
+                  <div>
+                    <label style={{ marginRight: 8 }} title="Chart granularity">View:</label>
+                    <select value={chartGranularity} onChange={(e) => setChartGranularity(e.target.value as any)}>
+                      <option value="day">By Day</option>
+                      <option value="month">By Month</option>
+                      <option value="year">By Year</option>
+                    </select>
+                  </div>
+                </div>
                 <div className="chart-area">
-                  {(mergedChartData && mergedChartData.length > 0) ? (
-                    <SalesChart data={mergedChartData} />
+                  {(aggregatedChartData && aggregatedChartData.length > 0) ? (
+                    <SalesChart data={aggregatedChartData} />
                   ) : <div className="muted">No chart data</div>}
                 </div>
               </div>
