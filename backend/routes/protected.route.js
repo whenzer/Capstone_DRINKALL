@@ -2,7 +2,7 @@ import express from 'express';
 import authenticateToken from '../middleware/auth.token.js';
 import { protectedController, dashboardController} from '../controllers/protected.controller.js';
 import { addToCart, removeFromCart, viewCart, updateCartItem, deleteCart} from '../controllers/cart.controller.js';
-import { checkout, getUserOrders, trackShipment, payExistingOrder } from '../controllers/order.controller.js';
+import { checkout, getUserOrders, trackShipment, payExistingOrder, getOrderReceipt } from '../controllers/order.controller.js';
 import { rateProduct } from '../controllers/product.controller.js';
 
 const router = express.Router();
@@ -20,6 +20,7 @@ router.put('/update-cart-item/:id', updateCartItem);
 router.post('/checkout', checkout);
 router.get('/orders', getUserOrders);
 router.get('/track-shipment/:orderId', trackShipment);
+router.get('/order-receipt/:orderId', getOrderReceipt);
 router.post('/pay-existing-order/:orderId', payExistingOrder);
 
 router.post('/product/:productId/rate', rateProduct);

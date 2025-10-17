@@ -202,3 +202,42 @@ export const trackShipment = async (req, res) => {
         res.status(500).json({ success: false, message: "Internal server error" });
     }
 }
+
+export const getOrderReceipt = async (req, res) => {
+    const { orderId } = req.params;
+    try {
+        const order = await Order.findById(orderId);
+        if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+        if (order.user.toString() !== req.user._id.toString()) return res.status(403).json({ success: false, message: 'Unauthorized' });
+        if (order.paymentMethod !== 'Card') return res.status(400).json({ success: false, message: 'No card receipt for this order' });
+        if (!order.paymentIntentId) return res.status(404).json({ success: false, message: 'Payment intent not found' });
+        try {
+            const pi = await stripeClient.paymentIntents.retrieve(order.paymentIntentId);
+            console.log('Payment Intent:', pi);
+            let charge = null;
+            // Prefer latest_charge id if present (some PI shapes include latest_charge but empty charges.data)
+            if (pi?.latest_charge) {
+                try {
+                    charge = await stripeClient.charges.retrieve(pi.latest_charge);
+                } catch (err) {
+                    console.warn('Failed to retrieve charge via latest_charge id, falling back to charges.data', err);
+                }
+            }
+            // fallback to charges.data[0]
+            if (!charge && pi?.charges?.data && pi.charges.data.length) {
+                charge = pi.charges.data[0];
+            }
+            console.log('Charge:', charge);
+            const receiptUrl = charge?.receipt_url || null;
+            console.log('Receipt URL:', receiptUrl);
+            if (!receiptUrl) return res.status(404).json({ success: false, message: 'Receipt not available' });
+            return res.status(200).json({ success: true, receiptUrl });
+        } catch (err) {
+            console.error('Error fetching payment intent/charge:', err);
+            return res.status(500).json({ success: false, message: 'Failed to retrieve receipt' });
+        }
+    } catch (error) {
+        console.error('Error in getOrderReceipt:', error);
+        return res.status(500).json({ success: false, message: 'Internal server error' });
+    }
+}

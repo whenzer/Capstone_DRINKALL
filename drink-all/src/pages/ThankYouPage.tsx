@@ -3,10 +3,13 @@ import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
 import '../styles/thankyou.css';
 import { Link } from 'react-router-dom';
+import { API_BASE_URL } from '../utils/apiService';
 
 const ThankYouPage: React.FC = () => {
   const [payload, setPayload] = useState<{ orderId?: string; amount?: number; message?: string } | null>(null);
   const issuedAt = new Date().toLocaleString();
+  const [loadingReceipt, setLoadingReceipt] = useState(false);
+  const [receiptError, setReceiptError] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -73,6 +76,30 @@ const ThankYouPage: React.FC = () => {
               <div className="ty-actions">
                 <Link to="/purchases" className="btn">View my orders</Link>
                 <Link to="/shop" className="btn ghost">Continue shopping</Link>
+                {payload.orderId && (
+                  <button
+                    className="btn"
+                    disabled={loadingReceipt}
+                    onClick={async () => {
+                      setReceiptError(null);
+                      setLoadingReceipt(true);
+                      try {
+                        const token = localStorage.getItem('accessToken');
+                        const res = await fetch(`${API_BASE_URL}/protected/order-receipt/${payload.orderId}`, { headers: { Authorization: token ? `Bearer ${token}` : '' } });
+                        const body = await res.json().catch(() => ({}));
+                        if (!res.ok) throw new Error(body?.message || 'Receipt not available');
+                        const url = body.receiptUrl;
+                        if (url) window.open(url, '_blank');
+                        else setReceiptError('Receipt not available');
+                      } catch (err) {
+                        setReceiptError((err as Error)?.message || 'Failed to fetch receipt');
+                      } finally { setLoadingReceipt(false); }
+                    }}
+                  >
+                    {loadingReceipt ? 'Loading…' : 'View receipt'}
+                  </button>
+                )}
+                {receiptError && <div className="receipt-error" style={{ color: '#b91c1c', marginTop: 8 }}>{receiptError}</div>}
               </div>
             </div>
           ) : (

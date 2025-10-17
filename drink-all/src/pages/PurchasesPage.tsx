@@ -77,6 +77,8 @@ const PurchasesPage: React.FC = () => {
   const [trackingError, setTrackingError] = useState<string | null>(null);
   const [trackingInfo, setTrackingInfo] = useState<any | null>(null);
   const [recentPayment, setRecentPayment] = useState<{ orderId?: string; amount?: number; message?: string } | null>(null);
+  const [receiptLoadingMap, setReceiptLoadingMap] = useState<Record<string, boolean>>({});
+  const [receiptErrorMap, setReceiptErrorMap] = useState<Record<string, string | null>>({});
 
   const isAuthenticated = !!localStorage.getItem('accessToken');
 
@@ -184,6 +186,24 @@ const PurchasesPage: React.FC = () => {
       setTrackingError((err as Error)?.message || 'Failed to fetch tracking');
     } finally {
       setTrackingLoading(false);
+    }
+  };
+
+  const openReceipt = async (orderId: string) => {
+    setReceiptErrorMap(m => ({ ...m, [orderId]: null }));
+    setReceiptLoadingMap(m => ({ ...m, [orderId]: true }));
+    try {
+      const token = localStorage.getItem('accessToken');
+      const res = await fetch(`${API_BASE_URL}/protected/order-receipt/${orderId}`, { headers: { Authorization: token ? `Bearer ${token}` : '' } });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body?.message || 'Receipt not available');
+      const url = body.receiptUrl;
+      if (url) window.open(url, '_blank');
+      else setReceiptErrorMap(m => ({ ...m, [orderId]: 'Receipt not available' }));
+    } catch (err) {
+      setReceiptErrorMap(m => ({ ...m, [orderId]: (err as Error)?.message || 'Failed to fetch receipt' }));
+    } finally {
+      setReceiptLoadingMap(m => ({ ...m, [orderId]: false }));
     }
   };
 
@@ -333,6 +353,12 @@ const PurchasesPage: React.FC = () => {
                           >
                             {redirectingOrderId === order._id ? 'Redirecting…' : 'Pay Now'}
                           </button>
+                        )}
+                        {order.paymentMethod === 'Card' && (
+                          <div style={{ marginLeft: 12, display: 'inline-block' }}>
+                            <button className="po-button" onClick={(e) => { e.stopPropagation(); openReceipt(order._id); }} disabled={!!receiptLoadingMap[order._id]}> {receiptLoadingMap[order._id] ? 'Loading…' : 'View receipt'}</button>
+                            {receiptErrorMap[order._id] && <div className="muted" style={{ color: '#b91c1c', marginTop: 6 }}>{receiptErrorMap[order._id]}</div>}
+                          </div>
                         )}
                       </div>
                       {/* Inline payment modal removed; we now redirect to Checkout */}

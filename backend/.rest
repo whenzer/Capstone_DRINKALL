@@ -69,6 +69,10 @@ Content-Type: application/json
     "shippingAddress": "123 Main St, Anytown, USA",
     "paymentMethod": "Cash on Delivery"
 }
+###
+
+GET http://localhost:10000/protected/order-receipt/68f2825d57c17b3b5631c160
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGYwN2QzZmFmODBkMmNmMTkwOWZiMzYiLCJmaXJzdG5hbWUiOiJXaGVuemVyIiwibWlkZGxlbmFtZSI6IktsZWQiLCJsYXN0bmFtZSI6IkNhYmFuZ2lzIiwiZW1haWwiOiJrbGVkMG5nMTIzQGdtYWlsLmNvbSIsInZlcmlmaWVkIjp0cnVlLCJjb250YWN0IjoiMDkwODY1Mjc4ODkiLCJhZGRyZXNzIjoiUGhhc2UgMSBCbG9jayAxMSBMb3QgMyBWaWxsYSBBcnNlbmlhIE1hbWJvZyAzIiwiZGF0ZW9mYmlydGgiOiIyMDAyLTEyLTAzVDAwOjAwOjAwLjAwMFoiLCJyb2xlIjoiYWRtaW4iLCJjcmVhdGVkQXQiOiIyMDI1LTEwLTE2VDA1OjA2OjA3LjIwMVoiLCJ1cGRhdGVkQXQiOiIyMDI1LTEwLTE3VDE3OjUyOjI5Ljk0OFoiLCJhZ2UiOjIyLCJpYXQiOjE3NjA3MjU2OTQsImV4cCI6MTc2MDcyNjU5NH0.0p9ld4bJNv53FUOp0rXhuD7bE2uLKeZ-H5LKNqF4L7E
 
 ### 
 
