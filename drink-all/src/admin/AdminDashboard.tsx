@@ -217,9 +217,7 @@ const AdminDashboard: React.FC = () => {
   };
 
   const resolveCustomerEmail = (t: any) => {
-    // if the transaction already has a customer id-like value and it's not 'Guest', prefer that
-    if (t.customer && String(t.customer).toLowerCase() !== 'guest') return t.customer?.name || t.customer;
-    // try to find order from metadata.orderId and return user id (or order id as fallback)
+
     const orderId = t.metadata?.orderId;
     if (orderId) {
       const ord = orders.find(o => String(o._id) === String(orderId) || String(o.slug) === String(orderId));
