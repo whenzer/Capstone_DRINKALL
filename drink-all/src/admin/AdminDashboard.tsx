@@ -216,9 +216,9 @@ const AdminDashboard: React.FC = () => {
     return keys.slice(0,2).map(k => `${k}: ${String(m[k])}`).join(' | ');
   };
 
-  const resolveCustomerEmail = (t: any) => {
-
-    const orderId = t.metadata?.orderId;
+  const resolveCustomerId = (t: any) => {
+    // Prefer local order.user._id when available. Intentionally ignore Stripe-provided customer/email values.
+    const orderId = t?.metadata?.orderId;
     if (orderId) {
       const ord = orders.find(o => String(o._id) === String(orderId) || String(o.slug) === String(orderId));
       if (ord) return ord.user?._id || ord._id || 'Guest';
@@ -332,30 +332,57 @@ const AdminDashboard: React.FC = () => {
               </select>
             </label>
             <button className="btn-small" style={{ marginLeft: 8 }} onClick={() => {
-              // CSV export of filtered transactions (include refundedAmount if present)
-              if (!filteredTx || filteredTx.length === 0) return alert('No transactions to export');
-              const rows = filteredTx.map((t:any) => ({ id: t.id, date: t.createdAt, amount: t.amount, shippingFee: t.shippingFee ?? '', netAmount: t.netAmount ?? '', refundedAmount: t.refundedAmount ?? '', status: t.status, customer: resolveCustomerEmail(t) || 'Guest', method: t.paymentMethod, metadata: metadataText(t.metadata), receipt: t.receiptUrl || '' }));
-      const header = Object.keys(rows[0] || {});
-      const rowStrings = rows.map(r => header.map(h => String((r as any)[h] ?? '')).map(s => `"${s.replace(/"/g,'""')}` + '"').join(','));
-        // compute totals for numeric columns
-        const totalAmount = rows.reduce((s: number, r: any) => s + (Number(r.amount) || 0), 0);
-        const totalShipping = rows.reduce((s: number, r: any) => s + (Number(r.shippingFee) || 0), 0);
-        const totalNet = rows.reduce((s: number, r: any) => {
-          const net = (typeof r.netAmount !== 'undefined' && r.netAmount !== '') ? Number(r.netAmount) : (Number(r.amount) || 0) - (Number(r.refundedAmount) || 0) - (Number(r.shippingFee) || 0);
-          return s + (Number(net) || 0);
-        }, 0);
-        const totalRow = header.map(h => {
-          if (h === 'id') return 'TOTAL';
-          if (h === 'amount') return totalAmount.toFixed(2);
-          if (h === 'shippingFee') return totalShipping.toFixed(2);
-          if (h === 'netAmount') return totalNet.toFixed(2);
-          return '';
-        }).map(s => `"${String(s).replace(/"/g,'""') }"`).join(',');
-        const csvArr = [header.join(',')].concat(rowStrings).concat([totalRow]);
-        const csvStr = csvArr.join('\n');
-              const blob = new Blob([csvStr], { type: 'text/csv' });
-              const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `transactions_${txFilterStatus}_${startDate}_${endDate}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-            }}>Export CSV</button>
+              // Combined CSV export: include card (filteredTx) + COD delivered orders within date range
+              const cardRows = (filteredTx || []).map((t:any) => ({
+                type: 'card',
+                id: t.id,
+                date: t.createdAt,
+                amount: Number(t.amount) || 0,
+                shippingFee: Number(t.shippingFee) || 0,
+                netAmount: (typeof t.netAmount !== 'undefined' && t.netAmount !== null) ? Number(t.netAmount) : ((Number(t.amount) || 0) - (Number(t.refundedAmount) || 0) - (Number(t.shippingFee) || 0)),
+                refundedAmount: Number(t.refundedAmount) || 0,
+                status: t.status,
+                customerId: resolveCustomerId(t) || 'Guest',
+                method: t.paymentMethod,
+                metadata: metadataText(t.metadata),
+                receipt: t.receiptUrl || ''
+              }));
+
+              // COD: only include delivered COD orders for export (privacy: no email)
+              const codList = orders.filter(o => (o.paymentMethod || '').toLowerCase().includes('cash'))
+                .filter(o => {
+                  const d = new Date(o.createdAt || o.updatedAt || 0);
+                  const sd = new Date(startDate);
+                  const ed = new Date(endDate);
+                  return d >= sd && d <= new Date(ed.getFullYear(), ed.getMonth(), ed.getDate(), 23,59,59);
+                })
+                .filter(o => { const s = String(o.status || '').toLowerCase(); return s === 'delivered'; })
+                .map(o => ({
+                  type: 'cod',
+                  id: o._id,
+                  date: o.createdAt,
+                  amount: Number(o.totalAmount) || 0,
+                  shippingFee: Number(o.shippingFee) || 0,
+                  netAmount: (Number(o.totalAmount) || 0) - (Number(o.shippingFee) || 0),
+                  refundedAmount: 0,
+                  status: o.status,
+                  customerId: o.user?._id || o._id,
+                  method: o.paymentMethod,
+                  metadata: `order:${o._id}`,
+                  receipt: ''
+                }));
+
+              const rows = cardRows.concat(codList);
+              if (!rows || rows.length === 0) return alert('No transactions to export');
+              const header = ['type','id','date','amount','shippingFee','netAmount','refundedAmount','status','customerId','method','metadata','receipt'];
+              const rowStrings = rows.map(r => header.map(h => `"${String((r as any)[h] ?? '').replace(/"/g,'""') }"`).join(','));
+              const totalAmount = rows.reduce((s:number, r:any) => s + (Number(r.amount) || 0), 0);
+              const totalShipping = rows.reduce((s:number, r:any) => s + (Number(r.shippingFee) || 0), 0);
+              const totalNet = rows.reduce((s:number, r:any) => s + (Number(r.netAmount) || 0), 0);
+              const totalRow = ['TOTAL', '', '', totalAmount.toFixed(2), totalShipping.toFixed(2), totalNet.toFixed(2), '', '', '', '', '', ''].map(s => `"${String(s).replace(/"/g,'""') }"`).join(',');
+              const csv = [header.join(',')].concat(rowStrings).concat([totalRow]).join('\n');
+              const blob = new Blob([csv], { type: 'text/csv' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `transactions_combined_${startDate}_${endDate}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+            }}>Export Combined CSV</button>
             <label style={{ marginLeft: 12 }} title="Products at or below this stock are shown in alerts">Stock alert threshold: <input type="number" min={0} value={stockThreshold} onChange={(e) => { const v = Number(e.target.value || 0); setStockThreshold(v); try { localStorage.setItem('admin_stock_threshold', String(v)); } catch {} }} style={{ width: 72, marginLeft: 8 }} /></label>
           </div>
 
@@ -410,11 +437,32 @@ const AdminDashboard: React.FC = () => {
 
           <div className="card transactions-card">
             <h3>Card Transactions (Stripe)</h3>
+            <div style={{ marginBottom: 8 }}>
+              <button className="btn-small" onClick={() => {
+                // Card-only CSV (respecting filteredTx and privacy rules)
+                const rows = (filteredTx || []).map((t:any) => ({ id: t.id, date: t.createdAt, amount: Number(t.amount) || 0, shippingFee: Number(t.shippingFee) || 0, netAmount: (typeof t.netAmount !== 'undefined' && t.netAmount !== null) ? Number(t.netAmount) : ((Number(t.amount) || 0) - (Number(t.refundedAmount) || 0) - (Number(t.shippingFee) || 0)), refundedAmount: Number(t.refundedAmount) || 0, status: t.status, customerId: resolveCustomerId(t) || 'Guest', method: t.paymentMethod, metadata: metadataText(t.metadata), receipt: t.receiptUrl || '' }));
+                if (!rows || rows.length === 0) return alert('No card transactions to export');
+                const header = Object.keys(rows[0] || {});
+                const rowStrings = rows.map(r => header.map(h => `"${String((r as any)[h] ?? '').replace(/"/g,'""') }"`).join(','));
+                const totalAmount = rows.reduce((s:number, r:any) => s + (Number(r.amount) || 0), 0);
+                const totalShipping = rows.reduce((s:number, r:any) => s + (Number(r.shippingFee) || 0), 0);
+                const totalNet = rows.reduce((s:number, r:any) => s + (Number(r.netAmount) || 0), 0);
+                const totalRow = header.map(h => {
+                  if (h === 'id') return 'TOTAL';
+                  if (h === 'amount') return totalAmount.toFixed(2);
+                  if (h === 'shippingFee') return totalShipping.toFixed(2);
+                  if (h === 'netAmount') return totalNet.toFixed(2);
+                  return '';
+                }).map(s => `"${String(s).replace(/"/g,'""') }"`).join(',');
+                const csv = [header.join(',')].concat(rowStrings).concat([totalRow]).join('\n');
+                const blob = new Blob([csv], { type: 'text/csv' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `card_transactions_${txFilterStatus}_${startDate}_${endDate}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+              }}>Export Card CSV</button>
+            </div>
             {(stats.transactions || []).length === 0 ? <div className="muted">No card transactions</div> : (
               <>
                 <table className="transactions-table">
                   <thead>
-                    <tr><th>ID</th><th>Date</th><th>Amount</th><th>Status</th><th>Customer</th><th>Method</th><th>Metadata</th><th>Receipt</th></tr>
+                    <tr><th>ID</th><th>Date</th><th>Amount</th><th>Status</th><th>Customer (id)</th><th>Method</th><th>Metadata</th><th>Receipt</th></tr>
                   </thead>
                   <tbody>
                     {txPageItems.map((t: any) => (
@@ -429,7 +477,7 @@ const AdminDashboard: React.FC = () => {
                           <td>{(t.status === 'refunded' || t.status === 'partially_refunded') ? <button className="linkish" onClick={() => toggleRefund(t.id)} style={{ padding:0, border:'none', background:'transparent' }}>{statusBadge(t.status)}</button> : statusBadge(t.status)}</td>
                           <td>
                             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                              {renderShort(resolveCustomerEmail(t))}
+                              {renderShort(resolveCustomerId(t))}
                               {/* only show toggle if there is an order for this transaction */}
                               {t.metadata?.orderId && (orders.find(o => String(o._id) === String(t.metadata.orderId) || String(o.slug) === String(t.metadata.orderId))) && (
                                 <button className="linkish" onClick={() => toggleUser(t.id)} style={{ padding: 0, border: 'none', background: 'transparent' }}>{expandedUsers[t.id] ? 'Hide' : 'Details'}</button>
