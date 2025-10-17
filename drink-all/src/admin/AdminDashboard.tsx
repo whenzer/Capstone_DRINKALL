@@ -78,7 +78,12 @@ const AdminDashboard: React.FC = () => {
 
   const topProducts = useMemo(() => {
     const map: Record<string, { product: any; qty: number }> = {};
+    // only count orders within selected date range
+    const sDate = new Date(startDate);
+    const eDate = new Date(endDate);
     orders.forEach(o => {
+      const oDate = new Date(o.createdAt || o.updatedAt || 0);
+      if (oDate < sDate || oDate > new Date(eDate.getFullYear(), eDate.getMonth(), eDate.getDate(), 23,59,59)) return;
       (o.items || []).forEach((it: any) => {
         const id = it.productId?._id || it.productId;
         if (!id) return;
@@ -117,9 +122,19 @@ const AdminDashboard: React.FC = () => {
   const txTotalPages = Math.max(1, Math.ceil(txTotal / txPageSize));
   const txPageItems = filteredTx.slice((txPage-1)*txPageSize, txPage*txPageSize);
   const [expandedRefunds, setExpandedRefunds] = useState<Record<string, boolean>>({});
+  const [expandedUsers, setExpandedUsers] = useState<Record<string, boolean>>({});
+  const [expandedCodUsers, setExpandedCodUsers] = useState<Record<string, boolean>>({});
 
   const toggleRefund = (id: string) => {
     setExpandedRefunds(prev => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const toggleUser = (id: string) => {
+    setExpandedUsers(prev => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const toggleCodUser = (id: string) => {
+    setExpandedCodUsers(prev => ({ ...prev, [id]: !prev[id] }));
   };
 
   const renderMetadata = (m: any) => {
@@ -139,6 +154,24 @@ const AdminDashboard: React.FC = () => {
     const keys = Object.keys(m || {});
     if (keys.length === 0) return '';
     return keys.slice(0,2).map(k => `${k}: ${String(m[k])}`).join(' | ');
+  };
+
+  const resolveCustomerEmail = (t: any) => {
+    // if the transaction already has a customer id-like value and it's not 'Guest', prefer that
+    if (t.customer && String(t.customer).toLowerCase() !== 'guest') return t.customer?.name || t.customer;
+    // try to find order from metadata.orderId and return user id (or order id as fallback)
+    const orderId = t.metadata?.orderId;
+    if (orderId) {
+      const ord = orders.find(o => String(o._id) === String(orderId) || String(o.slug) === String(orderId));
+      if (ord) return ord.user?._id || ord._id || 'Guest';
+    }
+    return 'Guest';
+  };
+
+  const renderShort = (val: any, max = 32) => {
+    const s = String(val ?? '');
+    if (s.length <= max) return s;
+    return <span title={s}>{s.slice(0, max-1)}…</span>;
   };
 
   const statusBadge = (s: string) => {
@@ -177,14 +210,17 @@ const AdminDashboard: React.FC = () => {
               <div className="kpi-sub">{(stats?.totalOrders || 0) + (codOrdersCount || 0)} orders (includes COD Delivered)</div>
             </div>
             <div className="kpi-card">
-              <div className="kpi-title">Orders</div>
-              <div className="kpi-value">{(stats?.totalOrders || 0) + (codOrdersCount || 0)}</div>
-              <div className="kpi-sub">Period</div>
+              <div className="kpi-title">Card Net Total</div>
+              <div className="kpi-value">{formatPrice(((stats?.transactions || []).reduce((s:any, t:any) => {
+                const net = (typeof t.netAmount !== 'undefined' && t.netAmount !== null) ? Number(t.netAmount) : (Number(t.amount) || 0) - (Number(t.refundedAmount) || 0) - (Number(t.shippingFee) || 0);
+                return s + (Number(net) || 0);
+              }, 0)) || 0)}</div>
+              <div className="kpi-sub">Stripe net for period</div>
             </div>
             <div className="kpi-card">
-              <div className="kpi-title">Transactions</div>
-              <div className="kpi-value">{(stats?.transactions || []).length}</div>
-              <div className="kpi-sub">Stripe succeeded</div>
+              <div className="kpi-title">COD Net Total</div>
+              <div className="kpi-value">{formatPrice(codTotal || 0)}</div>
+              <div className="kpi-sub">Delivered COD net</div>
             </div>
           </div>
 
@@ -204,10 +240,24 @@ const AdminDashboard: React.FC = () => {
             <button className="btn-small" style={{ marginLeft: 8 }} onClick={() => {
               // CSV export of filtered transactions (include refundedAmount if present)
               if (!filteredTx || filteredTx.length === 0) return alert('No transactions to export');
-        const rows = filteredTx.map((t:any) => ({ id: t.id, date: t.createdAt, amount: t.amount, shippingFee: t.shippingFee ?? '', netAmount: t.netAmount ?? '', refundedAmount: t.refundedAmount ?? '', status: t.status, customer: t.customer?.name || t.customer || 'Guest', method: t.paymentMethod, metadata: metadataText(t.metadata), receipt: t.receiptUrl || '' }));
+              const rows = filteredTx.map((t:any) => ({ id: t.id, date: t.createdAt, amount: t.amount, shippingFee: t.shippingFee ?? '', netAmount: t.netAmount ?? '', refundedAmount: t.refundedAmount ?? '', status: t.status, customer: resolveCustomerEmail(t) || 'Guest', method: t.paymentMethod, metadata: metadataText(t.metadata), receipt: t.receiptUrl || '' }));
       const header = Object.keys(rows[0] || {});
       const rowStrings = rows.map(r => header.map(h => String((r as any)[h] ?? '')).map(s => `"${s.replace(/"/g,'""')}` + '"').join(','));
-        const csvArr = [header.join(',')].concat(rowStrings);
+        // compute totals for numeric columns
+        const totalAmount = rows.reduce((s: number, r: any) => s + (Number(r.amount) || 0), 0);
+        const totalShipping = rows.reduce((s: number, r: any) => s + (Number(r.shippingFee) || 0), 0);
+        const totalNet = rows.reduce((s: number, r: any) => {
+          const net = (typeof r.netAmount !== 'undefined' && r.netAmount !== '') ? Number(r.netAmount) : (Number(r.amount) || 0) - (Number(r.refundedAmount) || 0) - (Number(r.shippingFee) || 0);
+          return s + (Number(net) || 0);
+        }, 0);
+        const totalRow = header.map(h => {
+          if (h === 'id') return 'TOTAL';
+          if (h === 'amount') return totalAmount.toFixed(2);
+          if (h === 'shippingFee') return totalShipping.toFixed(2);
+          if (h === 'netAmount') return totalNet.toFixed(2);
+          return '';
+        }).map(s => `"${String(s).replace(/"/g,'""') }"`).join(',');
+        const csvArr = [header.join(',')].concat(rowStrings).concat([totalRow]);
         const csvStr = csvArr.join('\n');
               const blob = new Blob([csvStr], { type: 'text/csv' });
               const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `transactions_${txFilterStatus}_${startDate}_${endDate}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
@@ -273,7 +323,15 @@ const AdminDashboard: React.FC = () => {
                             <div className="muted" style={{ fontSize: 12 }}>{`Shipping: ${formatPrice(t.shippingFee ?? 0)} — Net: ${formatPrice(typeof t.netAmount !== 'undefined' ? t.netAmount : ((t.amount || 0) - (t.refundedAmount || 0) - (t.shippingFee || 0)))}`}</div>
                           </td>
                           <td>{(t.status === 'refunded' || t.status === 'partially_refunded') ? <button className="linkish" onClick={() => toggleRefund(t.id)} style={{ padding:0, border:'none', background:'transparent' }}>{statusBadge(t.status)}</button> : statusBadge(t.status)}</td>
-                          <td>{t.customer?.name || t.customer || 'Guest'}</td>
+                          <td>
+                            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                              {renderShort(resolveCustomerEmail(t))}
+                              {/* only show toggle if there is an order for this transaction */}
+                              {t.metadata?.orderId && (orders.find(o => String(o._id) === String(t.metadata.orderId) || String(o.slug) === String(t.metadata.orderId))) && (
+                                <button className="linkish" onClick={() => toggleUser(t.id)} style={{ padding: 0, border: 'none', background: 'transparent' }}>{expandedUsers[t.id] ? 'Hide' : 'Details'}</button>
+                              )}
+                            </div>
+                          </td>
                           <td>{t.paymentMethod}</td>
                           <td style={{ maxWidth: 220 }}>{renderMetadata(t.metadata)}</td>
                           <td>{t.receiptUrl ? <a href={t.receiptUrl} target="_blank" rel="noreferrer">View</a> : '—'}</td>
@@ -281,6 +339,26 @@ const AdminDashboard: React.FC = () => {
                         {(t.status === 'refunded' || t.status === 'partially_refunded') && expandedRefunds[t.id] && (
                           <tr className="muted"><td colSpan={8} style={{ padding: '8px 12px' }}>Refunded: {formatPrice(t.refundedAmount)} — Net: {formatPrice(t.netAmount ?? (t.amount - (t.refundedAmount || 0)))}</td></tr>
                         )}
+
+                        {expandedUsers[t.id] && (() => {
+                          const orderId = t.metadata?.orderId;
+                          const ord = orderId ? orders.find(o => String(o._id) === String(orderId) || String(o.slug) === String(orderId)) : null;
+                          const user = ord?.user;
+                          return (
+                            <tr className="muted"><td colSpan={8} style={{ padding: '8px 12px' }}>
+                              {user ? (
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                                  <div><strong>First name:</strong> {user.firstname || '—'}</div>
+                                  <div><strong>Middle name:</strong> {user.middlename || '—'}</div>
+                                  <div><strong>Last name:</strong> {user.lastname || '—'}</div>
+                                  <div><strong>Contact:</strong> {user.contact || '—'}</div>
+                                  <div style={{ gridColumn: '1 / -1' }}><strong>Address:</strong> {user.address || '—'}</div>
+                                  <div><strong>Age:</strong> {user.age ?? '—'}</div>
+                                </div>
+                              ) : 'No user details available'}
+                            </td></tr>
+                          );
+                        })()}
                       </React.Fragment>
                     ))}
                   </tbody>
@@ -299,23 +377,50 @@ const AdminDashboard: React.FC = () => {
 
           <div className="card transactions-card" style={{ marginTop: 16 }}>
             <h3>COD Transactions</h3>
+            <div style={{ marginBottom: 8 }}>
+              <button className="btn-small" onClick={() => {
+                // build COD list respecting date range
+                const codList = orders.filter(o => (o.paymentMethod || '').toLowerCase().includes('cash'))
+                  .filter(o => {
+                    const d = new Date(o.createdAt || o.updatedAt || 0);
+                    const sd = new Date(startDate);
+                    const ed = new Date(endDate);
+                    return d >= sd && d <= new Date(ed.getFullYear(), ed.getMonth(), ed.getDate(), 23,59,59);
+                  })
+                  // only include delivered COD orders for CSV export
+                  .filter(o => { const s = String(o.status || '').toLowerCase(); return s === 'delivered' || s === 'delivered'; })
+                  .map(o => ({ id: o._id, date: o.createdAt, amount: Number(o.totalAmount) || 0, shippingFee: Number(o.shippingFee) || 0, net: (Number(o.totalAmount) || 0) - (Number(o.shippingFee) || 0), status: o.status, customerId: o.user?._id || o._id, customerEmail: o.user?.email || '', method: o.paymentMethod, tracking: o.shippingTrackingNumber || '', courier: o.slug || '' }));
+                if (codList.length === 0) return alert('No COD transactions to export');
+                // use a fixed header to avoid exporting customerEmail
+                const header = ['id','date','amount','shippingFee','net','status','customerId','method','tracking','courier'];
+                const rows = codList.map(r => header.map(h => `"${String((r as any)[h] ?? '').replace(/"/g,'""') }"`).join(','));
+                // totals for COD
+                const totalAmountCOD = codList.reduce((s:number, r:any) => s + (Number(r.amount) || 0), 0);
+                const totalShippingCOD = codList.reduce((s:number, r:any) => s + (Number(r.shippingFee) || 0), 0);
+                const totalNetCOD = codList.reduce((s:number, r:any) => s + (Number(r.net) || 0), 0);
+                const totalRow = ['TOTAL', '', totalAmountCOD.toFixed(2), totalShippingCOD.toFixed(2), totalNetCOD.toFixed(2), '', '', '', '', ''].map(s => `"${String(s).replace(/"/g,'""') }"`).join(',');
+                const csv = [header.join(',')].concat(rows).concat([totalRow]).join('\n');
+                const blob = new Blob([csv], { type: 'text/csv' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `cod_transactions_${startDate}_${endDate}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+              }}>Export COD CSV</button>
+            </div>
             {orders.filter(o => (o.paymentMethod || '').toLowerCase().includes('cash')).length === 0 ? <div className="muted">No COD transactions</div> : (
               <>
                 {/* create COD list and pagination */}
                 {(() => {
                   const codList = orders.filter(o => (o.paymentMethod || '').toLowerCase().includes('cash'))
                     .map(o => ({
-                      id: o._id,
-                      date: o.createdAt,
-                      amount: Number(o.totalAmount) || 0,
-                      shippingFee: Number(o.shippingFee) || 0,
-                      net: (Number(o.totalAmount) || 0) - (Number(o.shippingFee) || 0),
-                      status: o.status,
-                      customer: o.user?.email || `${o.user?.firstname || ''} ${o.user?.lastname || ''}`,
-                      method: o.paymentMethod,
-                      tracking: o.shippingTrackingNumber || '',
-                      courier: o.slug || ''
-                    }));
+                        id: o._id,
+                        date: o.createdAt,
+                        amount: Number(o.totalAmount) || 0,
+                        shippingFee: Number(o.shippingFee) || 0,
+                        net: (Number(o.totalAmount) || 0) - (Number(o.shippingFee) || 0),
+                        status: o.status,
+                        customer: o.user?._id || o._id,
+                        customerEmail: o.user?.email || '',
+                        method: o.paymentMethod,
+                        tracking: o.shippingTrackingNumber || '',
+                        courier: o.slug || ''
+                      }));
                   const codPageSize = txPageSize;
                   const codPageItems = codList.slice((codPage-1)*codPageSize, codPage*codPageSize);
                   return (
@@ -326,19 +431,47 @@ const AdminDashboard: React.FC = () => {
                         </thead>
                         <tbody>
                           {codPageItems.map((c:any) => (
-                            <tr key={c.id}>
-                              <td className="mono"><button className="linkish" onClick={() => navigate(`/admin/orders/${c.id}`)}>{c.id}</button></td>
-                              <td>{new Date(c.date).toLocaleString()}</td>
-                              <td>
-                                <div>{formatPrice(c.amount)}</div>
-                                <div className="muted" style={{ fontSize: 12 }}>{`Shipping: ${formatPrice(c.shippingFee)} — Net: ${formatPrice(c.net)}`}</div>
-                              </td>
-                              <td>{c.status}</td>
-                              <td>{c.customer}</td>
-                              <td>{c.method}</td>
-                              <td className="mono">{c.tracking || '—'}</td>
-                              <td>{c.courier || '—'}</td>
-                            </tr>
+                            <React.Fragment key={c.id}>
+                              <tr>
+                                <td className="mono"><button className="linkish" onClick={() => navigate(`/admin/orders/${c.id}`)}>{c.id}</button></td>
+                                <td>{new Date(c.date).toLocaleString()}</td>
+                                <td>
+                                  <div>{formatPrice(c.amount)}</div>
+                                  <div className="muted" style={{ fontSize: 12 }}>{`Shipping: ${formatPrice(c.shippingFee)} — Net: ${formatPrice(c.net)}`}</div>
+                                </td>
+                                <td>{c.status}</td>
+                                <td>
+                                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                                    <div>{renderShort(c.customer, 24)}</div>
+                                    {/* show Details toggle if order/user exists */}
+                                    {orders.find(o => String(o._id) === String(c.id)) && (
+                                      <button className="linkish" onClick={() => toggleCodUser(c.id)} style={{ padding: 0, border: 'none', background: 'transparent' }}>{expandedCodUsers[c.id] ? 'Hide' : 'Details'}</button>
+                                    )}
+                                  </div>
+                                </td>
+                                <td>{c.method}</td>
+                                <td className="mono">{c.tracking || '—'}</td>
+                                <td>{c.courier || '—'}</td>
+                              </tr>
+                              {expandedCodUsers[c.id] && (() => {
+                                const ord = orders.find(o => String(o._id) === String(c.id));
+                                const user = ord?.user;
+                                return (
+                                  <tr className="muted"><td colSpan={8} style={{ padding: '8px 12px' }}>
+                                    {user ? (
+                                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                                        <div><strong>First name:</strong> {user.firstname || '—'}</div>
+                                        <div><strong>Middle name:</strong> {user.middlename || '—'}</div>
+                                        <div><strong>Last name:</strong> {user.lastname || '—'}</div>
+                                        <div><strong>Contact:</strong> {user.contact || '—'}</div>
+                                        <div style={{ gridColumn: '1 / -1' }}><strong>Address:</strong> {user.address || '—'}</div>
+                                        <div><strong>Age:</strong> {user.age ?? '—'}</div>
+                                      </div>
+                                    ) : 'No user details available'}
+                                  </td></tr>
+                                );
+                              })()}
+                            </React.Fragment>
                           ))}
                         </tbody>
                       </table>
