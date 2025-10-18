@@ -122,6 +122,9 @@ const AdminOrders: React.FC = () => {
   const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({});
   const [viewOrderId, setViewOrderId] = useState<string | null>(null);
 
+  // UI standardization: status tags and action button sizes
+  const STATUS_TAG_STYLE: React.CSSProperties = { color: '#000', border: '1px solid #000', background: 'transparent' };
+  const ACTION_BTN_STYLE: React.CSSProperties = { minWidth: 92, height: 36, padding: '8px 12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', lineHeight: 1 };
   const formatPrice = (value: any) => {
     const v = Number(value) || 0;
     try { return v.toLocaleString('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 2 }); } catch { return `₱${v.toFixed(2)}`; }
@@ -324,7 +327,7 @@ const AdminOrders: React.FC = () => {
                   <div className="muted" style={{ marginTop: 4 }}>{o.user?.address ? (o.user.address.length > 60 ? `${o.user.address.slice(0,60)}…` : o.user.address) : ''}</div>
               </div>
               <div className="order-meta">
-                <div className={`badge status-${String(o.status || '').replace(/\s+/g, '-').toLowerCase()}`}>{o.status || '—'}</div>
+                <div className={`badge status-${String(o.status || '').replace(/\s+/g, '-').toLowerCase()}`} style={STATUS_TAG_STYLE}>{o.status || '—'}</div>
                 <div className={`badge payment-${String((o as any).paymentMethod || '').replace(/\s+/g, '-').toLowerCase()}`}>{(o as any).paymentMethod || '—'}</div>
               </div>
             </div>
@@ -361,10 +364,10 @@ const AdminOrders: React.FC = () => {
                 )}
               </div>
             )}
-            <div className="order-actions" onClick={(e) => e.stopPropagation()} style={{ display: 'flex', gap: 8 }}>
-              <button className="btn-outline" onClick={() => setViewOrderId(o._id)}>Details</button>
-              <button className="btn-primary" onClick={() => handleProcess(o._id, o)}>Process</button>
-              <button className="btn-cta" onClick={() => setShipOpenFor(o._id)}>Ship</button>
+            <div className="order-actions" onClick={(e) => e.stopPropagation()} style={{ display: 'flex', gap: 8, marginTop: 'auto' }}>
+              <button className="btn-outline" style={ACTION_BTN_STYLE} onClick={() => setViewOrderId(o._id)}>Details</button>
+              <button className="btn-primary" style={ACTION_BTN_STYLE} onClick={() => handleProcess(o._id, o)}>Process</button>
+              <button className="btn-cta" style={ACTION_BTN_STYLE} onClick={() => setShipOpenFor(o._id)}>Ship</button>
             </div>
           </div>
         ))}

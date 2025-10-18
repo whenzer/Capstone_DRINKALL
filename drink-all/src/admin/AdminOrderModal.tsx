@@ -12,6 +12,9 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
   const [processing, setProcessing] = useState(false);
   const [shipOpen, setShipOpen] = useState(false);
 
+  // UI: status badge styling consistent with AdminOrders
+  const STATUS_TAG_STYLE: React.CSSProperties = { color: '#000', border: '1px solid #000', background: 'transparent' };
+
   useEffect(() => { load(); }, [orderId]);
 
   const load = async () => {
@@ -56,7 +59,7 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
             <div style={{ padding: 16, overflow: 'auto', flex: 1 }}>
               <h3 style={{ marginTop: 0 }}>Order {order._id}</h3>
               <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                <div className={`badge status-${String(order.status||'').replace(/\s+/g,'-').toLowerCase()}`}>{order.status}</div>
+                <div className={`badge status-${String(order.status||'').replace(/\s+/g,'-').toLowerCase()}`} style={STATUS_TAG_STYLE}>{order.status}</div>
                 <div className={`badge payment-${String(order.paymentMethod||'').replace(/\s+/g,'-').toLowerCase()}`}>{order.paymentMethod}</div>
                 <div style={{ marginLeft: 'auto' }}>{formatPrice(order.totalAmount)}</div>
               </div>
