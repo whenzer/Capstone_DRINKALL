@@ -26,6 +26,8 @@ const AdminDashboard: React.FC = () => {
   const [endDate, setEndDate] = useState(() => new Date().toISOString().slice(0,10));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [txSearchScope, setTxSearchScope] = useState<'card'|'cod'|'both'>('card');
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [progress, setProgress] = useState(0);
   const progressRef = useRef<number | null>(null);
@@ -161,6 +163,22 @@ const AdminDashboard: React.FC = () => {
     return Object.values(map).sort((a,b) => b.qty - a.qty).slice(0,6);
   }, [orders]);
 
+  // apply search to topProducts (filter by product name or id)
+  const filteredTopProducts = useMemo(() => {
+    try {
+      if (!searchQuery) return topProducts;
+      const q = String(searchQuery).trim().toLowerCase();
+      return (topProducts || []).filter((t:any) => {
+        const name = String((t && t.product && t.product.name) || '').toLowerCase();
+        const id = String((t && t.product && (t.product._id || t.product.id)) || '').toLowerCase();
+        return name.includes(q) || id.includes(q);
+      });
+    } catch (err) {
+      console.error('filteredTopProducts search error', err);
+      return topProducts;
+    }
+  }, [topProducts, searchQuery]);
+
   const stockAlerts = useMemo(() => {
     const alerts: any[] = [];
     products.forEach((p) => {
@@ -185,9 +203,31 @@ const AdminDashboard: React.FC = () => {
     if (txFilterStatus === 'succeeded') return (t.status === 'succeeded' || t.status === 'partially_refunded');
     return t.status === txFilterStatus;
   });
-  const txTotal = filteredTx.length;
+  // apply search to transactions (id, metadata.orderId, or customerId)
+  const searchedTx = useMemo(() => {
+    try {
+      const q = String(searchQuery || '').trim().toLowerCase();
+      if (!q) return filteredTx;
+      return (filteredTx || []).filter((t:any) => {
+        try {
+          if ((String((t && t.id) || '')).toLowerCase().includes(q)) return true;
+          if (String((t && t.metadata && t.metadata.orderId) || '').toLowerCase().includes(q)) return true;
+          if ((String(resolveCustomerId(t) || '')).toLowerCase().includes(q)) return true;
+        } catch (inner) {
+          // ignore problematic transaction and continue
+          console.error('searchedTx inner filter error', inner, t);
+        }
+        return false;
+      });
+    } catch (err) {
+      console.error('searchedTx error', err);
+      return filteredTx;
+    }
+  }, [filteredTx, searchQuery]);
+
+  const txTotal = searchedTx.length;
   const txTotalPages = Math.max(1, Math.ceil(txTotal / txPageSize));
-  const txPageItems = filteredTx.slice((txPage-1)*txPageSize, txPage*txPageSize);
+  const txPageItems = searchedTx.slice((txPage-1)*txPageSize, txPage*txPageSize);
   const [expandedRefunds, setExpandedRefunds] = useState<Record<string, boolean>>({});
   const [expandedUsers, setExpandedUsers] = useState<Record<string, boolean>>({});
   const [expandedCodUsers, setExpandedCodUsers] = useState<Record<string, boolean>>({});
@@ -203,6 +243,56 @@ const AdminDashboard: React.FC = () => {
   const toggleCodUser = (id: string) => {
     setExpandedCodUsers(prev => ({ ...prev, [id]: !prev[id] }));
   };
+
+  // Build COD list memo (respect date filters like CSV generation does)
+  const codListMemo = useMemo(() => {
+    const pickOrderDateFull = (o:any) => o.deliveryDate || o.updatedAt || o.lastUpdate || o.updated_at || o.createdAt || '';
+    return orders.filter(o => (o.paymentMethod || '').toLowerCase().includes('cash'))
+      .filter(o => {
+        const d = new Date(pickOrderDateFull(o) || o.createdAt || o.updatedAt || 0);
+        const sd = new Date(startDate);
+        const ed = new Date(endDate);
+        return d >= sd && d <= new Date(ed.getFullYear(), ed.getMonth(), ed.getDate(), 23,59,59);
+      })
+      .map(o => ({
+        id: o._id,
+        date: pickOrderDateFull(o) || o.createdAt,
+        amount: Number(o.totalAmount) || 0,
+        shippingFee: Number(o.shippingFee) || 0,
+        net: (Number(o.totalAmount) || 0) - (Number(o.shippingFee) || 0),
+        status: o.status,
+        customer: o.user?._id || o._id,
+        customerEmail: o.user?.email || '',
+        method: o.paymentMethod,
+        tracking: o.shippingTrackingNumber || '',
+        courier: o.slug || ''
+      }));
+  }, [orders, startDate, endDate]);
+
+  // apply search to COD list when searchQuery present and scope includes cod/both
+  const searchedCod = useMemo(() => {
+    try {
+      const q = String(searchQuery || '').trim().toLowerCase();
+      if (!q || (txSearchScope !== 'cod' && txSearchScope !== 'both')) return codListMemo;
+      return (codListMemo || []).filter((c:any) => {
+        try {
+          if ((String((c && c.id) || '')).toLowerCase().includes(q)) return true;
+          if ((String((c && c.tracking) || '')).toLowerCase().includes(q)) return true;
+          if ((String((c && c.customer) || '')).toLowerCase().includes(q)) return true;
+        } catch (inner) {
+          console.error('searchedCod inner filter error', inner, c);
+        }
+        return false;
+      });
+    } catch (err) {
+      console.error('searchedCod error', err);
+      return codListMemo;
+    }
+  }, [codListMemo, searchQuery, txSearchScope]);
+
+  const codTotalItems = searchedCod.length;
+  const codPageSize = txPageSize;
+  const codPageItems = searchedCod.slice((codPage-1)*codPageSize, codPage*codPageSize);
 
   const renderMetadata = (m: any) => {
     if (!m) return '\u2014';
@@ -259,6 +349,12 @@ const AdminDashboard: React.FC = () => {
           <div className="admin-sub">Overview of sales, orders and activity</div>
         </div>
         <div className="dashboard-actions">
+          <input placeholder="Search dashboard..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} style={{ padding: '6px 8px', borderRadius: 8, border: '1px solid #e6eef8', minWidth: 220, marginRight: 8 }} />
+          <select value={txSearchScope} onChange={(e) => setTxSearchScope(e.target.value as any)} style={{ marginRight: 8, padding: '6px 8px', borderRadius: 8, border: '1px solid #e6eef8' }}>
+            <option value="card">Card</option>
+            <option value="cod">COD</option>
+            <option value="both">Both</option>
+          </select>
           <button className="btn-small" onClick={load}>Refresh</button>
         </div>
       </div>
@@ -418,9 +514,9 @@ const AdminDashboard: React.FC = () => {
 
             <div className="card side-card">
               <h3>Top Products</h3>
-              {topProducts.length === 0 ? <div className="muted">No product data</div> : (
+              {filteredTopProducts.length === 0 ? <div className="muted">No product data</div> : (
                 <ul className="top-products">
-                  {topProducts.map((t, i) => (
+                  {filteredTopProducts.map((t, i) => (
                     <li key={i} className="top-product">
                       <div className="tp-name">{t.product?.name || 'Unnamed'}</div>
                       <div className="tp-qty">{t.qty} sold</div>
@@ -567,88 +663,63 @@ const AdminDashboard: React.FC = () => {
             </div>
             {orders.filter(o => (o.paymentMethod || '').toLowerCase().includes('cash')).length === 0 ? <div className="muted">No COD transactions</div> : (
               <>
-                {/* create COD list and pagination */}
-                {(() => {
-                  const pickOrderDateFull = (o:any) => o.deliveryDate || o.updatedAt || o.lastUpdate || o.updated_at || o.createdAt || '';
-                  const codList = orders.filter(o => (o.paymentMethod || '').toLowerCase().includes('cash'))
-                    .map(o => ({
-                        id: o._id,
-                        date: pickOrderDateFull(o) || o.createdAt,
-                        amount: Number(o.totalAmount) || 0,
-                        shippingFee: Number(o.shippingFee) || 0,
-                        net: (Number(o.totalAmount) || 0) - (Number(o.shippingFee) || 0),
-                        status: o.status,
-                        customer: o.user?._id || o._id,
-                        customerEmail: o.user?.email || '',
-                        method: o.paymentMethod,
-                        tracking: o.shippingTrackingNumber || '',
-                        courier: o.slug || ''
-                      }));
-                  const codPageSize = txPageSize;
-                  const codPageItems = codList.slice((codPage-1)*codPageSize, codPage*codPageSize);
-                  return (
-                    <>
-                      <table className="transactions-table">
-                        <thead>
-                          <tr><th>Order ID</th><th>Date</th><th>Amount</th><th>Status</th><th>Customer</th><th>Method</th><th>Tracking</th><th>Courier</th></tr>
-                        </thead>
-                        <tbody>
-                          {codPageItems.map((c:any) => (
-                            <React.Fragment key={c.id}>
-                              <tr>
-                                <td className="mono"><button className="linkish" onClick={() => navigate(`/admin/orders/${c.id}`)}>{c.id}</button></td>
-                                <td>{formatDatePH(c.date)}</td>
-                                <td>
-                                  <div>{formatPrice(c.amount)}</div>
-                                  <div className="muted" style={{ fontSize: 12 }}>{`Shipping: ${formatPrice(c.shippingFee)} — Net: ${formatPrice(c.net)}`}</div>
-                                </td>
-                                <td>{c.status}</td>
-                                <td>
-                                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                                    <div>{renderShort(c.customer, 24)}</div>
-                                    {/* show Details toggle if order/user exists */}
-                                    {orders.find(o => String(o._id) === String(c.id)) && (
-                                      <button className="linkish" onClick={() => toggleCodUser(c.id)} style={{ padding: 0, border: 'none', background: 'transparent' }}>{expandedCodUsers[c.id] ? 'Hide' : 'Details'}</button>
-                                    )}
-                                  </div>
-                                </td>
-                                <td>{c.method}</td>
-                                <td className="mono">{c.tracking || '—'}</td>
-                                <td>{c.courier || '—'}</td>
-                              </tr>
-                              {expandedCodUsers[c.id] && (() => {
-                                const ord = orders.find(o => String(o._id) === String(c.id));
-                                const user = ord?.user;
-                                return (
-                                  <tr className="muted"><td colSpan={8} style={{ padding: '8px 12px' }}>
-                                    {user ? (
-                                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                                        <div><strong>First name:</strong> {user.firstname || '—'}</div>
-                                        <div><strong>Middle name:</strong> {user.middlename || '—'}</div>
-                                        <div><strong>Last name:</strong> {user.lastname || '—'}</div>
-                                        <div><strong>Contact:</strong> {user.contact || '—'}</div>
-                                        <div style={{ gridColumn: '1 / -1' }}><strong>Address:</strong> {user.address || '—'}</div>
-                                        <div><strong>Age:</strong> {user.age ?? '—'}</div>
-                                      </div>
-                                    ) : 'No user details available'}
-                                  </td></tr>
-                                );
-                              })()}
-                            </React.Fragment>
-                          ))}
-                        </tbody>
-                      </table>
-                      <div className="transactions-footer">
-                        <div className="muted">Showing {(codPage-1)*codPageSize + 1} - {Math.min(codPage*codPageSize, codList.length)} of {codList.length}</div>
-                        <div className="pagination">
-                          <button onClick={() => setCodPage(p => Math.max(1, p-1))} disabled={codPage<=1}>Prev</button>
-                          <div style={{ padding: '6px 8px' }}>Page {codPage} / {Math.max(1, Math.ceil(codList.length / codPageSize))}</div>
-                          <button onClick={() => setCodPage(p => Math.min(Math.max(1, Math.ceil(codList.length / codPageSize)), p+1))} disabled={codPage >= Math.max(1, Math.ceil(codList.length / codPageSize))}>Next</button>
-                        </div>
-                      </div>
-                    </>
-                  );
-                })()}
+                <table className="transactions-table">
+                  <thead>
+                    <tr><th>Order ID</th><th>Date</th><th>Amount</th><th>Status</th><th>Customer</th><th>Method</th><th>Tracking</th><th>Courier</th></tr>
+                  </thead>
+                  <tbody>
+                    {codPageItems.map((c:any) => (
+                      <React.Fragment key={c.id}>
+                        <tr>
+                          <td className="mono"><button className="linkish" onClick={() => navigate(`/admin/orders/${c.id}`)}>{c.id}</button></td>
+                          <td>{formatDatePH(c.date)}</td>
+                          <td>
+                            <div>{formatPrice(c.amount)}</div>
+                            <div className="muted" style={{ fontSize: 12 }}>{`Shipping: ${formatPrice(c.shippingFee)} — Net: ${formatPrice(c.net)}`}</div>
+                          </td>
+                          <td>{c.status}</td>
+                          <td>
+                            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                              <div>{renderShort(c.customer, 24)}</div>
+                              {orders.find(o => String(o._id) === String(c.id)) && (
+                                <button className="linkish" onClick={() => toggleCodUser(c.id)} style={{ padding: 0, border: 'none', background: 'transparent' }}>{expandedCodUsers[c.id] ? 'Hide' : 'Details'}</button>
+                              )}
+                            </div>
+                          </td>
+                          <td>{c.method}</td>
+                          <td className="mono">{c.tracking || '—'}</td>
+                          <td>{c.courier || '—'}</td>
+                        </tr>
+                        {expandedCodUsers[c.id] && (() => {
+                          const ord = orders.find(o => String(o._id) === String(c.id));
+                          const user = ord?.user;
+                          return (
+                            <tr className="muted"><td colSpan={8} style={{ padding: '8px 12px' }}>
+                              {user ? (
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                                  <div><strong>First name:</strong> {user.firstname || '—'}</div>
+                                  <div><strong>Middle name:</strong> {user.middlename || '—'}</div>
+                                  <div><strong>Last name:</strong> {user.lastname || '—'}</div>
+                                  <div><strong>Contact:</strong> {user.contact || '—'}</div>
+                                  <div style={{ gridColumn: '1 / -1' }}><strong>Address:</strong> {user.address || '—'}</div>
+                                  <div><strong>Age:</strong> {user.age ?? '—'}</div>
+                                </div>
+                              ) : 'No user details available'}
+                            </td></tr>
+                          );
+                        })()}
+                      </React.Fragment>
+                    ))}
+                  </tbody>
+                </table>
+                <div className="transactions-footer">
+                  <div className="muted">Showing {(codPage-1)*codPageSize + 1} - {Math.min(codPage*codPageSize, codTotalItems)} of {codTotalItems}</div>
+                  <div className="pagination">
+                    <button onClick={() => setCodPage(p => Math.max(1, p-1))} disabled={codPage<=1}>Prev</button>
+                    <div style={{ padding: '6px 8px' }}>Page {codPage} / {Math.max(1, Math.ceil(codTotalItems / codPageSize))}</div>
+                    <button onClick={() => setCodPage(p => Math.min(Math.max(1, Math.ceil(codTotalItems / codPageSize)), p+1))} disabled={codPage >= Math.max(1, Math.ceil(codTotalItems / codPageSize))}>Next</button>
+                  </div>
+                </div>
               </>
             )}
           </div>

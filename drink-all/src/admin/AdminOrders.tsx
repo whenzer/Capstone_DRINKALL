@@ -4,7 +4,7 @@ import AdminOrderModal from './AdminOrderModal';
 import ShipModal from './ShipModal';
 import { formatDatePH } from '../utils/formatDatePH';
 import '../styles/admin-controls.css';
-import { FiSearch, FiFilter } from 'react-icons/fi';
+import { FiSearch, FiFilter, FiChevronUp, FiChevronDown } from 'react-icons/fi';
 import { PiShoppingBag } from 'react-icons/pi';
 
 interface OrderItem {
@@ -71,6 +71,7 @@ const AdminOrders: React.FC = () => {
 
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('All');
+  const [dateSort, setDateSort] = useState<'desc'|'asc'>('desc');
   const togglePendingShipments = () => {
     if (statusFilter === 'Processing') setStatusFilter('All');
     else setStatusFilter('Processing');
@@ -95,8 +96,23 @@ const AdminOrders: React.FC = () => {
   // pagination
   const pageSize = 9;
   const [page, setPage] = useState(1);
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize);
+  // sort filtered list by selected date sort (createdAt/updatedAt/deliveryDate)
+  const sortedFiltered = useMemo(() => {
+    const list = [...filtered];
+    const getTime = (o: any) => {
+      const d = o.createdAt || o.updatedAt || o.deliveryDate || 0;
+      return new Date(d).getTime() || 0;
+    };
+    list.sort((a: any, b: any) => {
+      const ta = getTime(a);
+      const tb = getTime(b);
+      return dateSort === 'desc' ? tb - ta : ta - tb;
+    });
+    return list;
+  }, [filtered, dateSort]);
+
+  const totalPages = Math.max(1, Math.ceil(sortedFiltered.length / pageSize));
+  const pageItems = sortedFiltered.slice((page - 1) * pageSize, page * pageSize);
 
   // quick actions and toast
   const [toast, setToast] = useState<string | null>(null);
@@ -151,6 +167,9 @@ const AdminOrders: React.FC = () => {
               {statuses.map((s) => (<option key={s} value={s}>{s}</option>))}
             </select>
             <button className="btn-small"><FiFilter /> Filter</button>
+            <button className="btn-small" title="Sort by date" onClick={() => { setDateSort((d) => d === 'desc' ? 'asc' : 'desc'); setPage(1); }}>
+              {dateSort === 'desc' ? <FiChevronDown /> : <FiChevronUp />}
+            </button>
           </div>
         </div>
       </div>
