@@ -11,6 +11,7 @@ import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
 import ProductModal from '../components/ProductModal';
 import getReviewerName from '../utils/getReviewerName';
+import parseMeasurementToMl from '../utils/volume';
 import { API_BASE_URL } from '../utils/apiService';
 import { getMaybeStale, setCached } from '../utils/cache';
 import { useCart } from '../utils/cartContext';
@@ -477,7 +478,10 @@ const ShopPage: React.FC = () => {
                   animate="visible"
                   variants={stagger}
                 >
-                  {paginatedProducts.map((p) => (
+                  {paginatedProducts.map((p) => {
+                    const vol = parseMeasurementToMl(p.measurement);
+                    const shotsLabel = vol.shots ? `≈ ${vol.shots} shot${vol.shots > 1 ? 's' : ''}` : null;
+                    return (
                     <motion.article
                       className="product-card hover-lift shop-product-card"
                       key={p._id}
@@ -504,6 +508,7 @@ const ShopPage: React.FC = () => {
                         <h3 className="product-name shop-product-name">{p.name}</h3>
                         <div className="shop-product-meta">
                           <span className="shop-chip">{p.measurement}</span>
+                          {shotsLabel && <span className="shop-chip">{shotsLabel}</span>}
                           <span className="shop-chip">{p.origin === 'imported' ? 'Imported' : 'Local'}</span>
                           <span className="shop-chip">{p.category}</span>
                         </div>
@@ -569,7 +574,8 @@ const ShopPage: React.FC = () => {
                         </div>
                       </div>
                     </motion.article>
-                  ))}
+                    );
+                  })}
                 </motion.div>
               )}
               {/* Pagination Controls */}
