@@ -7,6 +7,8 @@ import { formatDatePH } from '../utils/formatDatePH';
 import '../styles/admin-controls.css';
 import { FiSearch, FiFilter, FiChevronUp, FiChevronDown } from 'react-icons/fi';
 import { PiShoppingBag } from 'react-icons/pi';
+import { IoIosRefresh } from 'react-icons/io';
+import { BiSolidFileExport } from 'react-icons/bi';
 
 interface OrderItem {
   _id: string;
@@ -212,12 +214,24 @@ const AdminOrders: React.FC = () => {
 
       {/* KPI summary */}
       <div style={{ marginBottom: 12 }}>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
-          <label>Start: <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} /></label>
-          <label>End: <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} /></label>
-          <button className="btn-small" onClick={async () => { setLoading(true); try { const r = await fetchWithRefresh(`${API_BASE_URL}/api/admin/orders`, { method: 'GET' }); const d = await r.json().catch(() => ({})); setOrders(Array.isArray(d?.orders) ? d.orders : orders); } catch {} finally { setLoading(false); } }}>Refresh</button>
-          <button className="btn-small" onClick={handleReevaluate}>Re-evaluate</button>
-          <button className="btn-small" onClick={() => {
+        <div className="orders-controls-row">
+          <div className="date-range">
+            <div className="date-field">
+              <span className="label">Start</span>
+              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+            </div>
+            <div className="date-field">
+              <span className="label">End</span>
+              <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+            </div>
+          </div>
+          <div className="control-actions">
+            <button className="btn-small with-icon" onClick={async () => { setLoading(true); try { const r = await fetchWithRefresh(`${API_BASE_URL}/api/admin/orders`, { method: 'GET' }); const d = await r.json().catch(() => ({})); setOrders(Array.isArray(d?.orders) ? d.orders : orders); } catch {} finally { setLoading(false); } }}>
+              <IoIosRefresh />
+              <span>Refresh</span>
+            </button>
+            <button className="btn-small" onClick={handleReevaluate}>Re-evaluate</button>
+            <button className="btn-small with-icon" onClick={() => {
             // Export Processing / Paid Shipments in range — only include orders that are processing or paid (exclude Pending)
             const filtered = ordersInRange.filter(o => { const s = String(o.status || '').toLowerCase(); return s === 'processing' || s === 'paid'; });
             const rows = filtered.map(o => {
@@ -291,29 +305,33 @@ const AdminOrders: React.FC = () => {
             const totalRowString = header.map(h => `"${String((totalRowObj as any)[h] ?? '').replace(/"/g,'""')}"`).join(',');
 
             const csv = [header.join(',')].concat(rowStrings).concat([totalRowString]).join('\n'); const blob = new Blob([csv], { type: 'text/csv' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `Processing_shipments_${startDate}_${endDate}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-          }}>Export Processing CSV</button>
+          }}>
+              <BiSolidFileExport />
+              <span>Export Processing CSV</span>
+            </button>
+          </div>
         </div>
-  <div className="kpis">
-        <div className="kpi-card">
-          <div className="kpi-title">Total Orders</div>
-          <div className="kpi-value">{totalOrders}</div>
-          <div className="kpi-sub">Orders in selected view</div>
-        </div>
-        <div className={`kpi-card clickable ${statusFilter === 'Processing' ? 'active' : ''}`} role="button" tabIndex={0} onClick={togglePendingShipments} onKeyDown={(e) => { if (e.key === 'Enter') togglePendingShipments(); }}>
-          <div className="kpi-title">Pending Shipments</div>
-          <div className="kpi-value">{pendingShipments}</div>
-          <div className="kpi-sub">Processing / Paid</div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-title">Avg Order</div>
-          <div className="kpi-value">{isNaN(avgOrderValue) ? '—' : `₱${avgOrderValue.toFixed(2)}`}</div>
-          <div className="kpi-sub">Average order value</div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-title">Revenue</div>
-          <div className="kpi-value">{formatPrice(totalRevenue)}</div>
-          <div className="kpi-sub">Total order value</div>
-        </div>
+        <div className="kpis">
+          <div className="kpi-card">
+            <div className="kpi-title">Total Orders</div>
+            <div className="kpi-value">{totalOrders}</div>
+            <div className="kpi-sub">Orders in selected view</div>
+          </div>
+          <div className={`kpi-card clickable ${statusFilter === 'Processing' ? 'active' : ''}`} role="button" tabIndex={0} onClick={togglePendingShipments} onKeyDown={(e) => { if (e.key === 'Enter') togglePendingShipments(); }}>
+            <div className="kpi-title">Pending Shipments</div>
+            <div className="kpi-value">{pendingShipments}</div>
+            <div className="kpi-sub">Processing / Paid</div>
+          </div>
+          <div className="kpi-card">
+            <div className="kpi-title">Avg Order</div>
+            <div className="kpi-value">{isNaN(avgOrderValue) ? '—' : `₱${avgOrderValue.toFixed(2)}`}</div>
+            <div className="kpi-sub">Average order value</div>
+          </div>
+          <div className="kpi-card">
+            <div className="kpi-title">Revenue</div>
+            <div className="kpi-value">{formatPrice(totalRevenue)}</div>
+            <div className="kpi-sub">Total order value</div>
+          </div>
         </div>
       </div>
 

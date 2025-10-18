@@ -37,3 +37,14 @@
 .form-error { color: #991b1b; font-size: 0.95rem; margin-top: 6px; }
 .small-spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(0,0,0,0.12); border-top-color: var(--secondary-color, #d4af37); animation: spin 900ms linear infinite; }
 @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.orders-controls-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.date-range { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.date-field { display: flex; flex-direction: column; gap: 4px; }
+.date-field .label { font-size: 12px; color: #6b7280; font-weight: 600; }
+.date-field input[type="date"] { padding: 6px 8px; border-radius: 8px; border: 1px solid #e6eef8; background: #fff; }
+.control-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.btn-small.with-icon { display: inline-flex; align-items: center; gap: 6px; }
+
+@media (max-width: 700px) {
+  .orders-controls-row { flex-direction: column; align-items: flex-start; }
+}
