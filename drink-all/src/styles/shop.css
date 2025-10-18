@@ -355,6 +355,38 @@ body.modal-open { overflow: hidden; }
 }
 .shop-cart-button:hover { transform: translateY(-2px); background: linear-gradient(135deg, var(--secondary-color) 0%, #b8941f 100%); color: #111; box-shadow: 0 6px 18px rgba(212,175,55,0.35); }
 .shop-cart-button:focus-visible { outline: 2px solid var(--secondary-color); outline-offset: 2px; }
+.shop-cart-button:disabled { opacity: 0.6; cursor: not-allowed; filter: grayscale(20%); }
+
+/* Out of Stock state */
+.shop-product-card.out-of-stock { cursor: not-allowed; pointer-events: none; }
+.shop-product-card.out-of-stock:hover { transform: none; box-shadow: var(--shadow); border-color: var(--border); }
+.shop-product-card.out-of-stock .shop-product-image { filter: grayscale(50%) saturate(85%) brightness(0.95); }
+
+.shop-oos-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(4px) saturate(85%);
+  -webkit-backdrop-filter: blur(4px) saturate(85%);
+  z-index: 2;
+}
+.shop-oos-text {
+  background: rgba(255, 255, 255, 0.9);
+  color: #111;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  font-size: 1.05rem;
+  text-transform: uppercase;
+}
+
+/* Read more disabled */
+.lp-read-more:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .shop-skeleton { animation: pulse 1500ms ease-in-out infinite; }
 .shop-skeleton .shop-skel-image { height: 220px; background: #e5e7eb; }
@@ -379,6 +411,7 @@ body.modal-open { overflow: hidden; }
 /* Responsive */
 @media (max-width: 1024px) {
   .shop-products-grid { grid-template-columns: repeat(3, 1fr); }
+  .shop-oos-text { font-size: 1rem; }
 }
 @media (max-width: 768px) {
   .shop-controls { grid-template-columns: 1fr; }
@@ -386,10 +419,12 @@ body.modal-open { overflow: hidden; }
   .shop-products-grid { grid-template-columns: repeat(2, 1fr); }
   .shop-title { font-size: 2rem; }
   .shop-modal-image { height: 320px; }
+  .shop-oos-text { font-size: 0.95rem; padding: 6px 12px; }
 }
 @media (max-width: 480px) {
   .shop-products-grid { grid-template-columns: 1fr; }
   .shop-title { font-size: 1.75rem; }
+  .shop-oos-text { font-size: 0.9rem; padding: 6px 10px; }
 }
 
 /* Mobile product page styles */

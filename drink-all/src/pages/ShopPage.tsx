@@ -481,18 +481,21 @@ const ShopPage: React.FC = () => {
                   {paginatedProducts.map((p) => {
                     const vol = parseMeasurementToMl(p.measurement, p.category);
                     const shotsLabel = vol.shots ? `≈ ${vol.shots} shot${vol.shots > 1 ? 's' : ''}` : null;
+                    const isOutOfStock = typeof p.stock === 'number' ? p.stock <= 0 : false;
                     return (
                     <motion.article
-                      className="product-card hover-lift shop-product-card"
+                      className={`product-card hover-lift shop-product-card${isOutOfStock ? ' out-of-stock' : ''}`}
                       key={p._id}
                       aria-label={p.name}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => openModal(p)}
-                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') openModal(p); }}
+                      role={isOutOfStock ? undefined : 'button'}
+                      tabIndex={isOutOfStock ? -1 : 0}
+                      onClick={isOutOfStock ? undefined : () => openModal(p)}
+                      onKeyDown={(e) => { if (!isOutOfStock && (e.key === 'Enter' || e.key === ' ')) openModal(p); }}
+                      aria-disabled={isOutOfStock}
                       initial={false}
                       variants={fadeUp}
-                      whileHover={{ y: -6 }}
+                      whileHover={isOutOfStock ? {} : { y: -6 }}
+                      style={isOutOfStock ? { pointerEvents: 'none' } : undefined}
                     >
                       <div className="product-image-container shop-product-image-wrap">
                         <LazyLoadImage src={p.image} alt={p.name} className="product-image shop-product-image" effect="blur" />
@@ -500,6 +503,12 @@ const ShopPage: React.FC = () => {
                         {typeof p.rating === 'number' && (
                           <div className="shop-rating-badge" aria-label={`Rating ${p.rating} out of 5`}>
                             <FiStar className="shop-star" /> {p.rating.toFixed(1)}
+                          </div>
+                        )}
+                        {/* Out of Stock overlay */}
+                        {isOutOfStock && (
+                          <div className="shop-oos-overlay" aria-label="Out of Stock">
+                            <span className="shop-oos-text">Out of Stock</span>
                           </div>
                         )}
                         {/* Quick View removed to simplify product listing */}
@@ -553,8 +562,10 @@ const ShopPage: React.FC = () => {
                               {isLong && (
                                 <button
                                   className="lp-read-more"
-                                  onClick={(e) => { e.stopPropagation(); openModal(p); }}
+                                  onClick={(e) => { if (!isOutOfStock) { e.stopPropagation(); openModal(p); } }}
                                   aria-label={`Read more about ${p.name}`}
+                                  disabled={isOutOfStock}
+                                  aria-disabled={isOutOfStock}
                                 >
                                   Read more
                                 </button>
@@ -567,7 +578,9 @@ const ShopPage: React.FC = () => {
                           <button
                             className="add-to-cart-button shop-cart-button"
                             aria-label={`Add ${p.name} to cart`}
-                            onClick={(e) => addToCart(p, e)}
+                            onClick={(e) => { if (!isOutOfStock) { addToCart(p, e); } }}
+                            disabled={isOutOfStock}
+                            aria-disabled={isOutOfStock}
                           >
                             <TbShoppingCartPlus size={18} /> Add to Cart
                           </button>
