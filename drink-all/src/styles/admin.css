@@ -47,6 +47,7 @@
 .btn-danger{background:#ef4444;border:none;padding:6px 8px;border-radius:8px;color:#fff;cursor:pointer}
 .btn-small{padding:6px 8px;margin-right:8px;border-radius:8px;border:1px solid #e6eef8;background:#fff;cursor:pointer;transition:background .12s ease}
 .btn-small:hover{background:#f8fafc}
+
 .button-ghost{background:transparent;border:1px solid #cbd5e1;padding:8px 10px;border-radius:8px}
 
 .modal-overlay{position:fixed;inset:0;background:rgba(2,6,23,0.5);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:1000}

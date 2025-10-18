@@ -3,6 +3,9 @@ import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import { useLocation, useParams } from 'react-router-dom';
 import '../styles/admin-controls.css';
 import AdminProductForm from './AdminProductForm';
+import { CiBeerMugFull } from 'react-icons/ci';
+import { BiSolidFileExport } from 'react-icons/bi';
+import { FiSearch, FiPlus, FiEdit, FiTrash2, FiEye } from 'react-icons/fi';
 
 const AdminProducts: React.FC = () => {
   const [products, setProducts] = useState<any[]>([]);
@@ -11,97 +14,124 @@ const AdminProducts: React.FC = () => {
   const [editing, setEditing] = useState<any | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [filterLowStock, setFilterLowStock] = useState(false);
-  const [searchMode, setSearchMode] = useState<'name'|'id'>('name');
   const [searchQuery, setSearchQuery] = useState('');
   const location = useLocation();
   const params = useParams();
 
-  const load = async () => {
-    setLoading(true);
+  async function load() {
     try {
+      setLoading(true);
+      setError(null);
       const res = await fetchWithRefresh(`${API_BASE_URL}/shop/products`, { method: 'GET' });
-      if (!res.ok) throw new Error(`Failed to load products (${res.status})`);
+      if (!res.ok) throw new Error(`Failed to load products: ${res.status}`);
       const data = await res.json();
-      setProducts(Array.isArray(data?.products) ? data.products : data?.data || []);
-    } catch (err) {
-      setError((err as Error).message || 'Failed to load products');
-    } finally { setLoading(false); }
-  };
-
-  useEffect(() => { load(); }, []);
-
-  const totalProducts = products.length;
-  const lowStock = products.filter((p: any) => typeof p.stock === 'number' && p.stock <= 5).length;
-  const avgPrice = products.reduce((s: number, p: any) => s + (Number(p.price) || 0), 0) / Math.max(1, products.length);
-
-  const formatPrice = (v?: any) => {
-    const n = Number(v) || 0;
-    try { return n.toLocaleString('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 2 }); } catch { return `₱${n.toFixed(2)}`; }
-  };
+      setProducts(Array.isArray(data?.products) ? data.products : (Array.isArray(data?.data) ? data.data : []));
+    } catch (err: any) {
+      console.error('load products error', err);
+      setError(err?.message || 'Failed to load products');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    const state: any = (location && (location as any).state) || {};
-    const openId = state?.openProductId || params?.id;
-    if (openId) {
-      const id = String(openId);
-      (async () => {
-        if (products.length === 0) await load();
-        const found = products.find((p: any) => p._id === id);
-        if (found) setEditing(found);
-        else {
-          try {
-            const r = await fetchWithRefresh(`${API_BASE_URL}/shop/products/${id}`, { method: 'GET' });
-            if (r.ok) {
-              const d = await r.json().catch(() => ({}));
-              const prod = d?.product || d?.data || d;
-              if (prod) setEditing(prod);
-            }
-          } catch (e) { /* ignore */ }
-        }
-      })();
+    load();
+  }, [params.id]);
+
+  useEffect(() => {
+    if ((location.state as any)?.openProductId && products.length) {
+      const openId = (location.state as any).openProductId;
+      const p = products.find((x:any) => String(x._id) === String(openId));
+      if (p) setEditing(p);
     }
-  }, [location, params, products.length]);
+  }, [location.state, products]);
+
+  // Reset pagination when filters/search/products change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, filterLowStock, products]);
+
+  function formatPrice(n: number) {
+    if (typeof n !== 'number' || isNaN(n)) return '—';
+    try {
+      return new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 2 }).format(n);
+    } catch {
+      return `₱${Number(n).toFixed(2)}`;
+    }
+  }
+
+  const totalProducts = products.length;
+  const lowStock = products.filter(p => typeof p.stock === 'number' && p.stock <= 5).length;
+  const avgPrice = (products.reduce((acc, p: any) => acc + (Number(p.price) || 0), 0) / Math.max(1, products.length));
+
+  // Pagination setup
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
+  const filteredProducts = (
+    filterLowStock ? products.filter((p: any) => typeof p.stock === 'number' && p.stock <= 5) : products
+  ).filter((p: any) => {
+    if (!searchQuery) return true;
+    const q = String(searchQuery).trim().toLowerCase();
+    return (
+      String(p.name || '').toLowerCase().includes(q) ||
+      String(p._id || '').toLowerCase().includes(q)
+    );
+  });
+  const pageCount = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE);
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const pageProducts = pageCount > 1 ? filteredProducts.slice(startIndex, startIndex + ITEMS_PER_PAGE) : filteredProducts;
 
   const onDelete = async (id: string) => {
-    if (!confirm('Delete product? This action cannot be undone.')) return;
+    if (!window.confirm('Delete this product?')) return;
     try {
       const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/product/${id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error(`Delete failed (${res.status})`);
+      if (!res.ok) throw new Error(`Failed to delete: ${res.status}`);
       await load();
-      alert('Deleted');
-    } catch (err) { alert((err as Error).message || 'Delete failed'); }
+    } catch (err) {
+      console.error('delete product error', err);
+      alert('Failed to delete product');
+    }
   };
 
   return (
     <div className="admin-panel container">
       <div className="admin-panel-header">
-        <h2>Products</h2>
         <div>
-          <button className="btn-primary" onClick={() => setShowCreate(true)}>Create product</button>
+          <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}><CiBeerMugFull /> Products</h2>
+          <div className="admin-sub">Manage products, stock and details</div>
         </div>
       </div>
 
       {loading && <div className="admin-loading"></div>}
       {error && <div className="error">{error}</div>}
 
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', margin: '12px 0' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: '1px solid #e5e7eb', borderRadius: 8, padding: '6px 10px' }}>
+          <FiSearch />
+          <input
+            placeholder={'Search by name or product ID...'}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            style={{ border: 'none', outline: 'none' }}
+          />
+        </div>
+         <button className="btn-small" onClick={() => {
+               const rows = products.filter((p: any) => typeof p.stock === 'number' && p.stock <= 5).map((p: any) => ({ id: p._id, name: p.name, stock: p.stock || 0, price: p.price || 0 }));
+               if (!rows.length) return alert('No low stock products to export');
+               const header = ['id','name','stock','price'];
+               const rowStrings = rows.map((r: any) => header.map((h: string) => `"${String((r as any)[h] ?? '').replace(/\"/g,'\"\"')}"`).join(','));
+               const csv = [header.join(',')].concat(rowStrings).join('\n'); const blob = new Blob([csv], { type: 'text/csv' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `low_stock_products.csv`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+             }} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+           <BiSolidFileExport />
+           <span>Export Low Stock CSV</span>
+         </button>
+         <button className="btn-primary" onClick={() => setShowCreate(true)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+           <FiPlus />
+           <span>Create product</span>
+         </button>
+       </div>
+
       <div style={{ marginBottom: 12 }}>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
-          <input placeholder={searchMode === 'name' ? 'Search by name...' : 'Search by product ID...'} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #ddd', minWidth: 220 }} />
-          <div style={{ display: 'flex', gap: 6 }}>
-            <button className={`btn-small ${searchMode === 'name' ? 'active' : ''}`} onClick={() => setSearchMode('name')}>Name</button>
-            <button className={`btn-small ${searchMode === 'id' ? 'active' : ''}`} onClick={() => setSearchMode('id')}>Product ID</button>
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
-          <button className="btn-small" onClick={() => load()}>Refresh</button>
-          <button className="btn-small" onClick={() => {
-            const rows = products.filter((p: any) => typeof p.stock === 'number' && p.stock <= 5).map((p: any) => ({ id: p._id, name: p.name, stock: p.stock || 0, price: p.price || 0 }));
-            if (!rows.length) return alert('No low stock products to export');
-            const header = ['id','name','stock','price'];
-            const rowStrings = rows.map((r: any) => header.map((h: string) => `"${String((r as any)[h] ?? '').replace(/"/g,'""')}"`).join(','));
-            const csv = [header.join(',')].concat(rowStrings).join('\n'); const blob = new Blob([csv], { type: 'text/csv' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `low_stock_products.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-          }}>Export Low Stock CSV</button>
-        </div>
 
         {/* KPI summary - match admin dashboard minimalist cards */}
         <div className="kpis" style={{ marginBottom: 12 }}>
@@ -136,35 +166,48 @@ const AdminProducts: React.FC = () => {
           </tr>
         </thead>
         <tbody>
-          {(
-            (filterLowStock ? products.filter((p: any) => typeof p.stock === 'number' && p.stock <= 5) : products)
-              .filter((p: any) => {
-                if (!searchQuery) return true;
-                const q = String(searchQuery).trim().toLowerCase();
-                if (searchMode === 'id') return String(p._id || '').toLowerCase().includes(q);
-                return String(p.name || '').toLowerCase().includes(q);
-              })
-          ).map((p: any) => (
-              <tr key={p._id}>
-              <td className="td-image"><img src={p.image} alt={p.name} style={{ width: 72, height: 48, objectFit: 'cover', borderRadius: 8 }} /></td>
-              <td style={{ maxWidth: 350 }}>
+          {pageProducts.map((p: any) => (
+            <tr key={p._id}>
+              <td className="td-image" style={{ textAlign: 'center', verticalAlign: 'middle' }}>
+                <img src={p.image} alt={p.name} />
+              </td>
+              <td style={{ maxWidth: 350, verticalAlign: 'middle' }}>
                 <div style={{ fontWeight: 600 }}>{p.name}</div>
                 <div className="muted" style={{ fontSize: 13, marginTop: 6 }}>ID: {p._id}</div>
               </td>
-              <td>{p.category || '\u2014'}</td>
-              <td style={{ whiteSpace: 'nowrap' }}>{formatPrice(p.price)}</td>
-              <td>{p.stock ?? '\u2014'}</td>
-              <td>
-                <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                  <button className="btn-small" style={{ padding: '6px 10px', borderRadius: 8, background: '#0ea5e9', color: '#fff', border: 'none' }} onClick={() => setEditing(p)}>Edit</button>
-                  <button className="btn-danger btn-small" style={{ padding: '6px 10px', borderRadius: 8 }} onClick={() => onDelete(p._id)}>Delete</button>
-                  <button className="btn-small" style={{ padding: '6px 10px', borderRadius: 8 }} onClick={() => window.open(p.image || '#', '_blank')}>Preview</button>
+              <td style={{ verticalAlign: 'middle' }}>{p.category || '\u2014'}</td>
+              <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{formatPrice(p.price)}</td>
+              <td style={{ verticalAlign: 'middle' }}>{p.stock ?? '\u2014'}</td>
+              <td style={{ textAlign: 'center', verticalAlign: 'middle' }}>
+                <div style={{ display: 'flex', justifyContent: 'center', gap: 6, alignItems: 'center' }}>
+                  <button className="btn-small" style={{ padding: '6px 10px', borderRadius: 8, background: '#0ea5e9', color: '#fff', border: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }} onClick={() => setEditing(p)}>
+                    <FiEdit />
+                    <span>Edit</span>
+                  </button>
+                  <button className="btn-danger" style={{ padding: '6px 10px', borderRadius: 8, display: 'inline-flex', alignItems: 'center', gap: 6 }} onClick={() => onDelete(p._id)}>
+                    <FiTrash2 />
+                    <span>Delete</span>
+                  </button>
+                  <button className="btn-small" style={{ padding: '6px 10px', borderRadius: 8, display: 'inline-flex', alignItems: 'center', gap: 6 }} onClick={() => window.open(p.image || '#', '_blank')}>
+                    <FiEye />
+                    <span>Preview</span>
+                  </button>
                 </div>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+
+      {pageCount > 1 && (
+        <div className="pagination" style={{ display: 'flex', gap: 6, justifyContent: 'center', marginTop: 12 }}>
+          <button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>Prev</button>
+          {Array.from({ length: pageCount }).map((_, i) => (
+            <button key={i} onClick={() => setCurrentPage(i + 1)} disabled={currentPage === i + 1}>{i + 1}</button>
+          ))}
+          <button onClick={() => setCurrentPage(p => Math.min(pageCount, p + 1))} disabled={currentPage === pageCount}>Next</button>
+        </div>
+      )}
 
       {showCreate && (
         <AdminProductForm onClose={() => { setShowCreate(false); }} onSaved={async () => { setShowCreate(false); await load(); }} />
