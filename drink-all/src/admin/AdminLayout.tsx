@@ -16,7 +16,7 @@ const AdminLayout: React.FC = () => {
   return (
     <ProtectedLayout endpoint="/protected/dashboard">
       {({ user, isLoading, logout }) => {
-        if (isLoading) return <div className="da-admin-loading">Loading admin...</div>;
+        if (isLoading) return <div className="da-admin-loading"></div>;
         // If not admin role, show forbidden
         if (!user || user.role !== 'admin') {
           return (

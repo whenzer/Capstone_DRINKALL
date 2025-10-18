@@ -81,7 +81,7 @@ const AdminProducts: React.FC = () => {
         </div>
       </div>
 
-      {loading && <div className="admin-loading">Loading…</div>}
+      {loading && <div className="admin-loading"></div>}
       {error && <div className="error">{error}</div>}
 
       <div style={{ marginBottom: 12 }}>
