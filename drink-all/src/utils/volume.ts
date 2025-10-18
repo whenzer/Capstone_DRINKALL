@@ -22,7 +22,21 @@ const unitMap: { [key: string]: number } = {
 // Default shot size in ml (common ranges: 25-44 ml). We'll pick 30 ml as standard.
 export const DEFAULT_SHOT_ML = 30;
 
-export function parseMeasurementToMl(input?: string | null): VolumeResult {
+// Default shot sizes by category (ml). These are approximations and can be tuned.
+export const CATEGORY_SHOT_ML: { [category: string]: number } = {
+  spirits: 30, // standard spirit shot
+  wine: 150, // approximate small wine glass
+  beer: 330, // typical bottle/can
+  'non-alcoholic': 250, // generic serving size for non-alcoholic beverages
+};
+
+/**
+ * Parse measurement and compute volume and approximate shots.
+ * @param input measurement string (e.g., '750ml', '0.75 L')
+ * @param category optional product category to choose shot size
+ * @param shotMl optional explicit shot ml override
+ */
+export function parseMeasurementToMl(input?: string | null, category?: string | null, shotMl?: number): VolumeResult {
   if (!input || typeof input !== 'string') return { ml: null, shots: null, formatted: null };
   const s = input.trim().toLowerCase();
 
@@ -84,7 +98,15 @@ export function parseMeasurementToMl(input?: string | null): VolumeResult {
   const ml = value * multiplier;
   if (!isFinite(ml) || ml <= 0) return { ml: null, shots: null, formatted: null };
 
-  const shots = Math.round(ml / DEFAULT_SHOT_ML);
+  // Determine shot size: explicit override > category mapping > default
+  let chosenShotMl = DEFAULT_SHOT_ML;
+  if (typeof shotMl === 'number' && isFinite(shotMl) && shotMl > 0) chosenShotMl = shotMl;
+  else if (category) {
+    const key = category.toLowerCase();
+    if (key in CATEGORY_SHOT_ML) chosenShotMl = CATEGORY_SHOT_ML[key];
+  }
+
+  const shots = Math.round(ml / chosenShotMl);
   const formatted = `${ml} ml`;
   return { ml, shots, formatted };
 }

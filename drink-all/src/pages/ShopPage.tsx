@@ -479,7 +479,7 @@ const ShopPage: React.FC = () => {
                   variants={stagger}
                 >
                   {paginatedProducts.map((p) => {
-                    const vol = parseMeasurementToMl(p.measurement);
+                    const vol = parseMeasurementToMl(p.measurement, p.category);
                     const shotsLabel = vol.shots ? `≈ ${vol.shots} shot${vol.shots > 1 ? 's' : ''}` : null;
                     return (
                     <motion.article
