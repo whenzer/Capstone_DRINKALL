@@ -9,9 +9,25 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Force a static light color palette to avoid automatic dark mode inversion
+   Some system/browser dark modes can make UI elements black. We explicitly
+   set light theme variables and apply them to elements so the UI remains
+   light regardless of the user's OS color scheme. */
+:root {
+  --bg: #ffffff;
+  --text: #213547;
+  --muted: #6b7280;
+  --primary: #ff6b00;
+  --accent: #646cff;
+  --card: #f9f9f9;
+  --border: #e6e9ee;
+  --button-bg: #f9f9f9;
+  --button-text: #213547;
+}
+
 a {
   font-weight: 500;
-  color: #333;
+  color: var(--text);
   text-decoration: inherit;
 }
 
@@ -23,6 +39,8 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  background-color: var(--bg);
+  color: var(--text);
 }
 
 /* Smooth anchor navigation across routes */
@@ -56,7 +74,8 @@ button {
   font-size: 1em;
   font-weight: 500;
   font-family: inherit;
-  background-color: #1a1a1a;
+  background-color: var(--button-bg);
+  color: var(--button-text);
   cursor: pointer;
   transition: border-color 0.25s;
 }
@@ -68,15 +87,11 @@ button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
-  }
-}
+/* Prevent browser-level prefers-color-scheme from changing the app colors.
+   We intentionally ignore prefers-color-scheme and rely on the variables above. */
+
+a:hover { color: var(--primary); }
+
+/* Minimal utility classes to make sure other components can rely on these vars */
+.muted { color: var(--muted); }
+.badge { background: var(--card); border: 1px solid var(--border); color: var(--text); }
