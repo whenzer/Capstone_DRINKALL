@@ -11,6 +11,8 @@ const AdminProducts: React.FC = () => {
   const [editing, setEditing] = useState<any | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [filterLowStock, setFilterLowStock] = useState(false);
+  const [searchMode, setSearchMode] = useState<'name'|'id'>('name');
+  const [searchQuery, setSearchQuery] = useState('');
   const location = useLocation();
   const params = useParams();
 
@@ -84,6 +86,13 @@ const AdminProducts: React.FC = () => {
 
       <div style={{ marginBottom: 12 }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
+          <input placeholder={searchMode === 'name' ? 'Search by name...' : 'Search by product ID...'} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #ddd', minWidth: 220 }} />
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button className={`btn-small ${searchMode === 'name' ? 'active' : ''}`} onClick={() => setSearchMode('name')}>Name</button>
+            <button className={`btn-small ${searchMode === 'id' ? 'active' : ''}`} onClick={() => setSearchMode('id')}>Product ID</button>
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
           <button className="btn-small" onClick={() => load()}>Refresh</button>
           <button className="btn-small" onClick={() => {
             const rows = products.filter((p: any) => typeof p.stock === 'number' && p.stock <= 5).map((p: any) => ({ id: p._id, name: p.name, stock: p.stock || 0, price: p.price || 0 }));
@@ -127,12 +136,20 @@ const AdminProducts: React.FC = () => {
           </tr>
         </thead>
         <tbody>
-          {(filterLowStock ? products.filter((p: any) => typeof p.stock === 'number' && p.stock <= 5) : products).map((p: any) => (
-            <tr key={p._id}>
+          {(
+            (filterLowStock ? products.filter((p: any) => typeof p.stock === 'number' && p.stock <= 5) : products)
+              .filter((p: any) => {
+                if (!searchQuery) return true;
+                const q = String(searchQuery).trim().toLowerCase();
+                if (searchMode === 'id') return String(p._id || '').toLowerCase().includes(q);
+                return String(p.name || '').toLowerCase().includes(q);
+              })
+          ).map((p: any) => (
+              <tr key={p._id}>
               <td className="td-image"><img src={p.image} alt={p.name} style={{ width: 72, height: 48, objectFit: 'cover', borderRadius: 8 }} /></td>
               <td style={{ maxWidth: 350 }}>
                 <div style={{ fontWeight: 600 }}>{p.name}</div>
-                <div className="muted" style={{ fontSize: 13, marginTop: 6 }}>{p.description ? (String(p.description).slice(0, 120) + (String(p.description).length > 120 ? '\u2026' : '')) : ''}</div>
+                <div className="muted" style={{ fontSize: 13, marginTop: 6 }}>ID: {p._id}</div>
               </td>
               <td>{p.category || '\u2014'}</td>
               <td style={{ whiteSpace: 'nowrap' }}>{formatPrice(p.price)}</td>

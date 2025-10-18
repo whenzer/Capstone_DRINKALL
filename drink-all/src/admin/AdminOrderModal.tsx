@@ -88,6 +88,7 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
                       {it.productId?.image ? <img src={it.productId.image} alt={it.productId.name} style={{ width: 64, height: 48, objectFit: 'cover', borderRadius: 6 }} /> : null}
                       <div>
                         <strong>{it.productId?.name || 'Unnamed product'}</strong>
+                        <div className="muted">ID: {typeof it.productId === 'string' ? it.productId : (it.productId?._id || '')}</div>
                         <div className="muted">{it.productId?.category || ''} · {it.productId?.measurement || ''}</div>
                         <div className="muted">Qty: {it.quantity} · Unit: {formatPrice(it.price)} · Line: {formatPrice((it.price||0) * (it.quantity||1))}</div>
                       </div>
