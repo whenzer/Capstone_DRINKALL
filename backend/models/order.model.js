@@ -64,9 +64,11 @@ const orderSchema = new mongoose.Schema({
     }
 }, { timestamps: true });
 
-// pre-save hook to calculate total amount
+// calculate total only if the order is new
 orderSchema.pre('save', function (next) {
-    this.totalAmount = this.items.reduce((total, item) => total + (item.price * item.quantity), 0) + this.shippingFee;
+    if (this.isNew) {
+        this.totalAmount = this.items.reduce((total, item) => total + (item.price * item.quantity), 0) + this.shippingFee;
+    }
     next();
 });
 

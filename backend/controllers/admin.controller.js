@@ -119,7 +119,6 @@ export const reEvaluateOrders = async (req, res) => {
       if (order.status === 'Pending') {
         order.totalAmount = order.items.reduce((total, item) => total + (item.price * item.quantity), 0) + order.shippingFee;
       }
-
       await order.save();
 
     }
