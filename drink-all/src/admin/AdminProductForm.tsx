@@ -115,32 +115,55 @@ const AdminProductForm: React.FC<Props> = ({ product = null, onClose, onSaved })
 
     setSaving(true);
     try {
+      // Build payload using the prepared imageToSend
       const imageToSend = image.trim();
 
-      // Build payload using the prepared imageToSend
-      const payload: any = {
-        name: name.trim(),
-        price: Number(price) || 0,
-        // backend expects a number; send 0 when left blank
-        stock: (stock === '' ? 0 : Number(stock)),
-        category: category.trim(),
-        description: description.trim(),
-        image: imageToSend,
-        measurement: measurement.trim(),
-        origin: origin,
-      };
-
       if (!product) {
+        // Create must send full payload
+        const payload: any = {
+          name: name.trim(),
+          price: Number(price) || 0,
+          stock: (stock === '' ? 0 : Number(stock)),
+          category: category.trim(),
+          description: description.trim(),
+          image: imageToSend,
+          measurement: measurement.trim(),
+          origin: origin,
+        };
+
         const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/createproduct`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data?.message || `Create failed (${res.status})`);
         if (onSaved) onSaved(data?.product || payload);
       } else {
+        // For updates, only send fields that actually changed to avoid backend errors
+        const updatePayload: any = {};
+        if (name.trim() !== (product.name || '')) updatePayload.name = name.trim();
+        const prodPrice = typeof product.price !== 'undefined' && product.price !== null ? String(product.price) : '';
+        if (price !== prodPrice) updatePayload.price = price === '' ? 0 : Number(price);
+        const prodStock = typeof product.stock !== 'undefined' && product.stock !== null ? String(product.stock) : '';
+        if (stock !== prodStock) updatePayload.stock = stock === '' ? 0 : Number(stock);
+        if (category.trim() !== (product.category || '')) updatePayload.category = category.trim();
+        if (description.trim() !== (product.description || '')) updatePayload.description = description.trim();
+        if (measurement.trim() !== (product.measurement || '')) updatePayload.measurement = measurement.trim();
+        if (origin !== (product.origin || 'local')) updatePayload.origin = origin;
+
+        // Only include image if user uploaded a new file (we track this via fileName)
+        if (fileName) {
+          updatePayload.image = imageToSend;
+        }
+
+        if (Object.keys(updatePayload).length === 0) {
+          // Nothing changed
+          onClose();
+          return;
+        }
+
         // UPDATE route per admin.route.js
-        const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/product/update/${product._id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/product/update/${product._id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updatePayload) });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data?.message || `Update failed (${res.status})`);
-        if (onSaved) onSaved(data?.product || Object.assign({}, product, payload));
+        if (onSaved) onSaved(data?.product || Object.assign({}, product, updatePayload));
       }
       onClose();
     } catch (err) {
