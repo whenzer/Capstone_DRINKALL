@@ -84,7 +84,7 @@ export const deleteProduct = async (req, res) => {
     try {
         const product = await Product.findByIdAndDelete(id);
         const order = await Order.updateMany(
-            { 'items.productId': id },
+            { 'items.productId': id, 'status': 'Pending' },
             { $pull: { items: { productId: id } } }
         );
         if (!product) {
@@ -101,9 +101,8 @@ export const deleteProduct = async (req, res) => {
 export const reEvaluateOrders = async (req, res) => {
   try {
     // Only process orders that are still pending
-    const orders = await Order.find();
+    const orders = await Order.find({ status: 'Pending' });
     for (const order of orders) {
-      let isUpdated = false;
       // Check each item in the order
       for (const item of order.items) {
         const product = await Product.findById(item.productId);
@@ -112,7 +111,6 @@ export const reEvaluateOrders = async (req, res) => {
             { 'items.productId': item.productId },
             { $pull: { items: { productId: item.productId } } }
           );
-          isUpdated = true;
           continue; // Skip to next item
         }
       }

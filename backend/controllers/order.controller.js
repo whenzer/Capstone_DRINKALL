@@ -36,7 +36,6 @@ export const checkout = async (req, res) => {
             ['beer', 'wine', 'spirits'].includes(cartItem.item.category) && 
             req.body.selectedItems.some(selected => selected.cartId === cartItem._id.toString())
         );
-        console.log("User age:", userDetails.age, "Has alcohol in cart:", hasAlcohol);
         if (hasAlcohol && userDetails.age < 18) {
             return res.status(403).json({ success: false, message: "You must be at least 18 years old to purchase alcoholic products." });
         }
@@ -213,7 +212,6 @@ export const getOrderReceipt = async (req, res) => {
         if (!order.paymentIntentId) return res.status(404).json({ success: false, message: 'Payment intent not found' });
         try {
             const pi = await stripeClient.paymentIntents.retrieve(order.paymentIntentId);
-            console.log('Payment Intent:', pi);
             let charge = null;
             // Prefer latest_charge id if present (some PI shapes include latest_charge but empty charges.data)
             if (pi?.latest_charge) {
@@ -227,9 +225,7 @@ export const getOrderReceipt = async (req, res) => {
             if (!charge && pi?.charges?.data && pi.charges.data.length) {
                 charge = pi.charges.data[0];
             }
-            console.log('Charge:', charge);
             const receiptUrl = charge?.receipt_url || null;
-            console.log('Receipt URL:', receiptUrl);
             if (!receiptUrl) return res.status(404).json({ success: false, message: 'Receipt not available' });
             return res.status(200).json({ success: true, receiptUrl });
         } catch (err) {
