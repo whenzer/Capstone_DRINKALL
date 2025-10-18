@@ -97,6 +97,41 @@ export const deleteProduct = async (req, res) => {
     }
 }
 
+
+export const reEvaluateOrders = async (req, res) => {
+  try {
+    // Only process orders that are still pending
+    const orders = await Order.find();
+    for (const order of orders) {
+      let isUpdated = false;
+      // Check each item in the order
+      for (const item of order.items) {
+        const product = await Product.findById(item.productId);
+        if (!product) {
+          await Order.updateMany(
+            { 'items.productId': item.productId },
+            { $pull: { items: { productId: item.productId } } }
+          );
+          isUpdated = true;
+          continue; // Skip to next item
+        }
+      }
+      if (order.status === 'Pending') {
+        order.totalAmount = order.items.reduce((total, item) => total + (item.price * item.quantity), 0) + order.shippingFee;
+      }
+
+      await order.save();
+
+    }
+    
+    res.status(200).json({ success: true, message: 'Orders re-evaluated successfully' });
+  } catch (error) {
+    console.error('Error re-evaluating orders:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+};
+
+
 export const updateProduct = async (req, res) => {
     // able to update name, description, category, price, image(delete old image and upload new one, the old image is a cloudinary link), measurement, origin and stock
     const { id } = req.params;

@@ -158,6 +158,25 @@ const AdminOrders: React.FC = () => {
     } catch (err) { showToast((err as Error).message || 'Failed to process'); }
   };
 
+  const handleReevaluate = async () => {
+    if (!confirm('Re-evaluate order statuses for all orders? This will trigger backend checks and may update order statuses. Continue?')) return;
+    setLoading(true);
+    try {
+      const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/reevaluate-orders`, { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.message || `Re-evaluate failed (${res.status})`);
+      showToast(data?.message || 'Re-evaluation started');
+      // reload orders
+      const r2 = await fetchWithRefresh(`${API_BASE_URL}/api/admin/orders`, { method: 'GET' });
+      const d2 = await r2.json().catch(() => ({}));
+      setOrders(Array.isArray(d2?.orders) ? d2.orders : orders);
+    } catch (err) {
+      showToast((err as Error).message || 'Failed to re-evaluate orders');
+    } finally {
+      setLoading(false);
+    }
+  };
+
 
   return (
     <div className="admin-panel container">
@@ -194,6 +213,7 @@ const AdminOrders: React.FC = () => {
           <label>Start: <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} /></label>
           <label>End: <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} /></label>
           <button className="btn-small" onClick={async () => { setLoading(true); try { const r = await fetchWithRefresh(`${API_BASE_URL}/api/admin/orders`, { method: 'GET' }); const d = await r.json().catch(() => ({})); setOrders(Array.isArray(d?.orders) ? d.orders : orders); } catch {} finally { setLoading(false); } }}>Refresh</button>
+          <button className="btn-small" onClick={handleReevaluate}>Re-evaluate</button>
           <button className="btn-small" onClick={() => {
             // Export Processing / Paid Shipments in range — only include orders that are processing or paid (exclude Pending)
             const filtered = ordersInRange.filter(o => { const s = String(o.status || '').toLowerCase(); return s === 'processing' || s === 'paid'; });
