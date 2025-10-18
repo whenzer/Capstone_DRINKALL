@@ -108,7 +108,7 @@ const AdminOrderDetail: React.FC = () => {
               <p><strong>Status:</strong> <span className={`badge status-${String(order.status || '').replace(/\s+/g,'-').toLowerCase()}`}>{order.status}</span></p>
               <p><strong>Payment:</strong> {order.paymentMethod || 'Unknown'}</p>
               <p><strong>Customer:</strong> {order.user?.firstname || ''} {order.user?.lastname || ''}</p>
-              <div className="muted" style={{ marginTop: 8 }}>{order.user?.email} · {order.user?.contact}</div>
+              <div className="muted" style={{ marginTop: 8 }}>{order.user?.email} · {order.user?.contact} · Age: {order.user?.age} </div>
               <div style={{ marginTop: 8 }}><strong>Address:</strong> {order.user?.address || '—'}</div>
               <div style={{ marginTop: 12 }}>
                 <strong>Shipping</strong>
