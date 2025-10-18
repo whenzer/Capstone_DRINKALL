@@ -23,7 +23,7 @@ export const shipOrder = async (req, res) => {
         if (!order) {
             return res.status(404).json({ success: false, message: "Order not found" });
         }
-        if (order.status === "Pending" || order.status === "Processing" || order.status === "Paid") {
+        if ( order.status === "Processing" || order.status === "Paid") {
             // Create a tracking entry using AfterShip
             const trackingData = await afterShip.tracking.createTracking({
                 slug,
@@ -38,7 +38,10 @@ export const shipOrder = async (req, res) => {
       order.slug = slug;
       await order.save();
       return res.status(200).json({ success: true, message: "Order shipped successfully", trackingData });
-    } else {
+    } else if( order.status === "Pending"){
+      return res.status(400).json({ success: false, message: "Order is still pending payment." });
+    }
+    else {
       return res.status(400).json({ success: false, message: "Order is already shipped." });
     }
         
@@ -145,11 +148,13 @@ export const markOrderAsProcessing = async (req, res) => {
         if (order.status !== "Paid" && order.paymentMethod === "Card") {
             return res.status(400).json({ success: false, message: "Card payment but not yet paid" });
         }
-        order.status = "Processing";
-        await order.save();
-        res.status(200).json({ success: true, message: "Order marked as Processing" });
-    }
-    catch (error) {
+        if(order.status === "Pending" || order.status === "Paid") {
+            order.status = "Processing";
+            await order.save();
+            return res.status(200).json({ success: true, message: "Order marked as Processing" });
+        }
+        return res.status(400).json({ success: false, message: "Order is already processing or shipped." });
+    } catch (error) {
         console.error("Error updating order status:", error);
         res.status(500).json({ success: false, message: "Internal server error" });
     }
