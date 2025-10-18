@@ -80,10 +80,14 @@ export const deleteProduct = async (req, res) => {
     const { id } = req.params;
     try {
         const product = await Product.findByIdAndDelete(id);
+        const order = await Order.updateMany(
+            { 'items.productId': id },
+            { $pull: { items: { productId: id } } }
+        );
         if (!product) {
             return res.status(404).json({ success: false, message: "Product not found" });
         }
-        res.status(200).json({ success: true, message: "Product deleted successfully" });
+        res.status(200).json({ success: true, message: "Product deleted successfully. orders affected: " + order.nModified });
     } catch (error) {
         console.error("Error deleting product:", error);
         res.status(500).json({ success: false, message: "Internal server error" });
