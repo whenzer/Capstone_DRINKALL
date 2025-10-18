@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import ShipModal from './ShipModal';
+import { formatDatePH } from '../utils/formatDatePH';
 
 interface Props { orderId: string; onClose: () => void; onUpdated?: () => void }
 
@@ -57,6 +58,11 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
               <div className={`badge status-${String(order.status||'').replace(/\s+/g,'-').toLowerCase()}`}>{order.status}</div>
               <div className={`badge payment-${String(order.paymentMethod||'').replace(/\s+/g,'-').toLowerCase()}`}>{order.paymentMethod}</div>
               <div style={{ marginLeft: 'auto' }}>{formatPrice(order.totalAmount)}</div>
+            </div>
+
+            <div style={{ marginTop: 8, color: '#555' }}>
+              <small>Created: {formatDatePH(order.createdAt)}</small>
+              {order.updatedAt && <small style={{ marginLeft: 12 }}>Updated: {formatDatePH(order.updatedAt)}</small>}
             </div>
 
             <section style={{ marginTop: 12 }}>

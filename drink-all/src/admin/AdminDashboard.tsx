@@ -3,6 +3,7 @@ import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import '../styles/admin-dashboard.css';
 import { useNavigate } from 'react-router-dom';
 import SalesChart from './SalesChart';
+import { formatDatePH } from '../utils/formatDatePH';
 
 interface StatResp {
   success: boolean;
@@ -126,9 +127,9 @@ const AdminDashboard: React.FC = () => {
     // for month and year, format labels nicer
     const out = entries.map(([k, amount]) => {
       if (chartGranularity === 'month') {
-        // format YYYY-MM to 'Mon YYYY'
+        // format YYYY-MM to 'Mon YYYY' in PH locale/timezone
         const [y,m] = k.split('-');
-        const label = new Date(Number(y), Number(m)-1, 1).toLocaleString('en-US', { month: 'short', year: 'numeric' });
+        const label = new Date(Number(y), Number(m)-1, 1).toLocaleString('en-PH', { month: 'short', year: 'numeric', timeZone: 'Asia/Manila' });
         return { date: k, label, amount };
       }
       if (chartGranularity === 'year') {
@@ -478,7 +479,7 @@ const AdminDashboard: React.FC = () => {
                       <React.Fragment key={t.id}>
                         <tr>
                           <td className="mono">{t.id}</td>
-                          <td>{new Date(t.createdAt).toLocaleString()}</td>
+                          <td>{formatDatePH(t.createdAt)}</td>
                           <td>
                             <div>{formatPrice(t.amount)}</div>
                             <div className="muted" style={{ fontSize: 12 }}>{`Shipping: ${formatPrice(t.shippingFee ?? 0)} — Net: ${formatPrice(typeof t.netAmount !== 'undefined' ? t.netAmount : ((t.amount || 0) - (t.refundedAmount || 0) - (t.shippingFee || 0)))}`}</div>
@@ -596,7 +597,7 @@ const AdminDashboard: React.FC = () => {
                             <React.Fragment key={c.id}>
                               <tr>
                                 <td className="mono"><button className="linkish" onClick={() => navigate(`/admin/orders/${c.id}`)}>{c.id}</button></td>
-                                <td>{new Date(c.date).toLocaleString()}</td>
+                                <td>{formatDatePH(c.date)}</td>
                                 <td>
                                   <div>{formatPrice(c.amount)}</div>
                                   <div className="muted" style={{ fontSize: 12 }}>{`Shipping: ${formatPrice(c.shippingFee)} — Net: ${formatPrice(c.net)}`}</div>

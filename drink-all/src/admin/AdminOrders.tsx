@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import AdminOrderModal from './AdminOrderModal';
 import ShipModal from './ShipModal';
+import { formatDatePH } from '../utils/formatDatePH';
+import '../styles/admin-controls.css';
 import { FiSearch, FiFilter } from 'react-icons/fi';
 import { PiShoppingBag } from 'react-icons/pi';
 
@@ -18,12 +20,38 @@ interface OrderItem {
   paymentMethod?: string;
   slug?: string;
   paymentIntentId?: string;
+  // possible alternate date fields from different backends
+  updatedAt?: string;
+  lastUpdate?: string;
+  deliveryDate?: string;
 }
 
 const AdminOrders: React.FC = () => {
   const [orders, setOrders] = useState<OrderItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [startDate, setStartDate] = useState<string>(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0,10));
+  const [endDate, setEndDate] = useState<string>(() => new Date().toISOString().slice(0,10));
+
+  // KPIs
+  const ordersInRange = useMemo(() => {
+    const sd = new Date(startDate);
+    const ed = new Date(endDate);
+    ed.setHours(23,59,59,999);
+    return orders.filter(o => {
+      const d = new Date(o.createdAt || o.updatedAt || 0);
+      // compare using UTC timestamps (dates may be stored as ISO strings)
+      return d >= sd && d <= ed;
+    });
+  }, [orders, startDate, endDate]);
+
+  const totalOrders = ordersInRange.length;
+  const pendingShipments = ordersInRange.filter(o => {
+    const s = String(o.status || '').toLowerCase();
+    return s === 'processing' || s === 'paid' || s === 'pending';
+  }).length;
+  const avgOrderValue = ordersInRange.reduce((s, o) => s + (Number(o.totalAmount) || 0), 0) / Math.max(1, ordersInRange.length);
+  const totalRevenue = ordersInRange.reduce((s, o) => s + (Number(o.totalAmount) || 0), 0);
 
   useEffect(() => {
     (async () => {
@@ -43,6 +71,10 @@ const AdminOrders: React.FC = () => {
 
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('All');
+  const togglePendingShipments = () => {
+    if (statusFilter === 'Processing') setStatusFilter('All');
+    else setStatusFilter('Processing');
+  };
 
   const statuses = useMemo(() => {
     const s = new Set<string>();
@@ -127,6 +159,45 @@ const AdminOrders: React.FC = () => {
       {error && <div className="error">{error}</div>}
       {!loading && filtered.length === 0 && <div className="admin-loading">No orders found.</div>}
 
+      {/* KPI summary */}
+      <div style={{ marginBottom: 12 }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
+          <label>Start: <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} /></label>
+          <label>End: <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} /></label>
+          <button className="btn-small" onClick={async () => { setLoading(true); try { const r = await fetchWithRefresh(`${API_BASE_URL}/api/admin/orders`, { method: 'GET' }); const d = await r.json().catch(() => ({})); setOrders(Array.isArray(d?.orders) ? d.orders : orders); } catch {} finally { setLoading(false); } }}>Refresh</button>
+          <button className="btn-small" onClick={() => {
+            // Export Pending Shipments in range
+            const rows = ordersInRange.filter(o => { const s = String(o.status || '').toLowerCase(); return s === 'processing' || s === 'paid' || s === 'pending'; }).map(o => ({ id: o._id, date: formatDatePH(o.createdAt || o.updatedAt || ''), amount: o.totalAmount || 0, status: o.status || '', customerId: o.user?._id || '', method: o.paymentMethod || '' }));
+            if (!rows.length) return alert('No pending shipments to export');
+            const header = ['id','date','amount','status','customerId','method'];
+            const rowStrings = rows.map(r => header.map(h => `"${String((r as any)[h] ?? '').replace(/"/g,'""')}"`).join(','));
+            const csv = [header.join(',')].concat(rowStrings).join('\n'); const blob = new Blob([csv], { type: 'text/csv' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `pending_shipments_${startDate}_${endDate}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+          }}>Export Pending CSV</button>
+        </div>
+  <div className="kpis">
+        <div className="kpi-card">
+          <div className="kpi-title">Total Orders</div>
+          <div className="kpi-value">{totalOrders}</div>
+          <div className="kpi-sub">Orders in selected view</div>
+        </div>
+        <div className={`kpi-card clickable ${statusFilter === 'Processing' ? 'active' : ''}`} role="button" tabIndex={0} onClick={togglePendingShipments} onKeyDown={(e) => { if (e.key === 'Enter') togglePendingShipments(); }}>
+          <div className="kpi-title">Pending Shipments</div>
+          <div className="kpi-value">{pendingShipments}</div>
+          <div className="kpi-sub">Processing / Paid</div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-title">Avg Order</div>
+          <div className="kpi-value">{isNaN(avgOrderValue) ? '—' : `₱${avgOrderValue.toFixed(2)}`}</div>
+          <div className="kpi-sub">Average order value</div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-title">Revenue</div>
+          <div className="kpi-value">{formatPrice(totalRevenue)}</div>
+          <div className="kpi-sub">Total order value</div>
+        </div>
+        </div>
+      </div>
+
       <div className="orders-grid">
         {pageItems.map((o) => (
           <div key={o._id} className="order-card clickable" onClick={() => setViewOrderId(o._id)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setViewOrderId(o._id); }}>
@@ -143,46 +214,41 @@ const AdminOrders: React.FC = () => {
             </div>
             <div className="order-info">
               <div>{Array.isArray(o.items) ? o.items.length : '—'} items • <strong>{formatPrice((o as any).totalAmount)}</strong></div>
-              <div className="muted order-date">{o.createdAt ? new Date(o.createdAt).toLocaleString() : '—'}</div>
+              <div className="muted order-date">{o.createdAt ? formatDatePH(o.createdAt) : '—'}</div>
             </div>
 
             {Array.isArray(o.items) && o.items.length > 0 && (
               <div style={{ marginTop: 8 }} onClick={(e) => e.stopPropagation()}>
-                <a
-                  href="#"
-                  className="link-button"
-                  role="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setExpandedItems((s) => ({ ...s, [o._id]: !s[o._id] }));
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setExpandedItems((s) => ({ ...s, [o._id]: !s[o._id] }));
-                    }
-                  }}
+                <button
+                  className="pill-toggle"
+                  onClick={(e) => { e.stopPropagation(); setExpandedItems((s) => ({ ...s, [o._id]: !s[o._id] })); }}
+                  aria-pressed={!!expandedItems[o._id]}
                 >
-                  {expandedItems[o._id] ? 'Hide items' : 'Show items'}
-                </a>
+                  {expandedItems[o._id] ? 'Hide items' : `Show items (${o.items.length})`}
+                </button>
                 {expandedItems[o._id] && (
-                  <ul style={{ marginTop: 8 }}>
+                  <ul style={{ marginTop: 8, paddingLeft: 0 }}>
                     {o.items.map((it: any) => (
-                      <li key={it._id} style={{ marginBottom: 6 }}>
-                        <div><strong>{it.productId?.name || 'Unnamed product'}</strong> — {it.productId?.category || ''}</div>
-                        <div className="muted">Qty: {it.quantity} · Unit: {formatPrice(it.price)} · Line: {formatPrice((it.price || 0) * (it.quantity || 1))}</div>
+                      <li key={it._id} style={{ marginBottom: 8, display: 'flex', gap: 12, alignItems: 'center' }}>
+                        <img src={it.productId?.image || ''} alt={it.productId?.name || ''} style={{ width: 56, height: 44, objectFit: 'cover', borderRadius: 6, background: '#f3f4f6' }} />
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontWeight: 600 }}>{it.productId?.name || it.productId || 'Unnamed'}</div>
+                          <div className="muted" style={{ fontSize: 13 }}>{it.productId?.category || ''}</div>
+                        </div>
+                        <div style={{ textAlign: 'right', minWidth: 140 }}>
+                          <div>{formatPrice((it.price || 0) * (it.quantity || 1))}</div>
+                          <div className="muted" style={{ fontSize: 13 }}>{it.quantity} × {formatPrice(it.price)}</div>
+                        </div>
                       </li>
                     ))}
                   </ul>
                 )}
               </div>
             )}
-            <div className="order-actions" onClick={(e) => e.stopPropagation()}>
-              <button className="btn-small" onClick={() => setViewOrderId(o._id)}>View</button>
-              <button className="btn-small" onClick={() => handleProcess(o._id, o)} style={{ marginLeft: 8 }}>Process</button>
-              <button className="btn-small" onClick={() => setShipOpenFor(o._id)} style={{ marginLeft: 8 }}>Ship</button>
+            <div className="order-actions" onClick={(e) => e.stopPropagation()} style={{ display: 'flex', gap: 8 }}>
+              <button className="btn-outline" onClick={() => setViewOrderId(o._id)}>Details</button>
+              <button className="btn-primary" onClick={() => handleProcess(o._id, o)}>Process</button>
+              <button className="btn-cta" onClick={() => setShipOpenFor(o._id)}>Ship</button>
             </div>
           </div>
         ))}

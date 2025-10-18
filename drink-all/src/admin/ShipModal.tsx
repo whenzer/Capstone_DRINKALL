@@ -20,20 +20,33 @@ const ShipModal: React.FC<Props> = ({ orderId, onClose, onShipped }) => {
       onShipped();
       onClose();
       alert('Order marked as shipped');
-  } catch (err) { alert((err as Error).message || 'Failed to ship'); }
-    finally { setSaving(false); }
+    } catch (err) {
+      alert((err as Error).message || 'Failed to ship');
+    } finally { setSaving(false); }
   };
 
   return (
     <div className="modal-overlay admin-modal" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal-card">
-        <h3>Mark as Shipped</h3>
-        <form onSubmit={submit}>
-          <label>Courier slug<input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="e.g. lbc" /></label>
-          <label>Tracking number<input value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder="Tracking number" /></label>
-          <div className="modal-actions">
+      <div className="modal-card" style={{ maxWidth: 520 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h3 style={{ margin: 0 }}>Mark Order as Shipped</h3>
+          <div className="muted" style={{ fontSize: 13 }}>Order: <strong>{orderId}</strong></div>
+        </div>
+        <form onSubmit={submit} style={{ marginTop: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <label style={{ display: 'block' }}>
+              <div style={{ fontSize: 13, marginBottom: 6 }}>Courier slug</div>
+              <input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="e.g. lbc" />
+            </label>
+            <label style={{ display: 'block' }}>
+              <div style={{ fontSize: 13, marginBottom: 6 }}>Tracking number</div>
+              <input value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder="Tracking number" />
+            </label>
+          </div>
+          <div className="muted" style={{ marginTop: 8, fontSize: 13 }}>Tip: use the courier slug used in the shipping provider integration (e.g. lbc, j&t) so tracking links work.</div>
+          <div className="modal-actions" style={{ marginTop: 14, display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
             <button type="button" className="button-ghost" onClick={onClose} disabled={saving}>Cancel</button>
-            <button type="submit" className="submit-button" disabled={saving}>{saving ? 'Please wait…' : 'Mark shipped'}</button>
+            <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Marking…' : 'Mark as Shipped'}</button>
           </div>
         </form>
       </div>

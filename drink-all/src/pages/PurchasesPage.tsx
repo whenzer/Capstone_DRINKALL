@@ -6,6 +6,7 @@ import { BiPurchaseTagAlt } from 'react-icons/bi';
 import RatingModal from '../components/RatingModal';
 import { FiSearch } from 'react-icons/fi';
 import '../styles/purchases.css';
+import { formatDatePH } from '../utils/formatDatePH';
 
 // Stripe handled on Checkout page; here we initiate payment intent and redirect
 
@@ -405,7 +406,7 @@ const PurchasesPage: React.FC = () => {
                           <ul>
                             {trackingInfo.checkpoints.slice().reverse().map((cp: any, idx: number) => (
                               <li key={`cp-${idx}`} className="tracking-checkpoint">
-                                <div className="cp-time">{new Date(cp.checkpoint_time || cp.time || cp.updated_at || cp.created_at).toLocaleString()}</div>
+                                <div className="cp-time">{formatDatePH(cp.checkpoint_time || cp.time || cp.updated_at || cp.created_at)}</div>
                                 <div className="cp-location">{cp.location ? `${cp.location.city || ''}${cp.location.city && cp.location.country_name ? ', ' : ''}${cp.location.country_name || ''}` : ''}</div>
                                 <div className="cp-message">{cp.message || cp.status || cp.tag || ''}</div>
                               </li>

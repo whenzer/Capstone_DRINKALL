@@ -4,10 +4,11 @@ import GlobalFooter from '../components/GlobalFooter';
 import '../styles/thankyou.css';
 import { Link } from 'react-router-dom';
 import { API_BASE_URL } from '../utils/apiService';
+import { formatDatePH } from '../utils/formatDatePH';
 
 const ThankYouPage: React.FC = () => {
   const [payload, setPayload] = useState<{ orderId?: string; amount?: number; message?: string } | null>(null);
-  const issuedAt = new Date().toLocaleString();
+  const issuedAt = formatDatePH(new Date());
   const [loadingReceipt, setLoadingReceipt] = useState(false);
   const [receiptError, setReceiptError] = useState<string | null>(null);
 

@@ -1,0 +1,39 @@
+.btn-primary { background: #0ea5e9; color: #fff; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+.btn-outline { background: transparent; border: 1px solid #e5e7eb; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+.btn-cta { background: linear-gradient(90deg,#06b6d4,#0ea5e9); color: #fff; border: none; padding: 8px 12px; border-radius: 10px; cursor: pointer; }
+.button-ghost { background: transparent; border: 1px solid #e5e7eb; padding: 7px 10px; border-radius: 8px; cursor: pointer; }
+.button-ghost:disabled, .btn-primary:disabled, .btn-cta:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-small { padding: 6px 8px; border-radius: 8px; border: 1px solid #e5e7eb; background: white; cursor: pointer; }
+.btn-danger { background: #ef4444; color: #fff; border: none; }
+.pill-toggle { display: inline-block; padding: 6px 10px; border-radius: 999px; border: 1px solid #e5e7eb; background: #fff; cursor: pointer; }
+.pill-toggle[aria-pressed="true"] { background: #0ea5e9; color: white; border-color: #0ea5e9; }
+.linkish { background: transparent; border: none; color: #2563eb; cursor: pointer; padding: 0; }
+.muted { color: #6b7280; }
+.badge { display: inline-block; padding: 4px 8px; border-radius: 6px; color: #fff; font-size: 12px; }
+.admin-modal .modal-card { padding: 20px; border-radius: 14px; background: var(--card-bg, #fff); box-shadow: var(--shadow, 0 10px 25px rgba(0,0,0,0.06)); }
+.admin-modal .modal-overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(2,6,23,0.35); z-index: 1200; }
+.admin-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.admin-form .full { grid-column: 1 / -1; }
+.form-control { display: flex; flex-direction: column; gap: 6px; }
+.form-control label { font-size: 13px; color: #111827; }
+.form-control input[type="text"], .form-control input[type="number"], .form-control textarea, .form-control select { padding: 8px 10px; border: 1px solid #e5e7eb; border-radius: 6px; background: white; }
+.form-control textarea { min-height: 80px; resize: vertical; }
+.image-preview { max-width: 220px; max-height: 160px; object-fit: contain; border: 1px solid #e5e7eb; padding: 6px; border-radius: 6px; background: #fff; }
+.muted-small { color: #6b7280; font-size: 12px; }
+.btn-primary { display: inline-block; padding: 12px 16px; border-radius: 10px; background: linear-gradient(135deg, #d4af37 0%, #b8941f 100%); color: #111827; font-weight: 700; box-shadow: 0 10px 30px rgba(184,148,31,0.18); border: none; cursor: pointer; }
+.button-ghost { background: transparent; color: #374151; border: 1px solid var(--border, #e5e7eb); padding: 10px 14px; border-radius: 10px; cursor: pointer; }
+.admin-modal .modal-card h3 { font-size: 18px; margin-bottom: 6px; }
+.admin-modal .modal-card { width: 100%; max-width: 820px; padding: 20px; }
+.form-control input, .form-control select, .form-control textarea { font-size: 14px; }
+.admin-form { gap: 14px; }
+.form-control label { font-weight: 700; color: var(--secondary-color, #d4af37); }
+.image-preview { box-shadow: var(--shadow, 0 10px 25px rgba(0,0,0,0.06)); border-radius: var(--radius-sm, 10px); }
+
+/* Use checkout button style for primary actions */
+.admin-modal .modal-card .btn-primary { margin-left: 8px; }
+.admin-modal .modal-card .btn-primary:hover { transform: translateY(-1px); }
+.admin-modal .modal-card .button-ghost:focus-visible, .admin-modal .modal-card .btn-primary:focus-visible { outline: 2px solid rgba(212,175,55,0.25); outline-offset: 3px; }
+
+.form-error { color: #991b1b; font-size: 0.95rem; margin-top: 6px; }
+.small-spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(0,0,0,0.12); border-top-color: var(--secondary-color, #d4af37); animation: spin 900ms linear infinite; }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }

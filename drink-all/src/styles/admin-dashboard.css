@@ -7,6 +7,14 @@
 .kpi-value { font-weight:700; font-size:20px; margin-top:6px }
 .kpi-sub { color:#94a3b8; font-size:12px; margin-top:6px }
 
+/* Make KPI cards subtly interactive when clickable */
+.kpi-card.clickable { cursor: pointer; transition: transform 160ms ease, box-shadow 160ms ease; }
+.kpi-card.clickable:hover, .kpi-card.clickable:focus { transform: translateY(-6px); box-shadow: 0 14px 30px rgba(2,6,23,0.09); }
+.kpi-card.clickable:active { transform: translateY(-2px); }
+
+/* Ensure KPI cards wrap gracefully */
+@media (max-width: 1200px) { .kpis { gap:10px; flex-wrap:wrap } .kpis .kpi-card { flex: 1 1 220px } }
+
 .dashboard-grid { display:grid; grid-template-columns:2fr 1fr; gap:12px; margin-bottom:12px }
 .chart-card { padding:12px }
 .side-card { padding:12px }

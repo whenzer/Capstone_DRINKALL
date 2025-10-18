@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
-import ProductModal from './ProductModal';
 import { useLocation, useParams } from 'react-router-dom';
+import '../styles/admin-controls.css';
+import AdminProductForm from './AdminProductForm';
 
 const AdminProducts: React.FC = () => {
   const [products, setProducts] = useState<any[]>([]);
@@ -9,6 +10,7 @@ const AdminProducts: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<any | null>(null);
   const [showCreate, setShowCreate] = useState(false);
+  const [filterLowStock, setFilterLowStock] = useState(false);
   const location = useLocation();
   const params = useParams();
 
@@ -26,19 +28,25 @@ const AdminProducts: React.FC = () => {
 
   useEffect(() => { load(); }, []);
 
+  const totalProducts = products.length;
+  const lowStock = products.filter((p: any) => typeof p.stock === 'number' && p.stock <= 5).length;
+  const avgPrice = products.reduce((s: number, p: any) => s + (Number(p.price) || 0), 0) / Math.max(1, products.length);
+
+  const formatPrice = (v?: any) => {
+    const n = Number(v) || 0;
+    try { return n.toLocaleString('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 2 }); } catch { return `₱${n.toFixed(2)}`; }
+  };
+
   useEffect(() => {
-    // if navigated with state to open a specific product
     const state: any = (location && (location as any).state) || {};
-  const openId = state?.openProductId || params?.id;
+    const openId = state?.openProductId || params?.id;
     if (openId) {
-      const id = openId;
-      // attempt to find product in loaded list, otherwise refetch and open
+      const id = String(openId);
       (async () => {
         if (products.length === 0) await load();
-        const found = products.find(p => p._id === id);
+        const found = products.find((p: any) => p._id === id);
         if (found) setEditing(found);
         else {
-          // try fetching single product from API
           try {
             const r = await fetchWithRefresh(`${API_BASE_URL}/shop/products/${id}`, { method: 'GET' });
             if (r.ok) {
@@ -50,7 +58,7 @@ const AdminProducts: React.FC = () => {
         }
       })();
     }
-  }, [location]);
+  }, [location, params, products.length]);
 
   const onDelete = async (id: string) => {
     if (!confirm('Delete product? This action cannot be undone.')) return;
@@ -59,7 +67,7 @@ const AdminProducts: React.FC = () => {
       if (!res.ok) throw new Error(`Delete failed (${res.status})`);
       await load();
       alert('Deleted');
-  } catch (err) { alert((err as Error).message || 'Delete failed'); }
+    } catch (err) { alert((err as Error).message || 'Delete failed'); }
   };
 
   return (
@@ -70,8 +78,42 @@ const AdminProducts: React.FC = () => {
           <button className="btn-primary" onClick={() => setShowCreate(true)}>Create product</button>
         </div>
       </div>
+
       {loading && <div className="admin-loading">Loading…</div>}
       {error && <div className="error">{error}</div>}
+
+      <div style={{ marginBottom: 12 }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
+          <button className="btn-small" onClick={() => load()}>Refresh</button>
+          <button className="btn-small" onClick={() => {
+            const rows = products.filter((p: any) => typeof p.stock === 'number' && p.stock <= 5).map((p: any) => ({ id: p._id, name: p.name, stock: p.stock || 0, price: p.price || 0 }));
+            if (!rows.length) return alert('No low stock products to export');
+            const header = ['id','name','stock','price'];
+            const rowStrings = rows.map((r: any) => header.map((h: string) => `"${String((r as any)[h] ?? '').replace(/"/g,'""')}"`).join(','));
+            const csv = [header.join(',')].concat(rowStrings).join('\n'); const blob = new Blob([csv], { type: 'text/csv' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `low_stock_products.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+          }}>Export Low Stock CSV</button>
+        </div>
+
+        {/* KPI summary - match admin dashboard minimalist cards */}
+        <div className="kpis" style={{ marginBottom: 12 }}>
+          <div className="kpi-card">
+            <div className="kpi-title">Total Products</div>
+            <div className="kpi-value">{totalProducts}</div>
+            <div className="kpi-sub">All active products</div>
+          </div>
+          <div className={`kpi-card clickable ${filterLowStock ? 'active' : ''}`} role="button" tabIndex={0} aria-pressed={filterLowStock} onClick={() => setFilterLowStock((v: boolean) => !v)} onKeyDown={(e) => { if (e.key === 'Enter') setFilterLowStock((v: boolean) => !v); }}>
+            <div className="kpi-title">Low Stock</div>
+            <div className="kpi-value">{lowStock}</div>
+            <div className="kpi-sub">Products ≤ 5 units</div>
+          </div>
+          <div className="kpi-card">
+            <div className="kpi-title">Avg. Price</div>
+            <div className="kpi-value">{isNaN(avgPrice) ? '—' : `₱${avgPrice.toFixed(2)}`}</div>
+            <div className="kpi-sub">Average product price</div>
+          </div>
+        </div>
+
+      </div>
 
       <table className="admin-table">
         <thead>
@@ -85,16 +127,22 @@ const AdminProducts: React.FC = () => {
           </tr>
         </thead>
         <tbody>
-          {products.map(p => (
+          {(filterLowStock ? products.filter((p: any) => typeof p.stock === 'number' && p.stock <= 5) : products).map((p: any) => (
             <tr key={p._id}>
-              <td className="td-image"><img src={p.image} alt={p.name} /></td>
-              <td>{p.name}</td>
-              <td>{p.category}</td>
-              <td>₱{p.price?.toFixed ? p.price.toFixed(2) : p.price}</td>
-              <td>{p.stock ?? '—'}</td>
+              <td className="td-image"><img src={p.image} alt={p.name} style={{ width: 72, height: 48, objectFit: 'cover', borderRadius: 8 }} /></td>
+              <td style={{ maxWidth: 350 }}>
+                <div style={{ fontWeight: 600 }}>{p.name}</div>
+                <div className="muted" style={{ fontSize: 13, marginTop: 6 }}>{p.description ? (String(p.description).slice(0, 120) + (String(p.description).length > 120 ? '\u2026' : '')) : ''}</div>
+              </td>
+              <td>{p.category || '\u2014'}</td>
+              <td style={{ whiteSpace: 'nowrap' }}>{formatPrice(p.price)}</td>
+              <td>{p.stock ?? '\u2014'}</td>
               <td>
-                <button className="btn-small" onClick={() => setEditing(p)}>Edit</button>
-                <button className="btn-danger btn-small" onClick={() => onDelete(p._id)}>Delete</button>
+                <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                  <button className="btn-small" style={{ padding: '6px 10px', borderRadius: 8, background: '#0ea5e9', color: '#fff', border: 'none' }} onClick={() => setEditing(p)}>Edit</button>
+                  <button className="btn-danger btn-small" style={{ padding: '6px 10px', borderRadius: 8 }} onClick={() => onDelete(p._id)}>Delete</button>
+                  <button className="btn-small" style={{ padding: '6px 10px', borderRadius: 8 }} onClick={() => window.open(p.image || '#', '_blank')}>Preview</button>
+                </div>
               </td>
             </tr>
           ))}
@@ -102,11 +150,11 @@ const AdminProducts: React.FC = () => {
       </table>
 
       {showCreate && (
-        <ProductModal onClose={() => { setShowCreate(false); load(); }} onSaved={() => load()} onError={(m) => setError(m)} />
+        <AdminProductForm onClose={() => { setShowCreate(false); }} onSaved={async () => { setShowCreate(false); await load(); }} />
       )}
 
       {editing && (
-        <ProductModal product={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} onError={(m) => setError(m)} />
+        <AdminProductForm product={editing} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await load(); }} />
       )}
     </div>
   );
