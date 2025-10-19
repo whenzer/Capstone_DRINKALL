@@ -44,7 +44,7 @@ const SalesChart: React.FC<Props> = ({ data }) => {
   };
 
   return (
-    <div style={{ height: 220 }}>
+    <div style={{ height: 320, width: '100%' }}>
       <Bar data={chartData} options={options} />
     </div>
   );
