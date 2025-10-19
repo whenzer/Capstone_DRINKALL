@@ -6,16 +6,7 @@ import '../styles/ProductForm.css';
 import '../styles/admin-products.css';
 import { 
   MdInventory, 
-  MdAdd, 
-  MdEdit, 
-  MdDelete, 
-  MdVisibility, 
-  MdCloudUpload,
-  MdSearch,
-  MdFileDownload,
-  MdWarning,
-  MdTrendingUp,
-  MdAttachMoney
+  MdWarning
 } from 'react-icons/md';
 import { 
   FiSearch, 
@@ -24,12 +15,7 @@ import {
   FiTrash2, 
   FiEye, 
   FiUploadCloud,
-  FiDownload,
-  FiFilter,
-  FiRefreshCw,
-  FiPackage,
-  FiDollarSign,
-  FiTrendingUp
+  FiDownload
 } from 'react-icons/fi';
 import { RxCross2 } from 'react-icons/rx';
 
