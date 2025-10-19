@@ -8,14 +8,23 @@ export const createProduct = async (req, res) => {
         if (!product.name || !product.description || !product.category || !product.measurement) {
             return res.status(400).json({ success: false, message: "All fields are required" });
         }
-        // validate image base64
-        if (!product.image || !product.image.startsWith('data:image/')) {
-            return res.status(400).json({ success: false, message: "Invalid image format" });
+        // validate image (allow base64 data URL or an existing Cloudinary URL)
+        if (!product.image) {
+            return res.status(400).json({ success: false, message: "Image is required" });
         }
-        const result = await cloudinary.uploader.upload(product.image, {
-            folder: 'drinkall_products'
-        });
-        product.image = result.secure_url;
+        const img = String(product.image || '');
+        const isDataUrl = img.startsWith('data:image/');
+        const isCloudinaryUrl = /^https?:\/\/res\.cloudinary\.com\//i.test(img);
+        if (!isDataUrl && !isCloudinaryUrl) {
+            return res.status(400).json({ success: false, message: "Invalid image format. Provide a base64 data URL or a Cloudinary URL." });
+        }
+        if (isDataUrl) {
+            const result = await cloudinary.uploader.upload(img, { folder: 'drinkall_products' });
+            product.image = result.secure_url;
+        } else {
+            // Already a Cloudinary URL (possibly with background removed); store as-is
+            product.image = img;
+        }
         const newProduct = new Product(product);
         await newProduct.save();
         res.status(201).json({ success: true, message: "Product created successfully", product: newProduct });

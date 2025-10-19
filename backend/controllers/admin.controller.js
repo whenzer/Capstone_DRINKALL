@@ -108,7 +108,7 @@ export const reEvaluateOrders = async (req, res) => {
         const product = await Product.findById(item.productId);
         if (!product) {
           await Order.updateMany(
-            { 'items.productId': item.productId },
+            { 'items.productId': item.productId, status: 'Pending' },
             { $pull: { items: { productId: item.productId } } }
           );
           continue; // Skip to next item
@@ -132,7 +132,7 @@ export const reEvaluateOrders = async (req, res) => {
 export const updateProduct = async (req, res) => {
     // able to update name, description, category, price, image(delete old image and upload new one, the old image is a cloudinary link), measurement, origin and stock
     const { id } = req.params;
-    const { name, description, category, price, measurement, origin, stock, image } = req.body;
+  const { name, description, category, price, measurement, origin, stock, image } = req.body;
     try {
         const product = await Product.findById(id);
         if (!product) {
@@ -146,28 +146,81 @@ export const updateProduct = async (req, res) => {
         if (measurement) product.measurement = measurement;
         if (origin) product.origin = origin;
         if (stock || stock === 0) product.stock = stock;
-        if (image) {
-            // the old image is a cloudinary link like: https://res.cloudinary.com/dxl8wkxeh/image/upload/v1760679964/drinkall_products/ujdj4mqauiozw3j62tft.png
-            const imageUrl = product.image;
+    if (image) {
+      const isDataUrl = String(image).startsWith('data:image/');
+      const isCloudinaryUrl = /^https?:\/\/res\.cloudinary\.com\//i.test(String(image));
+      if (isDataUrl) {
+        // Delete previous asset and upload new one
+        try {
+          const imageUrl = product.image || '';
+          if (imageUrl && /^https?:\/\/res\.cloudinary\.com\//i.test(imageUrl)) {
             const publicId = imageUrl
-            .split('/')
-            .slice(-2) // gets last 2 segments: folder + filename.ext
-            .join('/')
-            .split('.')[0]; // remove .png or .jpg
-
-            await cloudinary.uploader.destroy(publicId);
-
-            const uploadResult = await cloudinary.uploader.upload(image, {
-                folder: 'drinkall_products'
-            });
-            product.image = uploadResult.secure_url;
-        }
+              .replace(/^https?:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//i, '')
+              .split('/')
+              .filter(Boolean)
+              .slice(-2)
+              .join('/')
+              .split('.')[0];
+            if (publicId) {
+              await cloudinary.uploader.destroy(publicId).catch(() => {});
+            }
+          }
+        } catch {}
+        const uploadResult = await cloudinary.uploader.upload(image, { folder: 'drinkall_products' });
+        product.image = uploadResult.secure_url;
+      } else if (isCloudinaryUrl) {
+        // Already transformed URL from Cloudinary; just set it
+        product.image = String(image);
+      } else {
+        return res.status(400).json({ success: false, message: 'Invalid image format' });
+      }
+    }
         await product.save();
         res.status(200).json({ success: true, message: "Product updated successfully", product });
     } catch (error) {
         console.error("Error updating product:", error);
         res.status(500).json({ success: false, message: "Internal server error" });
     }
+}
+
+// Remove background via Cloudinary transformation and return a preview URL (does not overwrite original)
+export const removeBackground = async (req, res) => {
+  try {
+    const { image, fineEdges } = req.body || {};
+    if (!image) {
+      return res.status(400).json({ success: false, message: 'Image is required' });
+    }
+    const isDataUrl = String(image).startsWith('data:image/');
+    const isCloudinaryUrl = /^https?:\/\/res\.cloudinary\.com\//i.test(String(image));
+
+    let publicUrl = '';
+    if (isDataUrl) {
+      // Upload to a temp folder for preview
+      const upload = await cloudinary.uploader.upload(String(image), { folder: 'drinkall_products/tmp' });
+      publicUrl = upload.secure_url;
+    } else if (isCloudinaryUrl) {
+      publicUrl = String(image);
+    } else {
+      return res.status(400).json({ success: false, message: 'Provide a base64 data URL or a Cloudinary URL' });
+    }
+
+    // Build transformed URL with e_background_removal
+    // We can insert the transformation segment after '/image/upload/'
+    const transform = (fineEdges ? 'e_background_removal:fineedges_y' : 'e_background_removal') + ',f_auto';
+    const idx = publicUrl.indexOf('/image/upload/');
+    if (idx === -1) {
+      return res.status(400).json({ success: false, message: 'Unsupported Cloudinary URL format' });
+    }
+    const transformedUrl = publicUrl.replace('/image/upload/', `/image/upload/${transform}/`);
+
+    // Optionally, we could perform an eager transformation to avoid 423 on first view.
+    // For simplicity we just return the transformed URL; client can handle 423 with retry.
+    return res.status(200).json({ success: true, url: transformedUrl });
+  } catch (error) {
+    console.error('removeBackground error', error);
+    const status = (error && (error.http_code || error.status)) || 500;
+    return res.status(status).json({ success: false, message: error.message || 'Failed to remove background' });
+  }
 }
 
 export const markOrderAsProcessing = async (req, res) => {

@@ -1,5 +1,5 @@
 import express from 'express';
-import { adminController, getAllOrders, updateProduct, getOrderById, deleteProduct, markOrderAsProcessing, stripeSalesStatistics, reEvaluateOrders} from '../controllers/admin.controller.js';
+import { adminController, getAllOrders, updateProduct, getOrderById, deleteProduct, markOrderAsProcessing, stripeSalesStatistics, reEvaluateOrders, removeBackground} from '../controllers/admin.controller.js';
 import { createProduct } from '../controllers/product.controller.js';
 import authenticateAdmin from '../middleware/auth.admin.js';
 import { shipOrder } from '../controllers/admin.controller.js';
@@ -20,5 +20,6 @@ router.post('/order/:id/process', markOrderAsProcessing);
 router.put('/product/update/:id', updateProduct);
 router.get('/sales/statistics', stripeSalesStatistics);
 router.post('/reevaluate-orders', reEvaluateOrders);
+router.post('/remove-background', removeBackground);
 
 export default router;
