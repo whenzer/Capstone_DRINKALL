@@ -3,7 +3,43 @@ import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import '../styles/admin-dashboard.css';
 import { useNavigate } from 'react-router-dom';
 import SalesChart from './SalesChart';
-import { formatDatePH } from '../utils/formatDatePH';
+import { formatDatePH, formatDatePHShort, formatTimePH } from '../utils/formatDatePH';
+import { 
+  MdDashboard, 
+  MdTrendingUp, 
+  MdShoppingCart, 
+  MdAttachMoney,
+  MdRefresh,
+  MdFileDownload,
+  MdSearch,
+  MdFilterList,
+  MdWarning,
+  MdVisibility,
+  MdVisibilityOff,
+  MdExpandMore,
+  MdExpandLess,
+  MdCalendarToday,
+  MdBarChart,
+  MdInventory,
+  MdReceipt,
+  MdLocalShipping
+} from 'react-icons/md';
+import { 
+  FiSearch, 
+  FiDownload, 
+  FiRefreshCw, 
+  FiFilter,
+  FiEye,
+  FiEyeOff,
+  FiChevronDown,
+  FiChevronUp,
+  FiCalendar,
+  FiTrendingUp,
+  FiPackage,
+  FiDollarSign,
+  FiShoppingCart,
+  FiTruck
+} from 'react-icons/fi';
 
 interface StatResp {
   success: boolean;
@@ -329,33 +365,75 @@ const AdminDashboard: React.FC = () => {
     return <span title={s}>{s.slice(0, max-1)}…</span>;
   };
 
+  const renderCustomerIdTruncated = (val: any, hiddenCount = 11) => {
+    const s = String(val ?? '');
+    if (!s) return '—';
+    if (s.length <= hiddenCount) return <span title={s}>{s}</span>;
+    const shown = s.slice(0, Math.max(0, s.length - hiddenCount));
+    return <span title={s}>{shown}…</span>;
+  };
+
+  // Date stacked as two lines: date on top, time below
+  const renderDateTwoLine = (input: any) => (
+    <div className="date-two-line">
+      <div>{formatDatePHShort(input)}</div>
+      <div className="muted" style={{ fontSize: 12 }}>{formatTimePH(input)}</div>
+    </div>
+  );
+
   const statusBadge = (s: string) => {
     const base: React.CSSProperties = { padding: '4px 8px', borderRadius: 6, color: '#fff', display: 'inline-block', fontSize: 12 };
     switch ((s||'').toLowerCase()) {
       case 'succeeded': return <span style={{ ...base, background: '#16a34a' }}>{s}</span>;
       case 'refunded': return <span style={{ ...base, background: '#7c3aed' }}>{s}</span>;
       case 'partially_refunded': return <span style={{ ...base, background: '#a78bfa' }}>{s}</span>;
-      case 'requires_payment_method': return <span style={{ ...base, background: '#f59e0b' }}>{s}</span>;
+      case 'requires_payment_method': return <span style={{ ...base, background: '#f59e0b', whiteSpace: 'pre-line', textAlign: 'center', lineHeight: 1.15 }}>{'requires\npayment\nmethod'}</span>;
       case 'canceled': return <span style={{ ...base, background: '#dc2626' }}>{s}</span>;
       default: return <span style={{ ...base, background: '#6b7280' }}>{s}</span>;
     }
   };
 
   return (
-    <div className="admin-panel container dashboard-root">
+    <div className="admin-dashboard">
+      {/* Header Section */}
       <div className="dashboard-header">
-        <div>
-          <h2>Admin Dashboard</h2>
-          <div className="admin-sub">Overview of sales, orders and activity</div>
-        </div>
-        <div className="dashboard-actions">
-          <input placeholder="Search dashboard..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} style={{ padding: '6px 8px', borderRadius: 8, border: '1px solid #e6eef8', minWidth: 220, marginRight: 8 }} />
-          <select value={txSearchScope} onChange={(e) => setTxSearchScope(e.target.value as any)} style={{ marginRight: 8, padding: '6px 8px', borderRadius: 8, border: '1px solid #e6eef8' }}>
-            <option value="card">Card</option>
-            <option value="cod">COD</option>
-            <option value="both">Both</option>
-          </select>
-          <button className="btn-small" onClick={load}>Refresh</button>
+        <div className="header-content">
+          <div className="header-title">
+            <div className="title-icon">
+              <MdDashboard />
+            </div>
+            <div>
+              <h1>Admin Dashboard</h1>
+              <p className="subtitle">Comprehensive overview of sales, orders, and business metrics</p>
+            </div>
+          </div>
+          <div className="header-actions">
+            <div className="search-container">
+              <FiSearch className="search-icon" />
+              <input 
+                type="text" 
+                placeholder="Search transactions, orders, products..." 
+                value={searchQuery} 
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="search-input"
+              />
+            </div>
+            <div className="filter-group">
+              <select 
+                value={txSearchScope} 
+                onChange={(e) => setTxSearchScope(e.target.value as any)}
+                className="filter-select"
+              >
+                <option value="card">Card Payments</option>
+                <option value="cod">Cash on Delivery</option>
+                <option value="both">All Transactions</option>
+              </select>
+              <button className="refresh-button" onClick={load}>
+                <FiRefreshCw className="refresh-icon" />
+                Refresh
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -400,41 +478,320 @@ const AdminDashboard: React.FC = () => {
 
       {stats && (
         <>
-          <div className="kpis">
-            <div className="kpi-card">
-              <div className="kpi-title">Total Sales</div>
-              <div className="kpi-value">{formatPrice((stats?.totalSales || 0) + (codTotal || 0))}</div>
-              <div className="kpi-sub">{(stats?.totalOrders || 0) + (codOrdersCount || 0)} orders (includes COD Delivered)</div>
-            </div>
-            <div className="kpi-card">
-              <div className="kpi-title">Card Net Total</div>
-              <div className="kpi-value">{formatPrice(((stats?.transactions || []).reduce((s:any, t:any) => {
-                const net = (typeof t.netAmount !== 'undefined' && t.netAmount !== null) ? Number(t.netAmount) : (Number(t.amount) || 0) - (Number(t.refundedAmount) || 0) - (Number(t.shippingFee) || 0);
-                return s + (Number(net) || 0);
-              }, 0)) || 0)}</div>
-              <div className="kpi-sub">Stripe net for period</div>
-            </div>
-            <div className="kpi-card">
-              <div className="kpi-title">COD Net Total</div>
-              <div className="kpi-value">{formatPrice(codTotal || 0)}</div>
-              <div className="kpi-sub">Delivered COD net</div>
+          {/* KPI Cards Section */}
+
+          {/* KPI Cards Section */}
+          <div className="kpi-section">
+            <div className="kpi-grid">
+              <div className="kpi-card primary">
+                <div className="kpi-icon">
+                  <MdAttachMoney />
+                </div>
+                <div className="kpi-content">
+                  <div className="kpi-title">Total Sales</div>
+                  <div className="kpi-value">{formatPrice((stats?.totalSales || 0) + (codTotal || 0))}</div>
+                  <div className="kpi-subtitle">
+                    <span className="kpi-count">{(stats?.totalOrders || 0) + (codOrdersCount || 0)}</span>
+                    <span className="kpi-label">Total Orders</span>
+                  </div>
+                  <div className="kpi-note">Includes COD Delivered</div>
+                </div>
+              </div>
+              
+              <div className="kpi-card success">
+                <div className="kpi-icon">
+                  <MdTrendingUp />
+                </div>
+                <div className="kpi-content">
+                  <div className="kpi-title">Card Net Total</div>
+                  <div className="kpi-value">{formatPrice(((stats?.transactions || []).reduce((s:any, t:any) => {
+                    const net = (typeof t.netAmount !== 'undefined' && t.netAmount !== null) ? Number(t.netAmount) : (Number(t.amount) || 0) - (Number(t.refundedAmount) || 0) - (Number(t.shippingFee) || 0);
+                    return s + (Number(net) || 0);
+                  }, 0)) || 0)}</div>
+                  <div className="kpi-subtitle">
+                    <span className="kpi-label">Stripe Net Revenue</span>
+                  </div>
+                  <div className="kpi-note">For selected period</div>
+                </div>
+              </div>
+              
+              <div className="kpi-card warning">
+                <div className="kpi-icon">
+                  <MdLocalShipping />
+                </div>
+                <div className="kpi-content">
+                  <div className="kpi-title">COD Net Total</div>
+                  <div className="kpi-value">{formatPrice(codTotal || 0)}</div>
+                  <div className="kpi-subtitle">
+                    <span className="kpi-count">{codOrdersCount || 0}</span>
+                    <span className="kpi-label">COD Orders</span>
+                  </div>
+                  <div className="kpi-note">Delivered orders only</div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="date-controls" style={{ marginBottom: 12 }}>
-            <label>Start: <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} /></label>
-            <label style={{ marginLeft: 12 }}>End: <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} /></label>
-            <button className="btn-small" style={{ marginLeft: 8 }} onClick={load}>Apply</button>
-            <label style={{ marginLeft: 12 }} title="Filter transactions by Stripe status">Status:
-              <select value={txFilterStatus} onChange={(e) => { setTxFilterStatus(e.target.value); setTxPage(1); }} style={{ marginLeft: 8 }}>
-                <option value="succeeded">succeeded</option>
-                <option value="refunded">refunded</option>
-                <option value="requires_payment_method">requires_payment_method</option>
-                <option value="canceled">canceled</option>
-                <option value="all">all</option>
-              </select>
-            </label>
-            <button className="btn-small" style={{ marginLeft: 8 }} onClick={() => {
+          {/* Main Content Grid */}
+          <div className="main-content-grid">
+            {/* Sales Chart Section */}
+            <div className="chart-section">
+              <div className="section-header">
+                <div className="section-title">
+                  <div className="title-icon">
+                    <MdBarChart />
+                  </div>
+                  <div>
+                    <h3>Sales Analytics</h3>
+                    <p>Revenue trends and performance metrics</p>
+                  </div>
+                </div>
+                <div className="chart-controls">
+                  <label className="control-label">View:</label>
+                  <select 
+                    value={chartGranularity} 
+                    onChange={(e) => setChartGranularity(e.target.value as any)}
+                    className="granularity-select"
+                  >
+                    <option value="day">Daily</option>
+                    <option value="month">Monthly</option>
+                    <option value="year">Yearly</option>
+                  </select>
+                </div>
+              </div>
+              <div className="chart-container">
+                {(aggregatedChartData && aggregatedChartData.length > 0) ? (
+                  <SalesChart data={aggregatedChartData} />
+                ) : (
+                  <div className="empty-state">
+                    <MdBarChart className="empty-icon" />
+                    <p>No chart data available</p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Side Panel */}
+            <div className="side-panel">
+              {/* Top Products */}
+              <div className="panel-card">
+                <div className="panel-header">
+                  <div className="panel-title">
+                    <MdShoppingCart className="panel-icon" />
+                    <h4>Top Products</h4>
+                  </div>
+                </div>
+                <div className="panel-content">
+                  {filteredTopProducts.length === 0 ? (
+                    <div className="empty-state small">
+                      <FiPackage className="empty-icon" />
+                      <p>No product data</p>
+                    </div>
+                  ) : (
+                    <div className="product-list">
+                      {filteredTopProducts.map((t, i) => (
+                        <div key={i} className="product-item">
+                          <div className="product-info">
+                            <div className="product-name">{t.product?.name || 'Unnamed'}</div>
+                            <div className="product-sales">{t.qty} sold</div>
+                          </div>
+                          <div className="product-rank">#{i + 1}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Stock Alerts */}
+              <div className="panel-card">
+                <div className="panel-header">
+                  <div className="panel-title">
+                    <MdWarning className="panel-icon" />
+                    <h4>Stock Alerts</h4>
+                  </div>
+                  {stockAlerts.length > 0 && (
+                    <span className="alert-badge">{stockAlerts.length}</span>
+                  )}
+                </div>
+                <div className="panel-content">
+                  {stockAlerts.length === 0 ? (
+                    <div className="empty-state small">
+                      <MdInventory className="empty-icon" />
+                      <p>No stock alerts</p>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="stock-list">
+                        {stockAlerts.slice(0, showStockExpanded ? undefined : 3).map((s, idx) => (
+                          <div key={idx} className="stock-item">
+                            <button 
+                              className="stock-link" 
+                              onClick={() => navigate(`/admin/products`, { state: { openProductId: s._id } })}
+                            >
+                              {s.name}
+                            </button>
+                            <span className={`stock-level ${s.stock === 0 ? 'critical' : 'low'}`}>
+                              {s.stock} left
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      {stockAlerts.length > 3 && (
+                        <button 
+                          className="expand-button" 
+                          onClick={() => setShowStockExpanded(v => !v)}
+                        >
+                          {showStockExpanded ? (
+                            <>
+                              <FiChevronUp className="expand-icon" />
+                              Show Less
+                            </>
+                          ) : (
+                            <>
+                              <FiChevronDown className="expand-icon" />
+                              Show {stockAlerts.length - 3} More
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Controls Section (moved above transactions) */}
+          <div className="dashboard-controls">
+            <div className="controls-section">
+              <div className="date-range-controls">
+                <div className="control-group">
+                  <label className="control-label">
+                    <FiCalendar className="label-icon" />
+                    Start Date
+                  </label>
+                  <input 
+                    type="date" 
+                    value={startDate} 
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="date-input"
+                  />
+                </div>
+                <div className="control-group">
+                  <label className="control-label">
+                    <FiCalendar className="label-icon" />
+                    End Date
+                  </label>
+                  <input 
+                    type="date" 
+                    value={endDate} 
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="date-input"
+                  />
+                </div>
+                <button className="apply-button" onClick={load}>
+                  <FiFilter className="button-icon" />
+                  Apply Filters
+                </button>
+              </div>
+              
+              <div className="filter-controls">
+                <div className="control-group">
+                  <label className="control-label">
+                    <MdFilterList className="label-icon" />
+                    Transaction Status
+                  </label>
+                  <select 
+                    value={txFilterStatus} 
+                    onChange={(e) => { setTxFilterStatus(e.target.value); setTxPage(1); }}
+                    className="status-select"
+                  >
+                    <option value="succeeded">Succeeded</option>
+                    <option value="refunded">Refunded</option>
+                    <option value="requires_payment_method">Requires Payment</option>
+                    <option value="canceled">Canceled</option>
+                    <option value="all">All Statuses</option>
+                  </select>
+                </div>
+                
+                <div className="control-group">
+                  <label className="control-label">
+                    <MdWarning className="label-icon" />
+                    Stock Alert Threshold
+                  </label>
+                  <input 
+                    type="number" 
+                    min={0} 
+                    value={stockThreshold} 
+                    onChange={(e) => { 
+                      const v = Number(e.target.value || 0); 
+                      setStockThreshold(v); 
+                      try { localStorage.setItem('admin_stock_threshold', String(v)); } catch {} 
+                    }}
+                    className="threshold-input"
+                  />
+                </div>
+
+                <button className="export-button primary" onClick={() => {
+                  const cardRows = (filteredTx || []).map((t:any) => ({
+                    type: 'card',
+                    id: t.id,
+                    date: t.createdAt,
+                    amount: Number(t.amount) || 0,
+                    shippingFee: Number(t.shippingFee) || 0,
+                    netAmount: (typeof t.netAmount !== 'undefined' && t.netAmount !== null) ? Number(t.netAmount) : ((Number(t.amount) || 0) - (Number(t.refundedAmount) || 0) - (Number(t.shippingFee) || 0)),
+                    refundedAmount: Number(t.refundedAmount) || 0,
+                    status: t.status,
+                    customerId: resolveCustomerId(t) || 'Guest',
+                    method: t.paymentMethod,
+                    metadata: metadataText(t.metadata),
+                    receipt: t.receiptUrl || ''
+                  }));
+
+                  const pickOrderDateFull = (o:any) => o.deliveryDate || o.updatedAt || o.lastUpdate || o.updated_at || o.createdAt || '';
+                  const codList = orders.filter(o => (o.paymentMethod || '').toLowerCase().includes('cash'))
+                    .filter(o => {
+                      const d = new Date(pickOrderDateFull(o) || o.createdAt || o.updatedAt || 0);
+                      const sd = new Date(startDate);
+                      const ed = new Date(endDate);
+                      return d >= sd && d <= new Date(ed.getFullYear(), ed.getMonth(), ed.getDate(), 23,59,59);
+                    })
+                    .filter(o => { const s = String(o.status || '').toLowerCase(); return s === 'delivered'; })
+                    .map(o => ({
+                      type: 'cod',
+                      id: o._id,
+                      date: pickOrderDateFull(o) || o.createdAt,
+                      amount: Number(o.totalAmount) || 0,
+                      shippingFee: Number(o.shippingFee) || 0,
+                      netAmount: (Number(o.totalAmount) || 0) - (Number(o.shippingFee) || 0),
+                      refundedAmount: 0,
+                      status: o.status,
+                      customerId: o.user?._id || o._id,
+                      method: o.paymentMethod,
+                      metadata: `order:${o._id}`,
+                      receipt: ''
+                    }));
+
+                  const rows = cardRows.concat(codList);
+                  if (!rows || rows.length === 0) return alert('No transactions to export');
+                  const header = ['type','id','date','amount','shippingFee','netAmount','refundedAmount','status','customerId','method','metadata','receipt'];
+                  const rowStrings = rows.map(r => header.map(h => `"${String((r as any)[h] ?? '').replace(/"/g,'""') }"`).join(','));
+                  const totalAmount = rows.reduce((s:number, r:any) => s + (Number(r.amount) || 0), 0);
+                  const totalShipping = rows.reduce((s:number, r:any) => s + (Number(r.shippingFee) || 0), 0);
+                  const totalNet = rows.reduce((s:number, r:any) => s + (Number(r.netAmount) || 0), 0);
+                  const totalRow = ['TOTAL', '', '', totalAmount.toFixed(2), totalShipping.toFixed(2), totalNet.toFixed(2), '', '', '', '', '', ''].map(s => `"${String(s).replace(/"/g,'""') }"`).join(',');
+                  const csv = [header.join(',')].concat(rowStrings).concat([totalRow]).join('\n');
+                  const blob = new Blob([csv], { type: 'text/csv' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `transactions_combined_${startDate}_${endDate}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+                }}>
+                  <FiDownload className="button-icon" />
+                  Export Combined CSV
+                </button>
+              </div>
+            </div>
+            
+            <div className="export-controls">
+              <button className="export-button primary" onClick={() => {
               // Combined CSV export: include card (filteredTx) + COD delivered orders within date range
               const cardRows = (filteredTx || []).map((t:any) => ({
                 type: 'card',
@@ -488,155 +845,241 @@ const AdminDashboard: React.FC = () => {
               const totalRow = ['TOTAL', '', '', totalAmount.toFixed(2), totalShipping.toFixed(2), totalNet.toFixed(2), '', '', '', '', '', ''].map(s => `"${String(s).replace(/"/g,'""') }"`).join(',');
               const csv = [header.join(',')].concat(rowStrings).concat([totalRow]).join('\n');
               const blob = new Blob([csv], { type: 'text/csv' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `transactions_combined_${startDate}_${endDate}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-            }}>Export Combined CSV</button>
-            <label style={{ marginLeft: 12 }} title="Products at or below this stock are shown in alerts">Stock alert threshold: <input type="number" min={0} value={stockThreshold} onChange={(e) => { const v = Number(e.target.value || 0); setStockThreshold(v); try { localStorage.setItem('admin_stock_threshold', String(v)); } catch {} }} style={{ width: 72, marginLeft: 8 }} /></label>
+              }}>
+                <FiDownload className="button-icon" />
+                Export Combined CSV
+              </button>
+            </div>
           </div>
 
-          <div className="dashboard-grid">
-            <div className="card chart-card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h3>Sales</h3>
-                  <div>
-                    <label style={{ marginRight: 8 }} title="Chart granularity">View:</label>
-                    <select value={chartGranularity} onChange={(e) => setChartGranularity(e.target.value as any)}>
-                      <option value="day">By Day</option>
-                      <option value="month">By Month</option>
-                      <option value="year">By Year</option>
-                    </select>
-                  </div>
+          {/* Transactions Section */}
+          <div className="transactions-section">
+            <div className="section-header">
+              <div className="section-title">
+                <div className="title-icon">
+                  <MdReceipt />
                 </div>
-                <div className="chart-area">
-                  {(aggregatedChartData && aggregatedChartData.length > 0) ? (
-                    <SalesChart data={aggregatedChartData} />
-                  ) : <div className="muted">No chart data</div>}
+                <div className="title-text">
+                  <h3>Card Transactions</h3>
+                  <p>Stripe payment processing details</p>
                 </div>
               </div>
-
-            <div className="card side-card">
-              <h3>Top Products</h3>
-              {filteredTopProducts.length === 0 ? <div className="muted">No product data</div> : (
-                <ul className="top-products">
-                  {filteredTopProducts.map((t, i) => (
-                    <li key={i} className="top-product">
-                      <div className="tp-name">{t.product?.name || 'Unnamed'}</div>
-                      <div className="tp-qty">{t.qty} sold</div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              <h3 style={{ marginTop: 18 }}>Stock Alerts</h3>
-              {stockAlerts.length === 0 ? <div className="muted">No stock alerts</div> : (
+              <div className="section-actions">
+                <button className="export-button secondary" onClick={() => {
+                  // Card-only CSV (respecting filteredTx and privacy rules)
+                  const rows = (filteredTx || []).map((t:any) => ({ id: t.id, date: t.createdAt, amount: Number(t.amount) || 0, shippingFee: Number(t.shippingFee) || 0, netAmount: (typeof t.netAmount !== 'undefined' && t.netAmount !== null) ? Number(t.netAmount) : ((Number(t.amount) || 0) - (Number(t.refundedAmount) || 0) - (Number(t.shippingFee) || 0)), refundedAmount: Number(t.refundedAmount) || 0, status: t.status, customerId: resolveCustomerId(t) || 'Guest', method: t.paymentMethod, metadata: metadataText(t.metadata), receipt: t.receiptUrl || '' }));
+                  if (!rows || rows.length === 0) return alert('No card transactions to export');
+                  const header = Object.keys(rows[0] || {});
+                  const rowStrings = rows.map(r => header.map(h => `"${String((r as any)[h] ?? '').replace(/"/g,'""') }"`).join(','));
+                  const totalAmount = rows.reduce((s:number, r:any) => s + (Number(r.amount) || 0), 0);
+                  const totalShipping = rows.reduce((s:number, r:any) => s + (Number(r.shippingFee) || 0), 0);
+                  const totalNet = rows.reduce((s:number, r:any) => s + (Number(r.netAmount) || 0), 0);
+                  const totalRow = header.map(h => {
+                    if (h === 'id') return 'TOTAL';
+                    if (h === 'amount') return totalAmount.toFixed(2);
+                    if (h === 'shippingFee') return totalShipping.toFixed(2);
+                    if (h === 'netAmount') return totalNet.toFixed(2);
+                    return '';
+                  }).map(s => `"${String(s).replace(/"/g,'""') }"`).join(',');
+                  const csv = [header.join(',')].concat(rowStrings).concat([totalRow]).join('\n');
+                  const blob = new Blob([csv], { type: 'text/csv' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `card_transactions_${txFilterStatus}_${startDate}_${endDate}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+                }}>
+                  <FiDownload className="button-icon" />
+                  Export Card CSV
+                </button>
+              </div>
+            </div>
+            <div className="table-container">
+              {(stats.transactions || []).length === 0 ? (
+                <div className="empty-state">
+                  <MdReceipt className="empty-icon" />
+                  <p>No card transactions found</p>
+                </div>
+              ) : (
                 <>
-                  <ul className="stock-alerts">
-                    {stockAlerts.slice(0, showStockExpanded ? undefined : 2).map((s, idx) => (
-                      <li key={idx}><button className="linkish" onClick={() => navigate(`/admin/products`, { state: { openProductId: s._id } })} style={{ fontWeight:600 }}>{s.name}</button><span className="muted">{s.stock}</span></li>
-                    ))}
-                  </ul>
-                  {stockAlerts.length > 2 && (
-                    <button className="btn-small" style={{ marginTop:8 }} onClick={() => setShowStockExpanded(v => !v)}>{showStockExpanded ? 'Show less ▲' : `Show ${stockAlerts.length - 2} more ▼`}</button>
-                  )}
+                  <div className="table-wrapper">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th>Transaction ID</th>
+                          <th>Date & Time</th>
+                          <th>Amount Details</th>
+                          <th className="status-col">Status</th>
+                          <th>Customer</th>
+                          <th>Payment Method</th>
+                          <th>Metadata</th>
+                          <th>Receipt</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {txPageItems.map((t: any) => (
+                          <React.Fragment key={t.id}>
+                            <tr className="data-row">
+                              <td className="transaction-id">{t.id}</td>
+                              <td className="date-time">{renderDateTwoLine(t.createdAt)}</td>
+                              <td className="amount-details">
+                                <div className="amount-main">{formatPrice(t.amount)}</div>
+                                <div className="amount-breakdown">
+                                  <span>Shipping: {formatPrice(t.shippingFee ?? 0)}</span>
+                                  <span>Net: {formatPrice(typeof t.netAmount !== 'undefined' ? t.netAmount : ((t.amount || 0) - (t.refundedAmount || 0) - (t.shippingFee || 0)))}</span>
+                                </div>
+                              </td>
+                              <td className="status-cell">
+                                {(t.status === 'refunded' || t.status === 'partially_refunded') ? (
+                                  <button className="status-button" onClick={() => toggleRefund(t.id)}>
+                                    {statusBadge(t.status)}
+                                  </button>
+                                ) : (
+                                  statusBadge(t.status)
+                                )}
+                              </td>
+                              <td className="customer-cell">
+                                <div className="customer-info">
+                                  <div className="customer-id">{String(resolveCustomerId(t) || '—')}</div>
+                                  {t.metadata?.orderId && (orders.find(o => String(o._id) === String(t.metadata.orderId) || String(o.slug) === String(t.metadata.orderId))) && (
+                                    <button className="details-button" onClick={() => toggleUser(t.id)}>
+                                      {expandedUsers[t.id] ? (
+                                        <>
+                                          <FiEyeOff className="button-icon" />
+                                          Hide
+                                        </>
+                                      ) : (
+                                        <>
+                                          <FiEye className="button-icon" />
+                                          Details
+                                        </>
+                                      )}
+                                    </button>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="method-cell">{t.paymentMethod}</td>
+                              <td className="metadata-cell">{renderMetadata(t.metadata)}</td>
+                              <td className="receipt-cell">
+                                {t.receiptUrl ? (
+                                  <a href={t.receiptUrl} target="_blank" rel="noreferrer" className="receipt-link">
+                                    <FiDownload className="button-icon" />
+                                    View
+                                  </a>
+                                ) : (
+                                  <span className="no-receipt">—</span>
+                                )}
+                              </td>
+                            </tr>
+                            
+                            {(t.status === 'refunded' || t.status === 'partially_refunded') && expandedRefunds[t.id] && (
+                              <tr className="expandable-row">
+                                <td colSpan={8}>
+                                  <div className="refund-details">
+                                    <div className="refund-info">
+                                      <span className="refund-label">Refunded Amount:</span>
+                                      <span className="refund-value">{formatPrice(t.refundedAmount)}</span>
+                                    </div>
+                                    <div className="refund-info">
+                                      <span className="refund-label">Net Amount:</span>
+                                      <span className="refund-value">{formatPrice(t.netAmount ?? (t.amount - (t.refundedAmount || 0)))}</span>
+                                    </div>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+
+                            {expandedUsers[t.id] && (() => {
+                              const orderId = t.metadata?.orderId;
+                              const ord = orderId ? orders.find(o => String(o._id) === String(orderId) || String(o.slug) === String(orderId)) : null;
+                              const user = ord?.user;
+                              return (
+                                <tr className="expandable-row">
+                                  <td colSpan={8}>
+                                    <div className="user-details">
+                                      {user ? (
+                                        <div className="user-info-grid">
+                                          <div className="user-field">
+                                            <span className="field-label">First Name:</span>
+                                            <span className="field-value">{user.firstname || '—'}</span>
+                                          </div>
+                                          <div className="user-field">
+                                            <span className="field-label">Middle Name:</span>
+                                            <span className="field-value">{user.middlename || '—'}</span>
+                                          </div>
+                                          <div className="user-field">
+                                            <span className="field-label">Last Name:</span>
+                                            <span className="field-value">{user.lastname || '—'}</span>
+                                          </div>
+                                          <div className="user-field">
+                                            <span className="field-label">Contact:</span>
+                                            <span className="field-value">{user.contact || '—'}</span>
+                                          </div>
+                                          <div className="user-field">
+                                            <span className="field-label">Customer ID:</span>
+                                            <span className="field-value">{resolveCustomerId(t) || '—'}</span>
+                                          </div>
+                                          <div className="user-field full-width">
+                                            <span className="field-label">Address:</span>
+                                            <span className="field-value">{user.address || '—'}</span>
+                                          </div>
+                                          <div className="user-field">
+                                            <span className="field-label">Age:</span>
+                                            <span className="field-value">{user.age ?? '—'}</span>
+                                          </div>
+                                        </div>
+                                      ) : (
+                                        <div className="no-user-info">No user details available</div>
+                                      )}
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })()}
+                          </React.Fragment>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  
+                  <div className="table-footer">
+                    <div className="pagination-info">
+                      Showing {(txPage-1)*txPageSize + 1} - {Math.min(txPage*txPageSize, txTotal)} of {txTotal} transactions
+                    </div>
+                    <div className="pagination">
+                      <button 
+                        className="pagination-button" 
+                        onClick={() => setTxPage(p => Math.max(1, p-1))} 
+                        disabled={txPage<=1}
+                      >
+                        Previous
+                      </button>
+                      <div className="pagination-info">
+                        Page {txPage} of {txTotalPages}
+                      </div>
+                      <button 
+                        className="pagination-button" 
+                        onClick={() => setTxPage(p => Math.min(txTotalPages, p+1))} 
+                        disabled={txPage>=txTotalPages}
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
                 </>
               )}
             </div>
           </div>
 
-          <div className="card transactions-card">
-            <h3>Card Transactions (Stripe)</h3>
-            <div style={{ marginBottom: 8 }}>
-              <button className="btn-small" onClick={() => {
-                // Card-only CSV (respecting filteredTx and privacy rules)
-                const rows = (filteredTx || []).map((t:any) => ({ id: t.id, date: t.createdAt, amount: Number(t.amount) || 0, shippingFee: Number(t.shippingFee) || 0, netAmount: (typeof t.netAmount !== 'undefined' && t.netAmount !== null) ? Number(t.netAmount) : ((Number(t.amount) || 0) - (Number(t.refundedAmount) || 0) - (Number(t.shippingFee) || 0)), refundedAmount: Number(t.refundedAmount) || 0, status: t.status, customerId: resolveCustomerId(t) || 'Guest', method: t.paymentMethod, metadata: metadataText(t.metadata), receipt: t.receiptUrl || '' }));
-                if (!rows || rows.length === 0) return alert('No card transactions to export');
-                const header = Object.keys(rows[0] || {});
-                const rowStrings = rows.map(r => header.map(h => `"${String((r as any)[h] ?? '').replace(/"/g,'""') }"`).join(','));
-                const totalAmount = rows.reduce((s:number, r:any) => s + (Number(r.amount) || 0), 0);
-                const totalShipping = rows.reduce((s:number, r:any) => s + (Number(r.shippingFee) || 0), 0);
-                const totalNet = rows.reduce((s:number, r:any) => s + (Number(r.netAmount) || 0), 0);
-                const totalRow = header.map(h => {
-                  if (h === 'id') return 'TOTAL';
-                  if (h === 'amount') return totalAmount.toFixed(2);
-                  if (h === 'shippingFee') return totalShipping.toFixed(2);
-                  if (h === 'netAmount') return totalNet.toFixed(2);
-                  return '';
-                }).map(s => `"${String(s).replace(/"/g,'""') }"`).join(',');
-                const csv = [header.join(',')].concat(rowStrings).concat([totalRow]).join('\n');
-                const blob = new Blob([csv], { type: 'text/csv' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `card_transactions_${txFilterStatus}_${startDate}_${endDate}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-              }}>Export Card CSV</button>
-            </div>
-            {(stats.transactions || []).length === 0 ? <div className="muted">No card transactions</div> : (
-              <>
-                <table className="transactions-table">
-                  <thead>
-                    <tr><th>ID</th><th>Date</th><th>Amount</th><th>Status</th><th>Customer (id)</th><th>Method</th><th>Metadata</th><th>Receipt</th></tr>
-                  </thead>
-                  <tbody>
-                    {txPageItems.map((t: any) => (
-                      <React.Fragment key={t.id}>
-                        <tr>
-                          <td className="mono">{t.id}</td>
-                          <td>{formatDatePH(t.createdAt)}</td>
-                          <td>
-                            <div>{formatPrice(t.amount)}</div>
-                            <div className="muted" style={{ fontSize: 12 }}>{`Shipping: ${formatPrice(t.shippingFee ?? 0)} — Net: ${formatPrice(typeof t.netAmount !== 'undefined' ? t.netAmount : ((t.amount || 0) - (t.refundedAmount || 0) - (t.shippingFee || 0)))}`}</div>
-                          </td>
-                          <td>{(t.status === 'refunded' || t.status === 'partially_refunded') ? <button className="linkish" onClick={() => toggleRefund(t.id)} style={{ padding:0, border:'none', background:'transparent' }}>{statusBadge(t.status)}</button> : statusBadge(t.status)}</td>
-                          <td>
-                            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                              {renderShort(resolveCustomerId(t))}
-                              {/* only show toggle if there is an order for this transaction */}
-                              {t.metadata?.orderId && (orders.find(o => String(o._id) === String(t.metadata.orderId) || String(o.slug) === String(t.metadata.orderId))) && (
-                                <button className="linkish" onClick={() => toggleUser(t.id)} style={{ padding: 0, border: 'none', background: 'transparent' }}>{expandedUsers[t.id] ? 'Hide' : 'Details'}</button>
-                              )}
-                            </div>
-                          </td>
-                          <td>{t.paymentMethod}</td>
-                          <td style={{ maxWidth: 220 }}>{renderMetadata(t.metadata)}</td>
-                          <td>{t.receiptUrl ? <a href={t.receiptUrl} target="_blank" rel="noreferrer">View</a> : '—'}</td>
-                        </tr>
-                        {(t.status === 'refunded' || t.status === 'partially_refunded') && expandedRefunds[t.id] && (
-                          <tr className="muted"><td colSpan={8} style={{ padding: '8px 12px' }}>Refunded: {formatPrice(t.refundedAmount)} — Net: {formatPrice(t.netAmount ?? (t.amount - (t.refundedAmount || 0)))}</td></tr>
-                        )}
-
-                        {expandedUsers[t.id] && (() => {
-                          const orderId = t.metadata?.orderId;
-                          const ord = orderId ? orders.find(o => String(o._id) === String(orderId) || String(o.slug) === String(orderId)) : null;
-                          const user = ord?.user;
-                          return (
-                            <tr className="muted"><td colSpan={8} style={{ padding: '8px 12px' }}>
-                              {user ? (
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                                  <div><strong>First name:</strong> {user.firstname || '—'}</div>
-                                  <div><strong>Middle name:</strong> {user.middlename || '—'}</div>
-                                  <div><strong>Last name:</strong> {user.lastname || '—'}</div>
-                                  <div><strong>Contact:</strong> {user.contact || '—'}</div>
-                                  <div style={{ gridColumn: '1 / -1' }}><strong>Address:</strong> {user.address || '—'}</div>
-                                  <div><strong>Age:</strong> {user.age ?? '—'}</div>
-                                </div>
-                              ) : 'No user details available'}
-                            </td></tr>
-                          );
-                        })()}
-                      </React.Fragment>
-                    ))}
-                  </tbody>
-                </table>
-                <div className="transactions-footer">
-                  <div className="muted">Showing {(txPage-1)*txPageSize + 1} - {Math.min(txPage*txPageSize, txTotal)} of {txTotal}</div>
-                  <div className="pagination">
-                    <button onClick={() => setTxPage(p => Math.max(1, p-1))} disabled={txPage<=1}>Prev</button>
-                    <div style={{ padding: '6px 8px' }}>Page {txPage} / {txTotalPages}</div>
-                    <button onClick={() => setTxPage(p => Math.min(txTotalPages, p+1))} disabled={txPage>=txTotalPages}>Next</button>
-                  </div>
+          {/* COD Transactions Section */}
+          <div className="transactions-section">
+            <div className="section-header">
+              <div className="section-title">
+                <div className="title-icon">
+                  <MdLocalShipping />
                 </div>
-              </>
-            )}
-          </div>
-
-          <div className="card transactions-card" style={{ marginTop: 16 }}>
-            <h3>COD Transactions</h3>
-            <div style={{ marginBottom: 8 }}>
-              <button className="btn-small" onClick={() => {
+                <div>
+                  <h3>COD Transactions</h3>
+                  <p>Cash on Delivery order details</p>
+                </div>
+              </div>
+              <div className="section-actions">
+                <button className="export-button secondary" onClick={() => {
                 // build COD list respecting date range
                 const codList = orders.filter(o => (o.paymentMethod || '').toLowerCase().includes('cash'))
                   .filter(o => {
@@ -659,69 +1102,173 @@ const AdminDashboard: React.FC = () => {
                 const totalRow = ['TOTAL', '', totalAmountCOD.toFixed(2), totalShippingCOD.toFixed(2), totalNetCOD.toFixed(2), '', '', '', '', ''].map(s => `"${String(s).replace(/"/g,'""') }"`).join(',');
                 const csv = [header.join(',')].concat(rows).concat([totalRow]).join('\n');
                 const blob = new Blob([csv], { type: 'text/csv' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `cod_transactions_${startDate}_${endDate}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-              }}>Export COD CSV</button>
+                }}>
+                  <FiDownload className="button-icon" />
+                  Export COD CSV
+                </button>
+              </div>
             </div>
-            {orders.filter(o => (o.paymentMethod || '').toLowerCase().includes('cash')).length === 0 ? <div className="muted">No COD transactions</div> : (
-              <>
-                <table className="transactions-table">
-                  <thead>
-                    <tr><th>Order ID</th><th>Date</th><th>Amount</th><th>Status</th><th>Customer</th><th>Method</th><th>Tracking</th><th>Courier</th></tr>
-                  </thead>
-                  <tbody>
-                    {codPageItems.map((c:any) => (
-                      <React.Fragment key={c.id}>
-                        <tr>
-                          <td className="mono"><button className="linkish" onClick={() => navigate(`/admin/orders/${c.id}`)}>{c.id}</button></td>
-                          <td>{formatDatePH(c.date)}</td>
-                          <td>
-                            <div>{formatPrice(c.amount)}</div>
-                            <div className="muted" style={{ fontSize: 12 }}>{`Shipping: ${formatPrice(c.shippingFee)} — Net: ${formatPrice(c.net)}`}</div>
-                          </td>
-                          <td>{c.status}</td>
-                          <td>
-                            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                              <div>{renderShort(c.customer, 24)}</div>
-                              {orders.find(o => String(o._id) === String(c.id)) && (
-                                <button className="linkish" onClick={() => toggleCodUser(c.id)} style={{ padding: 0, border: 'none', background: 'transparent' }}>{expandedCodUsers[c.id] ? 'Hide' : 'Details'}</button>
-                              )}
-                            </div>
-                          </td>
-                          <td>{c.method}</td>
-                          <td className="mono">{c.tracking || '—'}</td>
-                          <td>{c.courier || '—'}</td>
-                        </tr>
-                        {expandedCodUsers[c.id] && (() => {
-                          const ord = orders.find(o => String(o._id) === String(c.id));
-                          const user = ord?.user;
-                          return (
-                            <tr className="muted"><td colSpan={8} style={{ padding: '8px 12px' }}>
-                              {user ? (
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                                  <div><strong>First name:</strong> {user.firstname || '—'}</div>
-                                  <div><strong>Middle name:</strong> {user.middlename || '—'}</div>
-                                  <div><strong>Last name:</strong> {user.lastname || '—'}</div>
-                                  <div><strong>Contact:</strong> {user.contact || '—'}</div>
-                                  <div style={{ gridColumn: '1 / -1' }}><strong>Address:</strong> {user.address || '—'}</div>
-                                  <div><strong>Age:</strong> {user.age ?? '—'}</div>
-                                </div>
-                              ) : 'No user details available'}
-                            </td></tr>
-                          );
-                        })()}
-                      </React.Fragment>
-                    ))}
-                  </tbody>
-                </table>
-                <div className="transactions-footer">
-                  <div className="muted">Showing {(codPage-1)*codPageSize + 1} - {Math.min(codPage*codPageSize, codTotalItems)} of {codTotalItems}</div>
-                  <div className="pagination">
-                    <button onClick={() => setCodPage(p => Math.max(1, p-1))} disabled={codPage<=1}>Prev</button>
-                    <div style={{ padding: '6px 8px' }}>Page {codPage} / {Math.max(1, Math.ceil(codTotalItems / codPageSize))}</div>
-                    <button onClick={() => setCodPage(p => Math.min(Math.max(1, Math.ceil(codTotalItems / codPageSize)), p+1))} disabled={codPage >= Math.max(1, Math.ceil(codTotalItems / codPageSize))}>Next</button>
-                  </div>
+            
+            <div className="table-container">
+              {orders.filter(o => (o.paymentMethod || '').toLowerCase().includes('cash')).length === 0 ? (
+                <div className="empty-state">
+                  <MdLocalShipping className="empty-icon" />
+                  <p>No COD transactions found</p>
                 </div>
-              </>
-            )}
+              ) : (
+                <>
+                  <div className="table-wrapper">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th>Order ID</th>
+                          <th>Date & Time</th>
+                          <th>Amount Details</th>
+                          <th className="status-col">Status</th>
+                          <th>Customer</th>
+                          <th>Payment Method</th>
+                          <th>Tracking</th>
+                          <th>Courier</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {codPageItems.map((c:any) => (
+                          <React.Fragment key={c.id}>
+                            <tr className="data-row">
+                              <td className="order-id">
+                                <button className="order-link" onClick={() => navigate(`/admin/orders/${c.id}`)}>
+                                  {c.id}
+                                </button>
+                              </td>
+                              <td className="date-time">{renderDateTwoLine(c.date)}</td>
+                              <td className="amount-details">
+                                <div className="amount-main">{formatPrice(c.amount)}</div>
+                                <div className="amount-breakdown">
+                                  <span>Shipping: {formatPrice(c.shippingFee)}</span>
+                                  <span>Net: {formatPrice(c.net)}</span>
+                                </div>
+                              </td>
+                              <td className="status-cell">
+                                <span className={`status-badge cod ${c.status?.toLowerCase()}`}>
+                                  {c.status}
+                                </span>
+                              </td>
+                              <td className="customer-cell">
+                                <div className="customer-info">
+                                  <div className="customer-id">{String(c.customer || '—')}</div>
+                                  {orders.find(o => String(o._id) === String(c.id)) && (
+                                    <button className="details-button" onClick={() => toggleCodUser(c.id)}>
+                                      {expandedCodUsers[c.id] ? (
+                                        <>
+                                          <FiEyeOff className="button-icon" />
+                                          Hide
+                                        </>
+                                      ) : (
+                                        <>
+                                          <FiEye className="button-icon" />
+                                          Details
+                                        </>
+                                      )}
+                                    </button>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="method-cell">{c.method}</td>
+                              <td className="tracking-cell">
+                                {c.tracking ? (
+                                  <span className="tracking-number">{c.tracking}</span>
+                                ) : (
+                                  <span className="no-tracking">—</span>
+                                )}
+                              </td>
+                              <td className="courier-cell">
+                                {c.courier ? (
+                                  <span className="courier-name">{c.courier}</span>
+                                ) : (
+                                  <span className="no-courier">—</span>
+                                )}
+                              </td>
+                            </tr>
+                            
+                            {expandedCodUsers[c.id] && (() => {
+                              const ord = orders.find(o => String(o._id) === String(c.id));
+                              const user = ord?.user;
+                              return (
+                                <tr className="expandable-row">
+                                  <td colSpan={8}>
+                                    <div className="user-details">
+                                      {user ? (
+                                        <div className="user-info-grid">
+                                          <div className="user-field">
+                                            <span className="field-label">First Name:</span>
+                                            <span className="field-value">{user.firstname || '—'}</span>
+                                          </div>
+                                          <div className="user-field">
+                                            <span className="field-label">Middle Name:</span>
+                                            <span className="field-value">{user.middlename || '—'}</span>
+                                          </div>
+                                          <div className="user-field">
+                                            <span className="field-label">Last Name:</span>
+                                            <span className="field-value">{user.lastname || '—'}</span>
+                                          </div>
+                                          <div className="user-field">
+                                            <span className="field-label">Contact:</span>
+                                            <span className="field-value">{user.contact || '—'}</span>
+                                          </div>
+                                          <div className="user-field">
+                                            <span className="field-label">Customer ID:</span>
+                                            <span className="field-value">{c.customer || '—'}</span>
+                                          </div>
+                                          <div className="user-field full-width">
+                                            <span className="field-label">Address:</span>
+                                            <span className="field-value">{user.address || '—'}</span>
+                                          </div>
+                                          <div className="user-field">
+                                            <span className="field-label">Age:</span>
+                                            <span className="field-value">{user.age ?? '—'}</span>
+                                          </div>
+                                        </div>
+                                      ) : (
+                                        <div className="no-user-info">No user details available</div>
+                                      )}
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })()}
+                          </React.Fragment>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  
+                  <div className="table-footer">
+                    <div className="pagination-info">
+                      Showing {(codPage-1)*codPageSize + 1} - {Math.min(codPage*codPageSize, codTotalItems)} of {codTotalItems} orders
+                    </div>
+                    <div className="pagination">
+                      <button 
+                        className="pagination-button" 
+                        onClick={() => setCodPage(p => Math.max(1, p-1))} 
+                        disabled={codPage<=1}
+                      >
+                        Previous
+                      </button>
+                      <div className="pagination-info">
+                        Page {codPage} of {Math.max(1, Math.ceil(codTotalItems / codPageSize))}
+                      </div>
+                      <button 
+                        className="pagination-button" 
+                        onClick={() => setCodPage(p => Math.min(Math.max(1, Math.ceil(codTotalItems / codPageSize)), p+1))} 
+                        disabled={codPage >= Math.max(1, Math.ceil(codTotalItems / codPageSize))}
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </>
       )}

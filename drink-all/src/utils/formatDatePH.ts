@@ -19,5 +19,12 @@ export function formatDatePHShort(input: string | number | Date | undefined | nu
 }
 
 export function formatTimePH(input: string | number | Date | undefined | null) {
-  return formatDatePH(input, { hour: '2-digit', minute: '2-digit', hour12: false });
+  if (input === undefined || input === null || input === '') return '';
+  try {
+    const d = (input instanceof Date) ? input : new Date(input as any);
+    if (isNaN(d.getTime())) return String(input);
+    return d.toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Manila' });
+  } catch (e) {
+    return String(input);
+  }
 }

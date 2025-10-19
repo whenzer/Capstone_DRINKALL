@@ -1,12 +1,37 @@
 import React, { useEffect, useState } from 'react';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import { useLocation, useParams } from 'react-router-dom';
-import '../styles/admin-controls.css';
+
 import '../styles/ProductForm.css';
-import { CiBeerMugFull } from 'react-icons/ci';
-import { BiSolidFileExport } from 'react-icons/bi';
+import '../styles/admin-products.css';
+import { 
+  MdInventory, 
+  MdAdd, 
+  MdEdit, 
+  MdDelete, 
+  MdVisibility, 
+  MdCloudUpload,
+  MdSearch,
+  MdFileDownload,
+  MdWarning,
+  MdTrendingUp,
+  MdAttachMoney
+} from 'react-icons/md';
+import { 
+  FiSearch, 
+  FiPlus, 
+  FiEdit, 
+  FiTrash2, 
+  FiEye, 
+  FiUploadCloud,
+  FiDownload,
+  FiFilter,
+  FiRefreshCw,
+  FiPackage,
+  FiDollarSign,
+  FiTrendingUp
+} from 'react-icons/fi';
 import { RxCross2 } from 'react-icons/rx';
-import { FiSearch, FiPlus, FiEdit, FiTrash2, FiEye, FiUploadCloud } from 'react-icons/fi';
 
 interface ProductModalProps {
   product?: any | null;
@@ -372,124 +397,232 @@ const AdminProducts: React.FC = () => {
   };
 
   return (
-    <div className="admin-panel container">
-      <div className="admin-panel-header">
+    <div className="adpr-panel">
+      {/* Header Section */}
+      <div className="adpr-panel-header">
         <div>
-          <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}><CiBeerMugFull /> Products</h2>
-          <div className="admin-sub">Manage products, stock and details</div>
+          <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <MdInventory />
+            Products
+          </h2>
+          <div className="adpr-sub">Manage products, stock and inventory details</div>
+        </div>
+        <div className="adpr-actions">
+          <button className="adpr-btn-small" onClick={() => {
+            const rows = products.filter((p: any) => typeof p.stock === 'number' && p.stock <= 5).map((p: any) => ({ id: p._id, name: p.name, stock: p.stock || 0, price: p.price || 0 }));
+            if (!rows.length) return alert('No low stock products to export');
+            const header = ['id','name','stock','price'];
+            const rowStrings = rows.map((r: any) => header.map((h: string) => `"${String((r as any)[h] ?? '').replace(/\"/g,'\"\"')}"`).join(','));
+            const csv = [header.join(',')].concat(rowStrings).join('\n'); const blob = new Blob([csv], { type: 'text/csv' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `low_stock_products.csv`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+          }}>
+            <FiDownload />
+            Export Low Stock CSV
+          </button>
+          <button className="adpr-btn-primary" onClick={() => setShowCreate(true)}>
+            <FiPlus />
+            Create Product
+          </button>
         </div>
       </div>
 
-      {loading && <div className="admin-loading"></div>}
-      {error && <div className="error">{error}</div>}
+      {loading && <div className="adpr-loading">Loading products...</div>}
+      {error && <div className="adpr-error">{error}</div>}
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', margin: '12px 0' }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: '1px solid #e5e7eb', borderRadius: 8, padding: '6px 10px' }}>
+      {/* Search and Filters */}
+      <div className="adpr-controls-row">
+        <div className="adpr-search">
           <FiSearch />
           <input
-            placeholder={'Search by name or product ID...'}
+            placeholder="Search by name or product ID..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            style={{ border: 'none', outline: 'none' }}
           />
         </div>
-        <button className="btn-small" onClick={() => {
-          const rows = products.filter((p: any) => typeof p.stock === 'number' && p.stock <= 5).map((p: any) => ({ id: p._id, name: p.name, stock: p.stock || 0, price: p.price || 0 }));
-          if (!rows.length) return alert('No low stock products to export');
-          const header = ['id','name','stock','price'];
-          const rowStrings = rows.map((r: any) => header.map((h: string) => `"${String((r as any)[h] ?? '').replace(/\"/g,'\"\"')}"`).join(','));
-          const csv = [header.join(',')].concat(rowStrings).join('\n'); const blob = new Blob([csv], { type: 'text/csv' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `low_stock_products.csv`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
-        }} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <BiSolidFileExport />
-          <span>Export Low Stock CSV</span>
-        </button>
-        <button className="btn-primary" onClick={() => setShowCreate(true)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <FiPlus />
-          <span>Create product</span>
-        </button>
-      </div>
-
-      <div style={{ marginBottom: 12 }}>
-        <div className="kpis" style={{ marginBottom: 12 }}>
-          <div className="kpi-card">
-            <div className="kpi-title">Total Products</div>
-            <div className="kpi-value">{totalProducts}</div>
-            <div className="kpi-sub">All active products</div>
-          </div>
-          <div className={`kpi-card clickable ${filterLowStock ? 'active' : ''}`} role="button" tabIndex={0} aria-pressed={filterLowStock} onClick={() => setFilterLowStock((v: boolean) => !v)} onKeyDown={(e) => { if (e.key === 'Enter') setFilterLowStock((v: boolean) => !v); }}>
-            <div className="kpi-title">Low Stock</div>
-            <div className="kpi-value">{lowStock}</div>
-            <div className="kpi-sub">Products ≤ 5 units</div>
-          </div>
-          <div className="kpi-card">
-            <div className="kpi-title">Avg. Price</div>
-            <div className="kpi-value">{isNaN(avgPrice) ? '—' : `₱${avgPrice.toFixed(2)}`}</div>
-            <div className="kpi-sub">Average product price</div>
-          </div>
+        <div className="adpr-filters">
+          <button 
+            className={`adpr-btn-small ${filterLowStock ? 'active' : ''}`}
+            onClick={() => setFilterLowStock(!filterLowStock)}
+          >
+            <MdWarning />
+            {filterLowStock ? 'Show All' : 'Low Stock Only'}
+          </button>
         </div>
       </div>
 
-      <table className="admin-table">
-        <thead>
-          <tr>
-            <th>Image</th>
-            <th>Name</th>
-            <th>Category</th>
-            <th>Price</th>
-            <th>Stock</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {pageProducts.map((p: any) => (
-            <tr key={p._id}>
-              <td className="td-image" style={{ textAlign: 'center', verticalAlign: 'middle' }}>
-                <img src={p.image} alt={p.name} />
-              </td>
-              <td style={{ maxWidth: 350, verticalAlign: 'middle' }}>
-                <div style={{ fontWeight: 600 }}>{p.name}</div>
-                <div className="muted" style={{ fontSize: 13, marginTop: 6 }}>ID: {p._id}</div>
-              </td>
-              <td style={{ verticalAlign: 'middle' }}>{p.category || '\u2014'}</td>
-              <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{formatPrice(p.price)}</td>
-              <td style={{ verticalAlign: 'middle' }}>{p.stock ?? '\u2014'}</td>
-              <td style={{ textAlign: 'center', verticalAlign: 'middle' }}>
-                <div style={{ display: 'flex', justifyContent: 'center', gap: 6, alignItems: 'center' }}>
-                  <button className="btn-small" style={{ padding: '6px 10px', borderRadius: 8, background: '#0ea5e9', color: '#fff', border: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }} onClick={() => setEditing(p)}>
-                    <FiEdit />
-                    <span>Edit</span>
-                  </button>
-                  <button className="btn-danger" style={{ padding: '6px 10px', borderRadius: 8, display: 'inline-flex', alignItems: 'center', gap: 6 }} onClick={() => onDelete(p._id)}>
-                    <FiTrash2 />
-                    <span>Delete</span>
-                  </button>
-                  <button className="btn-small" style={{ padding: '6px 10px', borderRadius: 8, display: 'inline-flex', alignItems: 'center', gap: 6 }} onClick={() => window.open(p.image || '#', '_blank')}>
-                    <FiEye />
-                    <span>Preview</span>
-                  </button>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* KPI Section */}
+      <div className="adpr-kpis">
+        <div className="adpr-kpi-card">
+          <div className="adpr-kpi-title">Total Products</div>
+          <div className="adpr-kpi-value">{totalProducts}</div>
+          <div className="adpr-kpi-sub">All active products</div>
+        </div>
+        <div 
+          className={`adpr-kpi-card clickable ${filterLowStock ? 'active' : ''}`} 
+          role="button" 
+          tabIndex={0} 
+          aria-pressed={filterLowStock} 
+          onClick={() => setFilterLowStock(!filterLowStock)} 
+          onKeyDown={(e) => { if (e.key === 'Enter') setFilterLowStock(!filterLowStock); }}
+        >
+          <div className="adpr-kpi-title">Low Stock Alert</div>
+          <div className="adpr-kpi-value">{lowStock}</div>
+          <div className="adpr-kpi-sub">Products ≤ 5 units</div>
+        </div>
+        <div className="adpr-kpi-card">
+          <div className="adpr-kpi-title">Average Price</div>
+          <div className="adpr-kpi-value">{isNaN(avgPrice) ? '—' : `₱${avgPrice.toFixed(2)}`}</div>
+          <div className="adpr-kpi-sub">Average product price</div>
+        </div>
+      </div>
 
+      {/* Products Table */}
+      <div className="adpr-table-container">
+        <table className="adpr-admin-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Stock</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pageProducts.map((p: any) => (
+              <tr key={p._id}>
+                <td>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    <div className="adpr-td-image">
+                      <img src={p.image} alt={p.name} />
+                    </div>
+                    <div>
+                      <div style={{ fontWeight: 600, color: 'var(--gray-900)', marginBottom: '0.25rem' }}>
+                        {p.name}
+                      </div>
+                      <div className="muted" style={{ fontSize: '0.75rem', fontFamily: 'monospace' }}>
+                        ID: {p._id}
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span style={{ 
+                    padding: '0.25rem 0.75rem', 
+                    borderRadius: '9999px', 
+                    fontSize: '0.75rem', 
+                    fontWeight: '500',
+                    background: 'var(--gray-100)',
+                    color: 'var(--gray-700)',
+                    textTransform: 'capitalize'
+                  }}>
+                    {p.category || 'Uncategorized'}
+                  </span>
+                </td>
+                <td style={{ fontWeight: '600', color: 'var(--gray-900)' }}>
+                  {formatPrice(p.price)}
+                </td>
+                <td>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <span style={{ fontWeight: '600', color: 'var(--gray-900)' }}>
+                      {p.stock ?? '—'}
+                    </span>
+                    {typeof p.stock === 'number' && p.stock <= 5 && (
+                      <span style={{ 
+                        color: 'var(--warning-color)',
+                        fontSize: '0.75rem'
+                      }}>
+                        <MdWarning />
+                      </span>
+                    )}
+                  </div>
+                </td>
+                <td>
+                  <span style={{
+                    padding: '0.25rem 0.75rem',
+                    borderRadius: '9999px',
+                    fontSize: '0.75rem',
+                    fontWeight: '500',
+                    background: typeof p.stock === 'number' && p.stock <= 5 ? 'var(--warning-light)' : 'var(--success-light)',
+                    color: typeof p.stock === 'number' && p.stock <= 5 ? 'var(--warning-color)' : 'var(--success-color)'
+                  }}>
+                    {typeof p.stock === 'number' && p.stock <= 5 ? 'Low Stock' : 'In Stock'}
+                  </span>
+                </td>
+                <td>
+                  <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center' }}>
+                    <button 
+                      className="btn-small" 
+                      onClick={() => setEditing(p)}
+                      style={{ background: 'var(--primary-color)', color: 'var(--white)', border: 'none' }}
+                    >
+                      <FiEdit />
+                      Edit
+                    </button>
+                    <button 
+                      className="btn-small" 
+                      onClick={() => window.open(p.image || '#', '_blank')}
+                      style={{ background: 'var(--gray-100)', color: 'var(--gray-700)', border: '1px solid var(--gray-200)' }}
+                    >
+                      <FiEye />
+                      View
+                    </button>
+                    <button 
+                      className="btn-danger" 
+                      onClick={() => onDelete(p._id)}
+                    >
+                      <FiTrash2 />
+                      Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Pagination */}
       {pageCount > 1 && (
-        <div className="pagination" style={{ display: 'flex', gap: 6, justifyContent: 'center', marginTop: 12 }}>
-          <button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>Prev</button>
-          {Array.from({ length: pageCount }).map((_, i) => (
-            <button key={i} onClick={() => setCurrentPage(i + 1)} disabled={currentPage === i + 1}>{i + 1}</button>
-          ))}
-          <button onClick={() => setCurrentPage(p => Math.min(pageCount, p + 1))} disabled={currentPage === pageCount}>Next</button>
+        <div className="adpr-pagination">
+          <button 
+            onClick={() => setCurrentPage(p => Math.max(1, p - 1))} 
+            disabled={currentPage === 1}
+          >
+            Previous
+          </button>
+          <div className="adpr-pagination-info">
+            Page {currentPage} of {pageCount}
+          </div>
+          <button 
+            onClick={() => setCurrentPage(p => Math.min(pageCount, p + 1))} 
+            disabled={currentPage === pageCount}
+          >
+            Next
+          </button>
         </div>
       )}
 
+      {/* Modals */}
       {showCreate && (
-        <ProductModal onClose={() => { setShowCreate(false); }} onSaved={async () => { setShowCreate(false); await load(); }} />
+        <ProductModal 
+          onClose={() => setShowCreate(false)} 
+          onSaved={async () => { 
+            setShowCreate(false); 
+            await load(); 
+          }} 
+        />
       )}
 
       {editing && (
-        <ProductModal product={editing} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await load(); }} />
+        <ProductModal 
+          product={editing} 
+          onClose={() => setEditing(null)} 
+          onSaved={async () => { 
+            setEditing(null); 
+            await load(); 
+          }} 
+        />
       )}
     </div>
   );

@@ -4,11 +4,37 @@ import AdminOrderModal from './AdminOrderModal';
 import ShipModal from './ShipModal';
 import parseMeasurementToMl from '../utils/volume';
 import { formatDatePH } from '../utils/formatDatePH';
-import '../styles/admin-controls.css';
-import { FiSearch, FiFilter, FiChevronUp, FiChevronDown } from 'react-icons/fi';
+
+import { 
+  MdShoppingBag, 
+  MdRefresh, 
+  MdFileDownload, 
+  MdSearch, 
+  MdFilterList,
+  MdTrendingUp,
+  MdAttachMoney,
+  MdLocalShipping,
+  MdVisibility,
+  MdPlayArrow,
+  MdSend
+} from 'react-icons/md';
+import { 
+  FiSearch, 
+  FiFilter, 
+  FiChevronUp, 
+  FiChevronDown,
+  FiRefreshCw,
+  FiDownload,
+  FiEye,
+  FiPlay,
+  FiSend,
+  FiCalendar
+} from 'react-icons/fi';
 import { PiShoppingBag } from 'react-icons/pi';
 import { IoIosRefresh } from 'react-icons/io';
 import { BiSolidFileExport } from 'react-icons/bi';
+import '../styles/admin-orders.css'
+import '../styles/admin-dashboard.css'
 
 interface OrderItem {
   _id: string;
@@ -126,11 +152,34 @@ const AdminOrders: React.FC = () => {
 
   // UI standardization: status tags and action button sizes
   const STATUS_TAG_STYLE: React.CSSProperties = { color: '#000', border: '1px solid #000', background: 'transparent' };
-  const ACTION_BTN_STYLE: React.CSSProperties = { minWidth: 92, height: 36, padding: '8px 12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', lineHeight: 1 };
+  const ACTION_BTN_STYLE: React.CSSProperties = { minWidth: 92, height: 36, padding: '8px 12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', lineHeight: 1, gap: 6 };
   const formatPrice = (value: any) => {
     const v = Number(value) || 0;
     try { return v.toLocaleString('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 2 }); } catch { return `₱${v.toFixed(2)}`; }
   };
+
+  // Helper: map status to ador-badge variants
+  function getStatusBadgeClass(s: string): string {
+    const v = (s || '').toLowerCase();
+    switch (v) {
+      case 'pending': return 'status-pending';
+      case 'paid': return 'status-paid';
+      case 'processing': return 'status-processing';
+      case 'shipped':
+      case 'out for delivery':
+      case 'in transit': return 'status-in-transit';
+      case 'delivered': return 'status-delivered';
+      default: return 'status-pending';
+    }
+  }
+
+  // Helper: map payment method to ador-badge variants
+  function getPaymentBadgeClass(p: string): string {
+    const v = (p || '').toLowerCase();
+    if (v.includes('cash') || v.includes('cod')) return 'payment-cod';
+    if (v.includes('card') || v.includes('stripe')) return 'payment-card';
+    return 'payment-default';
+  }
 
   // Approximate densities (kg per liter) by category. Tune as needed.
   const CATEGORY_DENSITY: { [key: string]: number } = {
@@ -184,68 +233,109 @@ const AdminOrders: React.FC = () => {
 
 
   return (
-    <div className="admin-panel container">
-      <div className="admin-panel-header">
+    <div className="ador-panel">
+      {/* Header Section */}
+      <div className="ador-header">
         <div>
-          <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}><PiShoppingBag /> Orders</h2>
-          <div className="admin-sub">Manage orders, shipments and statuses</div>
+          <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <MdShoppingBag />
+            Orders
+          </h2>
+          <div className="ador-sub">Manage orders, shipments and order statuses</div>
         </div>
-
-        <div className="orders-toolbar">
-          <div className="search">
-            <FiSearch />
-            <input placeholder="Search by ID, customer or payment" value={query} onChange={(e) => setQuery(e.target.value)} />
-          </div>
-          <div className="filters">
-            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-              {statuses.map((s) => (<option key={s} value={s}>{s}</option>))}
-            </select>
-            <button className="btn-small"><FiFilter /> Filter</button>
-            <button className="btn-small" title="Sort by date" onClick={() => { setDateSort((d) => d === 'desc' ? 'asc' : 'desc'); setPage(1); }}>
-              {dateSort === 'desc' ? <FiChevronDown /> : <FiChevronUp />}
-            </button>
-          </div>
+        <div className="ador-actions">
+          <button className="ador-btn-small" onClick={handleReevaluate}>
+            <FiRefreshCw />
+            Re-evaluate
+          </button>
+          <button className="ador-btn-small" onClick={async () => { 
+            setLoading(true); 
+            try { 
+              const r = await fetchWithRefresh(`${API_BASE_URL}/api/admin/orders`, { method: 'GET' }); 
+              const d = await r.json().catch(() => ({})); 
+              setOrders(Array.isArray(d?.orders) ? d.orders : orders); 
+            } catch {} finally { 
+              setLoading(false); 
+            } 
+          }}>
+            <FiRefreshCw />
+            Refresh
+          </button>
         </div>
       </div>
 
-      {loading && <div className="admin-loading">Loading…</div>}
-      {error && <div className="error">{error}</div>}
-      {!loading && filtered.length === 0 && <div className="admin-loading">No orders found.</div>}
+      {loading && <div className="ador-loading">Loading orders...</div>}
+      {error && <div className="ador-error">{error}</div>}
+      {!loading && filtered.length === 0 && <div className="ador-loading">No orders found.</div>}
 
-      {/* KPI summary */}
-      <div style={{ marginBottom: 12 }}>
-        <div className="orders-controls-row">
-          <div className="date-range">
-            <div className="date-field">
-              <span className="label">Start</span>
-              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-            </div>
-            <div className="date-field">
-              <span className="label">End</span>
-              <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-            </div>
+      {/* Search and Filters */}
+      <div className="ador-controls-row">
+        <div className="ador-search">
+          <FiSearch />
+          <input 
+            placeholder="Search by ID, customer or payment method" 
+            value={query} 
+            onChange={(e) => setQuery(e.target.value)} 
+          />
+        </div>
+        <div className="ador-filters">
+          <div className="control-group">
+            <label className="control-label">
+              <MdFilterList className="label-icon" />
+              Status
+            </label>
+            <select 
+              value={statusFilter} 
+              onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
+              className="status-select"
+            >
+              {statuses.map((s) => (<option key={s} value={s}>{s}</option>))}
+            </select>
           </div>
-          <div className="control-actions">
-            <button className="btn-small with-icon" onClick={async () => { setLoading(true); try { const r = await fetchWithRefresh(`${API_BASE_URL}/api/admin/orders`, { method: 'GET' }); const d = await r.json().catch(() => ({})); setOrders(Array.isArray(d?.orders) ? d.orders : orders); } catch {} finally { setLoading(false); } }}>
-              <IoIosRefresh />
-              <span>Refresh</span>
-            </button>
-            <button className="btn-small" onClick={handleReevaluate}>Re-evaluate</button>
-            <button className="btn-small with-icon" onClick={() => {
-            // Export Processing / Paid Shipments in range — only include orders that are processing or paid (exclude Pending)
+          <button 
+            className="ador-btn-small" 
+            title="Sort by date" 
+            onClick={() => { 
+              setDateSort((d) => d === 'desc' ? 'asc' : 'desc'); 
+              setPage(1); 
+            }}
+          >
+            {dateSort === 'desc' ? <FiChevronDown /> : <FiChevronUp />}
+            Sort
+          </button>
+        </div>
+      </div>
+
+      {/* Date Range and Export Controls */}
+      <div className="ador-controls-row">
+        <div className="ador-date-range">
+          <div className="control-group">
+            <label className="control-label">
+              <FiCalendar className="label-icon" />
+              Start Date
+            </label>
+            <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="date-input" />
+          </div>
+          <div className="control-group">
+            <label className="control-label">
+              <FiCalendar className="label-icon" />
+              End Date
+            </label>
+            <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="date-input" />
+          </div>
+        </div>
+        <div className="ador-actions">
+          <button className="ador-btn-small" title="Export Processing/ Paid shipments in range" onClick={() => {
             const filtered = ordersInRange.filter(o => { const s = String(o.status || '').toLowerCase(); return s === 'processing' || s === 'paid'; });
             const rows = filtered.map(o => {
-              // Compute items total and weight
               let itemsTotal = 0;
               let weightKg = 0;
-              let itemsSkipped = 0; // count of item units without valid measurement
+              let itemsSkipped = 0;
               if (Array.isArray(o.items)) {
                 for (const it of o.items) {
                   const qty = Number(it.quantity) || 0;
                   const unitPrice = Number(it.price) || 0;
                   itemsTotal += unitPrice * qty;
-
-                  // measurement may be on productId (populated) or on the item itself
                   const measurement = it.productId?.measurement || it.measurement || '';
                   const category = (it.productId?.category || '').toLowerCase();
                   const vol = parseMeasurementToMl(measurement, category || null);
@@ -258,16 +348,14 @@ const AdminOrders: React.FC = () => {
                   }
                 }
               }
-
               const shippingFee = Number(o.shippingFee) || 0;
-
               return {
                 id: o._id,
                 date: formatDatePH(o.createdAt || o.updatedAt || ''),
-                itemsTotal: itemsTotal,
-                shippingFee: shippingFee,
+                itemsTotal,
+                shippingFee,
                 weightKg: Math.round((weightKg + Number.EPSILON) * 1000) / 1000,
-                itemsSkipped: itemsSkipped,
+                itemsSkipped,
                 amount: o.totalAmount || 0,
                 status: o.status || '',
                 customerId: o.user?._id || '',
@@ -278,12 +366,9 @@ const AdminOrders: React.FC = () => {
                 method: o.paymentMethod || ''
               };
             });
-
-            if (!rows.length) return alert('No processing shipments to export');
-            const header = ['id','date','itemsTotal','shippingFee','amount', 'weightKg','itemsSkipped','status','customerId','customerName','customerEmail','customerContact','shippingAddress','method'];
+            if (!rows.length) { alert('No processing shipments to export'); return; }
+            const header = ['id','date','itemsTotal','shippingFee','amount','weightKg','itemsSkipped','status','customerId','customerName','customerEmail','customerContact','shippingAddress','method'];
             const rowStrings = rows.map(r => header.map(h => `"${String((r as any)[h] ?? '').replace(/"/g,'""')}"`).join(','));
-
-            // Compute totals for numeric columns
             const totals: Record<string, number> = {};
             for (const h of header) totals[h] = 0;
             for (const r of rows) {
@@ -291,7 +376,6 @@ const AdminOrders: React.FC = () => {
                 totals[key] = (totals[key] || 0) + (Number((r as any)[key]) || 0);
               }
             }
-
             const totalRowObj: Record<string, any> = {};
             for (const h of header) totalRowObj[h] = '';
             totalRowObj['id'] = 'TOTAL';
@@ -300,119 +384,224 @@ const AdminOrders: React.FC = () => {
             totalRowObj['weightKg'] = Math.round((totals['weightKg'] + Number.EPSILON) * 1000) / 1000;
             totalRowObj['itemsSkipped'] = totals['itemsSkipped'];
             totalRowObj['amount'] = totals['amount'];
-            // overallTotal column removed; overall totals can be derived from itemsTotal + shippingFee if needed
-
             const totalRowString = header.map(h => `"${String((totalRowObj as any)[h] ?? '').replace(/"/g,'""')}"`).join(',');
-
-            const csv = [header.join(',')].concat(rowStrings).concat([totalRowString]).join('\n'); const blob = new Blob([csv], { type: 'text/csv' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `Processing_shipments_${startDate}_${endDate}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+            const csv = [header.join(',')].concat(rowStrings).concat([totalRowString]).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Processing_shipments_${startDate}_${endDate}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
           }}>
-              <BiSolidFileExport />
-              <span>Export Processing CSV</span>
-            </button>
-          </div>
-        </div>
-        <div className="kpis">
-          <div className="kpi-card">
-            <div className="kpi-title">Total Orders</div>
-            <div className="kpi-value">{totalOrders}</div>
-            <div className="kpi-sub">Orders in selected view</div>
-          </div>
-          <div className={`kpi-card clickable ${statusFilter === 'Processing' ? 'active' : ''}`} role="button" tabIndex={0} onClick={togglePendingShipments} onKeyDown={(e) => { if (e.key === 'Enter') togglePendingShipments(); }}>
-            <div className="kpi-title">Pending Shipments</div>
-            <div className="kpi-value">{pendingShipments}</div>
-            <div className="kpi-sub">Processing / Paid</div>
-          </div>
-          <div className="kpi-card">
-            <div className="kpi-title">Avg Order</div>
-            <div className="kpi-value">{isNaN(avgOrderValue) ? '—' : `₱${avgOrderValue.toFixed(2)}`}</div>
-            <div className="kpi-sub">Average order value</div>
-          </div>
-          <div className="kpi-card">
-            <div className="kpi-title">Revenue</div>
-            <div className="kpi-value">{formatPrice(totalRevenue)}</div>
-            <div className="kpi-sub">Total order value</div>
-          </div>
+            <FiDownload />
+            Export Processing CSV
+          </button>
         </div>
       </div>
 
-      <div className="orders-grid">
+      {/* KPI Section */}
+      <div className="ador-kpis">
+        <div className="ador-kpi-card">
+          <div className="ador-kpi-title">Total Orders</div>
+          <div className="ador-kpi-value">{totalOrders}</div>
+          <div className="ador-kpi-sub">Orders in selected period</div>
+        </div>
+        <div 
+          className={`ador-kpi-card clickable ${statusFilter === 'Processing' ? 'active' : ''}`} 
+          role="button" 
+          tabIndex={0} 
+          onClick={togglePendingShipments} 
+          onKeyDown={(e) => { if (e.key === 'Enter') togglePendingShipments(); }}
+        >
+          <div className="ador-kpi-title">Pending Shipments</div>
+          <div className="ador-kpi-value">{pendingShipments}</div>
+          <div className="ador-kpi-sub">Processing / Paid orders</div>
+        </div>
+        <div className="ador-kpi-card">
+          <div className="ador-kpi-title">Average Order Value</div>
+          <div className="ador-kpi-value">{isNaN(avgOrderValue) ? '—' : `₱${avgOrderValue.toFixed(2)}`}</div>
+          <div className="ador-kpi-sub">Per order average</div>
+        </div>
+        <div className="ador-kpi-card">
+          <div className="ador-kpi-title">Total Revenue</div>
+          <div className="ador-kpi-value">{formatPrice(totalRevenue)}</div>
+          <div className="ador-kpi-sub">Total order value</div>
+        </div>
+      </div>
+
+      {/* Orders Grid */}
+      <div className="ador-orders-grid">
         {pageItems.map((o) => (
-          <div key={o._id} className="order-card clickable" onClick={() => setViewOrderId(o._id)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setViewOrderId(o._id); }}>
-            <div className="order-row">
+          <div key={o._id} className="ador-order-card clickable" onClick={() => setViewOrderId(o._id)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setViewOrderId(o._id); }}>
+            <div className="ador-order-row" style={{ paddingRight: 0 }}>
               <div>
-                <div className="order-id">{o._id}</div>
-                  <div className="order-customer">{o.user ? `${o.user.firstname || ''} ${o.user.lastname || ''}` : '—'}</div>
-                  <div className="muted" style={{ marginTop: 4 }}>{o.user?.address ? (o.user.address.length > 60 ? `${o.user.address.slice(0,60)}…` : o.user.address) : ''}</div>
+                <div className="ador-order-id" style={{ maxWidth: 'unset', overflow: 'visible', textOverflow: 'unset' }}>{o._id}</div>
+                <div className="ador-order-customer">{o.user ? `${o.user.firstname || ''} ${o.user.lastname || ''}` : 'Guest Customer'}</div>
+                <div className="ador-muted" style={{ marginTop: 4, fontSize: '0.75rem' }}>
+                  {o.user?.address ? (o.user.address.length > 60 ? `${o.user.address.slice(0,60)}…` : o.user.address) : 'No address provided'}
+                </div>
               </div>
-              <div className="order-meta">
-                <div className={`badge status-${String(o.status || '').replace(/\s+/g, '-').toLowerCase()}`} style={STATUS_TAG_STYLE}>{o.status || '—'}</div>
-                <div className={`badge payment-${String((o as any).paymentMethod || '').replace(/\s+/g, '-').toLowerCase()}`}>{(o as any).paymentMethod || '—'}</div>
-              </div>
+              <div className="ador-order-meta">
+                 <div className={`ador-badge ${getStatusBadgeClass(o.status || '')}`} style={STATUS_TAG_STYLE}>
+                   {o.status || 'Unknown'}
+                 </div>
+                 <div className={`ador-badge ${getPaymentBadgeClass((o as any).paymentMethod || '')}`}>
+                   {(o as any).paymentMethod || 'Unknown'}
+                 </div>
+               </div>
             </div>
-            <div className="order-info">
-              <div>{Array.isArray(o.items) ? o.items.length : '—'} items • <strong>{formatPrice((o as any).totalAmount)}</strong></div>
-              <div className="muted order-date">{o.createdAt ? formatDatePH(o.createdAt) : '—'}</div>
+            
+            <div className="ador-order-info">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span style={{ fontWeight: '600', color: 'var(--gray-900)' }}>
+                  {Array.isArray(o.items) ? o.items.length : 0} items
+                </span>
+                <span style={{ color: 'var(--gray-400)' }}>•</span>
+                <span style={{ fontWeight: '700', color: 'var(--primary-color)', fontSize: '1.1rem' }}>
+                  {formatPrice((o as any).totalAmount)}
+                </span>
+              </div>
+              <div className="ador-muted">
+                {o.createdAt ? formatDatePH(o.createdAt) : 'No date'}
+              </div>
             </div>
 
             {Array.isArray(o.items) && o.items.length > 0 && (
-              <div style={{ marginTop: 8 }} onClick={(e) => e.stopPropagation()}>
+              <div style={{ marginTop: '1rem' }} onClick={(e) => e.stopPropagation()}>
                 <button
-                  className="pill-toggle"
+                  className="ador-pill-toggle"
                   onClick={(e) => { e.stopPropagation(); setExpandedItems((s) => ({ ...s, [o._id]: !s[o._id] })); }}
                   aria-pressed={!!expandedItems[o._id]}
                 >
                   {expandedItems[o._id] ? 'Hide items' : `Show items (${o.items.length})`}
                 </button>
                 {expandedItems[o._id] && (
-                  <ul style={{ marginTop: 8, paddingLeft: 0 }}>
+                  <div style={{ marginTop: '0.75rem', padding: '0.75rem', background: 'var(--gray-50)', borderRadius: 'var(--border-radius)', border: '1px solid var(--gray-200)' }}>
                     {o.items.map((it: any) => (
-                      <li key={it._id} style={{ marginBottom: 8, display: 'flex', gap: 12, alignItems: 'center' }}>
-                        <img src={it.productId?.image || ''} alt={it.productId?.name || ''} style={{ width: 56, height: 44, objectFit: 'cover', borderRadius: 6, background: '#f3f4f6' }} />
+                      <div key={it._id} style={{ 
+                        display: 'flex', 
+                        gap: '0.75rem', 
+                        alignItems: 'center', 
+                        padding: '0.5rem 0',
+                        borderBottom: '1px solid var(--gray-200)'
+                      }}>
+                        <img 
+                          src={it.productId?.image || ''} 
+                          alt={it.productId?.name || ''} 
+                          style={{ 
+                            width: 48, 
+                            height: 48, 
+                            objectFit: 'cover', 
+                            borderRadius: 'var(--border-radius)', 
+                            background: 'var(--gray-100)' 
+                          }} 
+                        />
                         <div style={{ flex: 1 }}>
-                          <div style={{ fontWeight: 600 }}>{it.productId?.name || it.productId || 'Unnamed'}</div>
-                          <div className="muted" style={{ fontSize: 13 }}>{it.productId?.category || ''}</div>
+                          <div style={{ fontWeight: '600', fontSize: '0.875rem', color: 'var(--gray-900)' }}>
+                            {it.productId?.name || it.productId || 'Unnamed Product'}
+                          </div>
+                          <div className="ador-muted" style={{ fontSize: '0.75rem', textTransform: 'capitalize' }}>
+                            {it.productId?.category || 'Uncategorized'}
+                          </div>
                         </div>
-                        <div style={{ textAlign: 'right', minWidth: 140 }}>
-                          <div>{formatPrice((it.price || 0) * (it.quantity || 1))}</div>
-                          <div className="muted" style={{ fontSize: 13 }}>{it.quantity} × {formatPrice(it.price)}</div>
+                        <div style={{ textAlign: 'right', minWidth: 120 }}>
+                          <div style={{ fontWeight: '600', color: 'var(--gray-900)' }}>
+                            {formatPrice((it.price || 0) * (it.quantity || 1))}
+                          </div>
+                          <div className="ador-muted" style={{ fontSize: '0.75rem' }}>
+                            {it.quantity} × {formatPrice(it.price)}
+                          </div>
                         </div>
-                      </li>
+                      </div>
                     ))}
-                  </ul>
+                  </div>
                 )}
               </div>
             )}
-            <div className="order-actions" onClick={(e) => e.stopPropagation()} style={{ display: 'flex', gap: 8, marginTop: 'auto' }}>
-              <button className="btn-outline" style={ACTION_BTN_STYLE} onClick={() => setViewOrderId(o._id)}>Details</button>
-              <button className="btn-primary" style={ACTION_BTN_STYLE} onClick={() => handleProcess(o._id, o)}>Process</button>
-              <button className="btn-cta" style={ACTION_BTN_STYLE} onClick={() => setShipOpenFor(o._id)}>Ship</button>
+            
+            <div className="ador-order-actions" onClick={(e) => e.stopPropagation()}>
+              <button 
+                className="ador-btn-outline" 
+                onClick={() => setViewOrderId(o._id)}
+                style={ACTION_BTN_STYLE}
+              >
+                <FiEye className="button-icon" />
+                Details
+              </button>
+              <button 
+                className="ador-btn-primary" 
+                onClick={() => handleProcess(o._id, o)}
+                style={ACTION_BTN_STYLE}
+              >
+                <FiPlay className="button-icon" />
+                Process
+              </button>
+              <button 
+                className="ador-btn-cta" 
+                onClick={() => setShipOpenFor(o._id)}
+                style={ACTION_BTN_STYLE}
+              >
+                <FiSend className="button-icon" />
+                Ship
+              </button>
             </div>
           </div>
         ))}
       </div>
 
+      {/* Pagination */}
+      <div className="ador-pagination">
+        <button 
+          onClick={() => setPage((p) => Math.max(1, p - 1))} 
+          disabled={page <= 1}
+        >
+          Previous
+        </button>
+        <div className="ador-pagination-info">
+          Page {page} of {totalPages}
+        </div>
+        <button 
+          onClick={() => setPage((p) => Math.min(totalPages, p + 1))} 
+          disabled={page >= totalPages}
+        >
+          Next
+        </button>
+      </div>
+
+      {/* Toast Notifications */}
+      <div className="ador-toast-container">
+        {toast && <div className="ador-toast">{toast}</div>}
+      </div>
+
+      {/* Modals */}
       {viewOrderId && (
-        <AdminOrderModal orderId={viewOrderId} onClose={() => setViewOrderId(null)} onUpdated={async () => { setViewOrderId(null); const r = await fetchWithRefresh(`${API_BASE_URL}/api/admin/orders`, { method: 'GET' }); const d = await r.json().catch(() => ({})); setOrders(Array.isArray(d?.orders) ? d.orders : orders); }} />
+        <AdminOrderModal 
+          orderId={viewOrderId} 
+          onClose={() => setViewOrderId(null)} 
+          onUpdated={async () => { 
+            setViewOrderId(null); 
+            const r = await fetchWithRefresh(`${API_BASE_URL}/api/admin/orders`, { method: 'GET' }); 
+            const d = await r.json().catch(() => ({})); 
+            setOrders(Array.isArray(d?.orders) ? d.orders : orders); 
+          }} 
+        />
       )}
 
-      <div className="pagination">
-        <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1}>Prev</button>
-        <div style={{ padding: '6px 10px', alignSelf: 'center' }}>Page {page} / {totalPages}</div>
-        <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>Next</button>
-      </div>
-
-      <div className="toast-container">
-        {toast && <div className="toast">{toast}</div>}
-      </div>
-
       {shipOpenFor && (
-        <ShipModal orderId={shipOpenFor} onClose={() => setShipOpenFor(null)} onShipped={async () => {
-          setShipOpenFor(null);
-          // reload orders briefly
-          const r = await fetchWithRefresh(`${API_BASE_URL}/api/admin/orders`, { method: 'GET' });
-          const d = await r.json().catch(() => ({}));
-          setOrders(Array.isArray(d?.orders) ? d.orders : orders);
-        }} />
+        <ShipModal 
+          orderId={shipOpenFor} 
+          onClose={() => setShipOpenFor(null)} 
+          onShipped={async () => {
+            setShipOpenFor(null);
+            // reload orders briefly
+            const r = await fetchWithRefresh(`${API_BASE_URL}/api/admin/orders`, { method: 'GET' });
+            const d = await r.json().catch(() => ({}));
+            setOrders(Array.isArray(d?.orders) ? d.orders : orders);
+          }} 
+        />
       )}
     </div>
   );

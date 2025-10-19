@@ -1,0 +1,49 @@
+/* Admin Products scoped styles */
+.adpr-panel { max-width: 1100px; margin: 0 auto; }
+.adpr-panel-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+.adpr-panel-header h2 { margin:0 0 6px; color: var(--text-strong); }
+.adpr-sub { color: var(--muted); font-size: .92rem; }
+.adpr-actions { display:flex; gap:8px; align-items:center; }
+
+.adpr-btn-small { padding:6px 8px; border-radius:8px; border:1px solid #e6eef8; background:#fff; cursor:pointer; transition:background .12s ease; display:inline-flex; align-items:center; gap:6px; }
+.adpr-btn-small:hover { background:#f8fafc; }
+.adpr-btn-small.active { background:#f1f5f9; border-color:#dbeafe; }
+
+.adpr-btn-primary { background: var(--accent); border:none; padding:8px 12px; border-radius:8px; color:#111; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,0.06); display:inline-flex; align-items:center; gap:6px; }
+.adpr-btn-primary:hover { filter:brightness(1.02); }
+
+.adpr-btn-danger { background:#ef4444; border:none; padding:6px 8px; border-radius:8px; color:#fff; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+
+.adpr-loading { padding:40px; text-align:center; display:flex; align-items:center; justify-content:center; min-height:48vh; }
+.adpr-error { color:#ef4444; margin-top:8px; }
+
+.adpr-controls-row { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px; flex-wrap:wrap; }
+.adpr-search { display:flex; align-items:center; gap:8px; background:#fff; padding:8px 10px; border-radius:8px; box-shadow:0 2px 8px rgba(2,6,23,0.04); }
+.adpr-search input { border:0; outline:none; min-width:260px; }
+.adpr-search input::placeholder { color:var(--muted); }
+.adpr-filters { display:flex; gap:8px; align-items:center; }
+
+.adpr-kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:12px; }
+.adpr-kpi-card { position:relative; background:#fff; border-radius:12px; padding:18px; box-shadow:0 8px 24px rgba(2,6,23,0.06); }
+.adpr-kpi-card.clickable { cursor:pointer; }
+.adpr-kpi-card.clickable:hover { box-shadow:0 10px 28px rgba(2,6,23,0.08); transform:translateY(-1px); transition:box-shadow .12s ease, transform .12s ease; }
+.adpr-kpi-card.active { outline: 2px solid var(--primary-color); }
+.adpr-kpi-title { font-weight:700; font-size:0.95rem; color:#0b1220; }
+.adpr-kpi-value { font-weight:800; font-size:1.4rem; color:var(--primary-color); }
+.adpr-kpi-sub { color:var(--muted); font-size:0.86rem; }
+
+.adpr-table-container { margin-top:12px; }
+.adpr-admin-table { width:100%; border-collapse:separate; border-spacing:0; background:#fff; border-radius:12px; overflow:hidden; box-shadow:0 10px 30px rgba(2,6,23,0.06); }
+.adpr-admin-table thead { background:linear-gradient(180deg,#f8fafc,#eef2f7); }
+.adpr-admin-table th, .adpr-admin-table td { padding:12px 14px; border-bottom:1px solid #eef2f7; text-align:left; }
+.adpr-admin-table th { font-weight:700; color:#0b1220; }
+.adpr-admin-table tbody tr:hover { background:#fbfdff; }
+.adpr-td-image img { width:56px; height:40px; object-fit:cover; border-radius:4px; }
+
+.adpr-pagination { display:flex; gap:8px; justify-content:center; margin-top:16px; }
+.adpr-pagination button { padding:6px 10px; border-radius:6px; border:1px solid #e6eef8; background:#fff; cursor:pointer; }
+.adpr-pagination button:hover:not(:disabled) { background:#f8fafc; }
+.adpr-pagination button:disabled { opacity:0.5; cursor:not-allowed; }
+.adpr-pagination-info { color: var(--muted); }
+
+@media (max-width:1100px){ .adpr-kpis { grid-template-columns: 1fr; } }

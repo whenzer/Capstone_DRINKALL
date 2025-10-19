@@ -105,7 +105,7 @@ const AdminOrderDetail: React.FC = () => {
           <h2 style={{ marginTop: 0 }}>Order {order._id}</h2>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: 16 }}>
             <div>
-              <p><strong>Status:</strong> <span className={`badge status-${String(order.status || '').replace(/\s+/g,'-').toLowerCase()}`}>{order.status}</span></p>
+              <p><strong>Status:</strong> <span className={`badge status-${String(order.status || '').replace(/\s+/g,'-').toLowerCase()}`} style={{ color: '#000', border: '1px solid #000', background: 'transparent' }}>{order.status}</span></p>
               <p><strong>Payment:</strong> {order.paymentMethod || 'Unknown'}</p>
               <p><strong>Customer:</strong> {order.user?.firstname || ''} {order.user?.lastname || ''}</p>
               <div className="muted" style={{ marginTop: 8 }}>{order.user?.email} · {order.user?.contact} · Age: {order.user?.age} </div>
