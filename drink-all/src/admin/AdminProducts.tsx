@@ -28,6 +28,9 @@ const ProductModal: React.FC<ProductModalProps> = ({ product = null, onClose, on
   const [saving, setSaving] = useState(false);
   const [compressing, setCompressing] = useState(false);
   const [compressError, setCompressError] = useState<string | null>(null);
+  const [bgError, setBgError] = useState<string | null>(null);
+  const [bgLoading, setBgLoading] = useState<boolean>(false);
+  const [fineEdges, setFineEdges] = useState<boolean>(false);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -103,13 +106,13 @@ const ProductModal: React.FC<ProductModalProps> = ({ product = null, onClose, on
     if (!category.trim()) errs.category = 'Category is required.';
     if (!measurement.trim()) errs.measurement = 'Measurement is required.';
     if (!description.trim()) errs.description = 'Description is required.';
-    if (!product && (!image || !image.startsWith('data:image/'))) errs.image = 'Image is required for new products.';
+  if (!product && (!image || (!image.startsWith('data:image/') && !/^https?:\/\/res\.cloudinary\.com\//i.test(image)))) errs.image = 'Image is required for new products.';
 
     if (Object.keys(errs).length) { setFormErrors(errs); return; }
 
     setSaving(true);
     try {
-      const imageToSend = image.trim();
+  const imageToSend = image.trim();
 
       if (!product) {
         const payload: any = {
@@ -266,17 +269,59 @@ const ProductModal: React.FC<ProductModalProps> = ({ product = null, onClose, on
                     )}
                     {fileSizeBytes && fileSizeBytes > 1024 * 500 && <div className="pf-file-warning">File may be large — consider optimizing images for web (≤ 500KB).</div>}
                     {compressError && <div className="pf-form-error" role="alert">{compressError}</div>}
+                    {bgError && <div className="pf-form-error" role="alert">{bgError}</div>}
                     {formErrors.image && <div className="pf-form-error">{formErrors.image}</div>}
                   </div>
                   <div>
                     {image ? (
                       <div className="pf-image-preview-wrap">
-                        <img src={image} alt="preview" className="pf-image-preview" />
+                        <img
+                          src={image}
+                          alt="preview"
+                          className="pf-image-preview"
+                          onLoad={() => { setBgError(null); }}
+                          onError={() => {
+                            setBgError('Preview not ready yet. If you just removed the background, wait a few seconds and try again.');
+                          }}
+                        />
                       </div>
                     ) : (
                       <div className="pf-upload-hint">No image selected</div>
                     )}
                   </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8 }}>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <input type="checkbox" checked={fineEdges} onChange={(e) => setFineEdges(e.target.checked)} />
+                    <span>Preserve fine edges</span>
+                  </label>
+                  <button type="button" className="btn-small" disabled={!image || bgLoading} onClick={async () => {
+                    setBgError(null);
+                    if (!image) return;
+                    try {
+                      setBgLoading(true);
+                      const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/remove-background`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ image, fineEdges })
+                      });
+                      const data = await res.json().catch(() => ({}));
+                      if (!res.ok || !data?.success) throw new Error(data?.message || `Background removal failed (${res.status})`);
+                      if (typeof data?.url === 'string') {
+                        setImage(data.url);
+                        setFileName((prev) => prev || 'cloudinary-url');
+                      } else {
+                        throw new Error('Invalid response from background removal');
+                      }
+                    } catch (err: any) {
+                      const msg = err?.message || 'Background removal failed. Please try again.';
+                      setBgError(msg);
+                    } finally {
+                      setBgLoading(false);
+                    }
+                  }}>
+                    {bgLoading ? 'Removing…' : 'Remove background'}
+                  </button>
                 </div>
               </div>
             </div>
