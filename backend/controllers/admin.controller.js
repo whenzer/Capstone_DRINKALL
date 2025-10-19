@@ -132,7 +132,7 @@ export const reEvaluateOrders = async (req, res) => {
 export const updateProduct = async (req, res) => {
     // able to update name, description, category, price, image(delete old image and upload new one, the old image is a cloudinary link), measurement, origin and stock
     const { id } = req.params;
-  const { name, description, category, price, measurement, origin, stock, image } = req.body;
+  const { name, description, category, price, measurement, origin, stock, image, isFeatured } = req.body;
     try {
         const product = await Product.findById(id);
         if (!product) {
@@ -145,7 +145,8 @@ export const updateProduct = async (req, res) => {
         if (price || price === 0) product.price = price;
         if (measurement) product.measurement = measurement;
         if (origin) product.origin = origin;
-        if (stock || stock === 0) product.stock = stock;
+  if (stock || stock === 0) product.stock = stock;
+  if (typeof isFeatured === 'boolean') product.isFeatured = isFeatured;
     if (image) {
       const isDataUrl = String(image).startsWith('data:image/');
       const isCloudinaryUrl = /^https?:\/\/res\.cloudinary\.com\//i.test(String(image));
@@ -182,6 +183,96 @@ export const updateProduct = async (req, res) => {
         res.status(500).json({ success: false, message: "Internal server error" });
     }
 }
+
+export const setProductFeatured = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { featured, featuredRank } = req.body;
+    if (typeof featured !== 'boolean') return res.status(400).json({ success: false, message: 'featured must be boolean' });
+    const update = { isFeatured: featured };
+    if (typeof featuredRank === 'number') update.featuredRank = featuredRank;
+    if (!featured) update.featuredRank = null;
+    const product = await Product.findByIdAndUpdate(id, update, { new: true });
+    if (!product) return res.status(404).json({ success: false, message: 'Product not found' });
+    return res.status(200).json({ success: true, product });
+  } catch (err) {
+    console.error('setProductFeatured error', err);
+    return res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+};
+
+export const getFeaturedProducts = async (_req, res) => {
+  try {
+    const products = await Product.find({ isFeatured: true }).sort({ featuredRank: 1, updatedAt: -1 }).limit(20);
+    return res.status(200).json({ success: true, products });
+  } catch (err) {
+    console.error('getFeaturedProducts error', err);
+    return res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+};
+
+// --- Site Config (Landing section copy) ---
+import SiteConfig from '../models/siteconfig.model.js';
+
+export const getSiteConfig = async (_req, res) => {
+  try {
+    let cfg = await SiteConfig.findOne();
+    if (!cfg) cfg = await SiteConfig.create({});
+    return res.status(200).json({ success: true, config: cfg });
+  } catch (err) {
+    console.error('getSiteConfig error', err);
+    return res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+};
+
+export const updateSiteConfig = async (req, res) => {
+  try {
+  const { featuredTitle, featuredDescription, featuredBgMode, featuredBgColor, featuredBgImage, fontHeading, fontBody, fontHeadingColor, fontBodyColor } = req.body || {};
+    let cfg = await SiteConfig.findOne();
+    if (!cfg) cfg = await SiteConfig.create({});
+    if (typeof featuredTitle === 'string') cfg.featuredTitle = featuredTitle;
+    if (typeof featuredDescription === 'string') cfg.featuredDescription = featuredDescription;
+    if (typeof featuredBgMode === 'string' && ['color','image'].includes(featuredBgMode)) cfg.featuredBgMode = featuredBgMode;
+    if (typeof featuredBgColor === 'string') cfg.featuredBgColor = featuredBgColor;
+    if (typeof featuredBgImage === 'string' || featuredBgImage === null) cfg.featuredBgImage = featuredBgImage;
+    if (typeof fontHeading === 'string') cfg.fontHeading = fontHeading;
+    if (typeof fontBody === 'string') cfg.fontBody = fontBody;
+  if (typeof fontHeadingColor === 'string') cfg.fontHeadingColor = fontHeadingColor;
+  if (typeof fontBodyColor === 'string') cfg.fontBodyColor = fontBodyColor;
+    await cfg.save();
+    return res.status(200).json({ success: true, config: cfg });
+  } catch (err) {
+    console.error('updateSiteConfig error', err);
+    return res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+};
+
+export const getAllProductsAdmin = async (_req, res) => {
+  try {
+    const products = await Product.find().sort({ createdAt: -1 });
+    return res.status(200).json({ success: true, products });
+  } catch (err) {
+    console.error('getAllProductsAdmin error', err);
+    return res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+};
+
+export const setFeaturedOrder = async (req, res) => {
+  try {
+    const { order } = req.body; // array of productIds in desired order
+    if (!Array.isArray(order)) return res.status(400).json({ success: false, message: 'order must be an array of product IDs' });
+    // Clear ranks for all featured first to avoid duplicates
+    await Product.updateMany({ isFeatured: true }, { $set: { featuredRank: null } });
+    // Apply new ranks
+    const bulk = order.map((id, idx) => ({ updateOne: { filter: { _id: id }, update: { $set: { isFeatured: true, featuredRank: idx } } } }));
+    if (bulk.length) await Product.bulkWrite(bulk);
+    const products = await Product.find({ isFeatured: true }).sort({ featuredRank: 1, updatedAt: -1 });
+    return res.status(200).json({ success: true, products });
+  } catch (err) {
+    console.error('setFeaturedOrder error', err);
+    return res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+};
 
 // Remove background via Cloudinary transformation and return a preview URL (does not overwrite original)
 export const removeBackground = async (req, res) => {
@@ -368,5 +459,20 @@ export const stripeSalesStatistics = async (req, res) => {
       success: false,
       message: "Internal server error",
     });
+  }
+};
+
+// Upload landing background image to Cloudinary and return URL (does not persist config)
+export const uploadLandingBg = async (req, res) => {
+  try {
+    const { image } = req.body || {};
+    if (!image || typeof image !== 'string' || !image.startsWith('data:image/')) {
+      return res.status(400).json({ success: false, message: 'Provide a base64 image data URL' });
+    }
+    const result = await cloudinary.uploader.upload(image, { folder: 'drinkall_site/landing_bg' });
+    return res.status(200).json({ success: true, url: result.secure_url });
+  } catch (err) {
+    console.error('uploadLandingBg error', err);
+    return res.status(500).json({ success: false, message: 'Failed to upload image' });
   }
 };

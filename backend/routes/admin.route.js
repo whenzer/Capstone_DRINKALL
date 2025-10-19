@@ -1,5 +1,5 @@
 import express from 'express';
-import { adminController, getAllOrders, updateProduct, getOrderById, deleteProduct, markOrderAsProcessing, stripeSalesStatistics, reEvaluateOrders, removeBackground} from '../controllers/admin.controller.js';
+import { adminController, getAllOrders, updateProduct, getOrderById, deleteProduct, markOrderAsProcessing, stripeSalesStatistics, reEvaluateOrders, removeBackground, setProductFeatured, getFeaturedProducts, getAllProductsAdmin, setFeaturedOrder, getSiteConfig, updateSiteConfig, uploadLandingBg} from '../controllers/admin.controller.js';
 import { createProduct } from '../controllers/product.controller.js';
 import authenticateAdmin from '../middleware/auth.admin.js';
 import { shipOrder } from '../controllers/admin.controller.js';
@@ -21,5 +21,12 @@ router.put('/product/update/:id', updateProduct);
 router.get('/sales/statistics', stripeSalesStatistics);
 router.post('/reevaluate-orders', reEvaluateOrders);
 router.post('/remove-background', removeBackground);
+router.put('/product/:id/featured', setProductFeatured);
+router.get('/products/featured', getFeaturedProducts);
+router.get('/products', getAllProductsAdmin);
+router.post('/featured/order', setFeaturedOrder);
+router.get('/site/config', getSiteConfig);
+router.put('/site/config', updateSiteConfig);
+router.post('/site/upload-bg', uploadLandingBg);
 
 export default router;

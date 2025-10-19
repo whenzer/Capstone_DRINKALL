@@ -44,6 +44,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ product = null, onClose, on
   const [fineEdges, setFineEdges] = useState<boolean>(false);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isFeatured, setIsFeatured] = useState<boolean>(!!product?.isFeatured);
 
   useEffect(() => {
     setName(product?.name || '');
@@ -56,6 +57,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ product = null, onClose, on
     setFileSizeBytes(null);
     setMeasurement(product?.measurement || '');
     setOrigin(product?.origin || 'local');
+    setIsFeatured(!!product?.isFeatured);
   }, [product]);
 
   const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -135,6 +137,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ product = null, onClose, on
           image: imageToSend,
           measurement: measurement.trim(),
           origin: origin,
+          isFeatured: isFeatured,
         };
 
         const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/createproduct`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
@@ -152,6 +155,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ product = null, onClose, on
         if (description.trim() !== (product.description || '')) updatePayload.description = description.trim();
         if (measurement.trim() !== (product.measurement || '')) updatePayload.measurement = measurement.trim();
         if (origin !== (product.origin || 'local')) updatePayload.origin = origin;
+  if (Boolean(isFeatured) !== Boolean(product.isFeatured)) updatePayload.isFeatured = isFeatured;
         if (fileName) { updatePayload.image = imageToSend; }
         if (Object.keys(updatePayload).length === 0) { onClose(); return; }
 
@@ -221,6 +225,13 @@ const ProductModal: React.FC<ProductModalProps> = ({ product = null, onClose, on
                 <label className="pf-label">Measurement</label>
                 <input className="pf-input" type="text" value={measurement} onChange={(e) => setMeasurement(e.target.value)} placeholder="e.g. 330ml, 750ml" />
                 {formErrors.measurement && <div className="pf-form-error">{formErrors.measurement}</div>}
+              </div>
+              <div className="pf-form-control">
+                <label className="pf-label">Featured on Landing</label>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} />
+                  <span>Show in Featured Products</span>
+                </label>
               </div>
               <div className="pf-form-control">
                 <label className="pf-label">Origin</label>

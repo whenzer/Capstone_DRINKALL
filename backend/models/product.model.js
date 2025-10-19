@@ -44,6 +44,17 @@ const productSchema = new mongoose.Schema({
         required: true,
         enum: ['local', 'imported']
     },
+    isFeatured: {
+        type: Boolean,
+        default: false,
+        index: true
+    },
+    featuredRank: {
+        type: Number,
+        min: 0,
+        index: true,
+        default: null
+    },
     ratings: [{
         orderId: { type: mongoose.Schema.Types.ObjectId, ref: 'Order', required: true },
         userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },

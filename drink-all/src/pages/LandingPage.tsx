@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { motion, useScroll, useTransform, useSpring, useAnimationControls } from 'framer-motion';
+import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
+import loadGoogleFonts from '../utils/loadGoogleFonts';
 import { useNavigate } from 'react-router-dom';
 import useIsMobile from '../utils/useIsMobile';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
-import { FiShoppingCart, FiSend, FiTruck, FiAward, FiShield, FiHeadphones } from 'react-icons/fi';
+import { FiShoppingCart } from 'react-icons/fi';
 import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
 import '../styles/landingPage.css';
 import GlobalHeader from '../components/GlobalHeader';
@@ -16,7 +17,7 @@ import jagermeisterImage from '../assets/images/jagermeister.jpg';
 import blueLabelImage from '../assets/images/BlueLabel.jpg';
 import { API_BASE_URL } from '../utils/apiService';
 import ProductModal from '../components/ProductModal';
-import InfoModal from '../components/InfoModal';
+// InfoModal is no longer used after removing sections
 
 interface BackendProduct {
   _id: string;
@@ -33,29 +34,36 @@ interface BackendProduct {
 interface LandingResponse {
   topProducts: BackendProduct[];
   categoryProducts: Record<string, BackendProduct[]>;
+  featuredTitle?: string;
+  featuredDescription?: string;
+  featuredBgMode?: 'color' | 'image';
+  featuredBgColor?: string;
+  featuredBgImage?: string | null;
+  fontHeading?: string;
+  fontBody?: string;
+  fontHeadingColor?: string;
+  fontBodyColor?: string;
 }
 
-interface Testimonial {
-  id: number;
-  name: string;
-  role: string;
-  content: string;
-  avatar: string;
-}
+// Testimonial-related interfaces and UI removed
 
   const LandingPage: React.FC = () => {
   // State for countdown timer
-  const [countdown, setCountdown] = useState({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0
-  });
+  // removed countdown-related UI; keep placeholder if needed in future
   
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [topProducts, setTopProducts] = useState<BackendProduct[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [featuredTitle, setFeaturedTitle] = useState<string>('Featured Products');
+  const [featuredDescription, setFeaturedDescription] = useState<string>("Hand-selected premium spirits from the world's finest distilleries");
+  const [featuredBgMode, setFeaturedBgMode] = useState<'color' | 'image'>('color');
+  const [featuredBgColor, setFeaturedBgColor] = useState<string>('#f5f5f5');
+  const [featuredBgImage, setFeaturedBgImage] = useState<string | null>(null);
+  const [fontHeading, setFontHeading] = useState<string>('Inter');
+  const [fontBody, setFontBody] = useState<string>('Inter');
+  const [fontHeadingColor, setFontHeadingColor] = useState<string>('#111111');
+  const [fontBodyColor, setFontBodyColor] = useState<string>('#6b7280');
 
   // Always-available sample products (fallback)
   const sampleProducts: BackendProduct[] = [
@@ -101,8 +109,50 @@ interface Testimonial {
     }
   ];
 
-  // Fetch landing data (Featured products)
+  // Detect preview mode: used when embedded in Admin to live-preview settings
+  const isPreview = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview') === '1';
+
+  // In preview mode, load from localStorage and live-update on changes via storage events
   useEffect(() => {
+    if (!isPreview) return;
+    const readPreview = () => {
+      try {
+        const cfgRaw = localStorage.getItem('landingPreviewConfig');
+        if (cfgRaw) {
+          const cfg = JSON.parse(cfgRaw);
+          if (cfg?.featuredTitle) setFeaturedTitle(cfg.featuredTitle);
+          if (cfg?.featuredDescription) setFeaturedDescription(cfg.featuredDescription);
+          if (cfg?.featuredBgMode) setFeaturedBgMode(cfg.featuredBgMode);
+          if (typeof cfg?.featuredBgColor === 'string') setFeaturedBgColor(cfg.featuredBgColor);
+          if (typeof cfg?.featuredBgImage !== 'undefined') setFeaturedBgImage(cfg.featuredBgImage || null);
+          if (cfg?.fontHeading) setFontHeading(cfg.fontHeading);
+          if (cfg?.fontBody) setFontBody(cfg.fontBody);
+          if (cfg?.fontHeadingColor) setFontHeadingColor(cfg.fontHeadingColor || '#111111');
+          if (cfg?.fontBodyColor) setFontBodyColor(cfg.fontBodyColor || '#6b7280');
+        }
+        const prodsRaw = localStorage.getItem('landingPreviewProducts');
+        if (prodsRaw) {
+          const prods = JSON.parse(prodsRaw);
+          if (Array.isArray(prods)) setTopProducts(prods.slice(0, 5));
+        }
+      } catch {}
+    };
+    setIsLoading(false);
+    setError(null);
+    readPreview();
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key) return;
+      if (e.key === 'landingPreviewConfig' || e.key === 'landingPreviewProducts') {
+        readPreview();
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [isPreview]);
+
+  // Fetch landing data (Featured products) - skip when in preview mode
+  useEffect(() => {
+    if (isPreview) return;
     let alive = true;
     const loadLanding = async () => {
       setIsLoading(true);
@@ -119,6 +169,15 @@ interface Testimonial {
         const products = Array.isArray(data?.topProducts) ? data.topProducts : [];
         if (alive) {
           setTopProducts(products.length > 0 ? products.slice(0, 5) : []);
+          if (data?.featuredTitle) setFeaturedTitle(data.featuredTitle);
+          if (data?.featuredDescription) setFeaturedDescription(data.featuredDescription);
+          if (data?.featuredBgMode) setFeaturedBgMode(data.featuredBgMode);
+          if (data?.featuredBgColor) setFeaturedBgColor(data.featuredBgColor);
+          if (typeof data?.featuredBgImage !== 'undefined') setFeaturedBgImage(data.featuredBgImage || null);
+          if (data?.fontHeading) setFontHeading(data.fontHeading);
+          if (data?.fontBody) setFontBody(data.fontBody);
+          if (data?.fontHeadingColor) setFontHeadingColor(data.fontHeadingColor);
+          if (data?.fontBodyColor) setFontBodyColor(data.fontBodyColor);
         }
       } catch (err) {
         const message = (err as Error)?.message || 'Failed to load featured products.';
@@ -129,60 +188,20 @@ interface Testimonial {
     };
     loadLanding();
     return () => { alive = false; };
-  }, []);
+  }, [isPreview]);
+
+  // Load selected Google Fonts dynamically
+  useEffect(() => {
+    try {
+      loadGoogleFonts([fontHeading, fontBody]);
+    } catch {}
+  }, [fontHeading, fontBody]);
 
   // Sample testimonials
-  const testimonials: Testimonial[] = [
-    {
-      id: 1,
-      name: 'Sarah Johnson',
-      role: 'Spirits Collector',
-      content: 'DrinkAll has transformed my collection with their exceptional curation. Every bottle tells a story of craftsmanship and heritage.',
-      avatar: 'https://randomuser.me/api/portraits/women/44.jpg'
-    },
-    {
-      id: 2,
-      name: 'Michael Chen',
-      role: 'Master Sommelier',
-      content: 'The expertise and attention to detail at DrinkAll is unparalleled. They understand the nuances that make each spirit special.',
-      avatar: 'https://randomuser.me/api/portraits/men/32.jpg'
-    },
-    {
-      id: 3,
-      name: 'Emily Rodriguez',
-      role: 'Luxury Hospitality',
-      content: 'Our guests consistently praise the quality and presentation. DrinkAll has elevated our service to new heights.',
-      avatar: 'https://randomuser.me/api/portraits/women/68.jpg'
-    }
-  ];
+  // testimonials removed per request
 
   // Calculate countdown timer (stable end time)
-  useEffect(() => {
-    // Lock the end time so the countdown decreases in real time
-    const endTime = Date.now() + 31 * 24 * 60 * 60 * 1000; // 31 days from mount
-
-    const calculateCountdown = () => {
-      const now = Date.now();
-      const difference = endTime - now;
-
-      if (difference <= 0) {
-        setCountdown({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-        return;
-      }
-
-      setCountdown({
-        days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
-        minutes: Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60)),
-        seconds: Math.floor((difference % (1000 * 60)) / 1000)
-      });
-    };
-
-    const timer = setInterval(calculateCountdown, 1000);
-    calculateCountdown();
-
-    return () => clearInterval(timer);
-  }, []);
+  // countdown effect removed per request
 
   // Remove simulated loader; now tied to API fetch
 
@@ -221,45 +240,22 @@ interface Testimonial {
   const productsY = useTransform(productsProgress, [0, 1], ['0%', '-8%']);
   const productsYSpring = useSpring(productsY, { stiffness: 140, damping: 22, mass: 0.35 });
   
-  // Featured carousel controls
+  // Featured carousel controls (manual scroll only)
   const productsCarouselRef = useRef<HTMLDivElement | null>(null);
-  const carouselControls = useAnimationControls();
-
   // arrow scroll helpers
   const scrollStep = 340; // amount to scroll per arrow press (matches card width)
 
-  const startCarousel = () => {
-    carouselControls.start({ x: ['0%', '-50%'], transition: { duration: 30, repeat: Infinity, ease: 'linear' } });
-  };
-
-  const pauseCarousel = () => {
-    carouselControls.stop();
-  };
-
-  useEffect(() => {
-    startCarousel();
-    // Resume auto-scroll after tab visibility changes
-    const onVisibility = () => {
-      if (!document.hidden) startCarousel();
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, []);
 
   const scrollLeft = () => {
     const el = productsCarouselRef.current;
     if (!el) return;
-    pauseCarousel();
     el.scrollBy({ left: -scrollStep, behavior: 'smooth' });
-    setTimeout(() => startCarousel(), 800);
   };
 
   const scrollRight = () => {
     const el = productsCarouselRef.current;
     if (!el) return;
-    pauseCarousel();
     el.scrollBy({ left: scrollStep, behavior: 'smooth' });
-    setTimeout(() => startCarousel(), 800);
   };
 
   // Add-to-cart is handled by navigating to the Shop page with modal query params.
@@ -272,14 +268,12 @@ interface Testimonial {
 
   // Memoize displayProducts and marquee to avoid re-calculation on every render
   const displayProducts = useMemo(() => (topProducts && topProducts.length > 0 ? topProducts : sampleProducts).slice(0, 5), [topProducts]);
-  const marqueeProducts = useMemo(() => [...displayProducts, ...displayProducts], [displayProducts]);
 
   // cart actions are invoked from Shop/ProductModal instead of directly here
 
   const [activeProduct, setActiveProduct] = useState<BackendProduct | null>(null);
   const [ratingProduct, setRatingProduct] = useState<BackendProduct | null>(null);
-  const [featureModal, setFeatureModal] = useState<{ title: string; content: string; icon?: React.ReactNode } | null>(null);
-  const [activeTestimonial, setActiveTestimonial] = useState<Testimonial | null>(null);
+  // feature and testimonial modals removed
   const navigate = useNavigate();
   const isMobile = useIsMobile();
 
@@ -317,9 +311,7 @@ interface Testimonial {
 
   const closeModal = () => setActiveProduct(null);
 
-  const openFeatureInfo = (title: string, content: string, icon?: React.ReactNode) => setFeatureModal({ title, content, icon });
-  const closeFeatureInfo = () => setFeatureModal(null);
-  const closeTestimonialModal = () => setActiveTestimonial(null);
+  // feature/testimonial modal handlers removed
 
   
 
@@ -389,11 +381,23 @@ interface Testimonial {
       </section>
 
       {/* Featured Products Section */}
-      <section id="products" className="products-section" ref={productsSectionRef}>
+      <section
+        id="products"
+        className="products-section"
+        ref={productsSectionRef}
+        style={featuredBgMode === 'image' && featuredBgImage ? {
+          backgroundImage: `url(${featuredBgImage})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+          fontFamily: `${fontBody}, var(--font-family, Inter)`,
+          color: fontBodyColor
+        } : { background: featuredBgColor, fontFamily: `${fontBody}, var(--font-family, Inter)`, color: fontBodyColor }}
+      >
         <div className="container">
           <motion.div className="section-header" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.h2 className="section-title" variants={fadeUp}>Featured Products</motion.h2>
-            <motion.p className="section-description" variants={fadeUp}>Hand-selected premium spirits from the world's finest distilleries</motion.p>
+            <motion.h2 className="section-title" variants={fadeUp} style={{ fontFamily: `${fontHeading}, var(--font-family, Inter)`, color: fontHeadingColor }}>{featuredTitle}</motion.h2>
+            <motion.p className="section-description" variants={fadeUp}>{featuredDescription}</motion.p>
           </motion.div>
           <div className="products-carousel-wrapper" style={{ position: 'relative' }}>
             <button aria-label="Scroll left" className="carousel-btn left" onClick={scrollLeft}>
@@ -405,8 +409,6 @@ interface Testimonial {
             <div
               className="products-carousel"
               style={{ willChange: 'transform' }}
-              onMouseEnter={pauseCarousel}
-              onMouseLeave={startCarousel}
               ref={productsCarouselRef}
             >
             {error && (
@@ -434,10 +436,9 @@ interface Testimonial {
                   <>
                     <motion.div
                       className="lp-carousel-track"
-                      animate={carouselControls}
                       style={{ y: productsYSpring }}
                     >
-                      {marqueeProducts.map((product, idx) => (
+                      {displayProducts.map((product, idx) => (
                         <div
                           key={`${product._id}-${idx}`}
                           className="lp-card hover-lift"
@@ -534,169 +535,9 @@ interface Testimonial {
         <ProductModal product={ratingProduct} onClose={closeRatingModal} initialShowReviews={true} />
       )}
 
-      {/* Info modal for features */}
-      {featureModal && (
-        <InfoModal title={featureModal.title} content={featureModal.content} icon={featureModal.icon} onClose={closeFeatureInfo} />
-      )}
+      {/* Feature/testimonial modals removed */}
 
-      {/* Testimonial modal */}
-      {activeTestimonial && (
-        <InfoModal
-          title={activeTestimonial.name}
-          subtitle={activeTestimonial.role}
-          content={`"${activeTestimonial.content}"`}
-          avatar={activeTestimonial.avatar}
-          icon={<FiAward />}
-          onClose={closeTestimonialModal}
-        />
-      )}
-
-      {/* Promotions Section */}
-      <section id="promotions" className="promotions-section">
-        <div className="container">
-          <motion.div className="promotion-banner" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.div className="promotion-content" variants={fadeUp}>
-              <h2 className="promotion-title">Exclusive Collection</h2>
-              <p className="promotion-description">Discover rare and limited-edition spirits from renowned distilleries worldwide</p>
-              <div className="countdown-timer">
-                <div className="countdown-item">
-                  <div className="countdown-number">{countdown.days}</div>
-                  <div className="countdown-label">Days</div>
-                </div>
-                <div className="countdown-item">
-                  <div className="countdown-number">{countdown.hours}</div>
-                  <div className="countdown-label">Hours</div>
-                </div>
-                <div className="countdown-item">
-                  <div className="countdown-number">{countdown.minutes}</div>
-                  <div className="countdown-label">Minutes</div>
-                </div>
-                <div className="countdown-item">
-                  <div className="countdown-number">{countdown.seconds}</div>
-                  <div className="countdown-label">Seconds</div>
-                </div>
-              </div>
-              <motion.button className="promotion-button" aria-label="Explore Collection" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }} onClick={() => document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })}>
-                Explore Collection
-              </motion.button>
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Key Features Section */}
-      <section id="services" className="features-section">
-        <div className="container">
-          <motion.div className="section-header" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.h2 className="section-title" variants={fadeUp}>The DrinkAll Difference</motion.h2>
-            <motion.p className="section-description" variants={fadeUp}>Uncompromising quality, exceptional service, and unparalleled expertise</motion.p>
-          </motion.div>
-          <motion.div className="features-grid" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.div
-              className="feature-card glass-card"
-              variants={fadeUp}
-              whileHover={{ y: -6 }}
-              role="button"
-              tabIndex={0}
-              onClick={() => openFeatureInfo('Premium Delivery', 'Temperature-controlled delivery ensuring perfect condition', <FiTruck />)}
-              onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Premium Delivery', 'Temperature-controlled delivery ensuring perfect condition', <FiTruck />); }}
-            >
-              <div className="feature-icon"><FiTruck /></div>
-              <h3 className="feature-title">Premium Delivery</h3>
-              <p className="feature-description">Temperature-controlled delivery ensuring perfect condition</p>
-            </motion.div>
-            <motion.div
-              className="feature-card glass-card"
-              variants={fadeUp}
-              whileHover={{ y: -6 }}
-              role="button"
-              tabIndex={0}
-              onClick={() => openFeatureInfo('Master Curation', 'Handpicked by spirits experts and master sommeliers', <FiAward />)}
-              onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Master Curation', 'Handpicked by spirits experts and master sommeliers', <FiAward />); }}
-            >
-              <div className="feature-icon"><FiAward /></div>
-              <h3 className="feature-title">Master Curation</h3>
-              <p className="feature-description">Handpicked by spirits experts and master sommeliers</p>
-            </motion.div>
-            <motion.div
-              className="feature-card glass-card"
-              variants={fadeUp}
-              whileHover={{ y: -6 }}
-              role="button"
-              tabIndex={0}
-              onClick={() => openFeatureInfo('Authenticity Guaranteed', 'Every bottle verified for authenticity and provenance', <FiShield />)}
-              onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Authenticity Guaranteed', 'Every bottle verified for authenticity and provenance', <FiShield />); }}
-            >
-              <div className="feature-icon"><FiShield /></div>
-              <h3 className="feature-title">Authenticity Guaranteed</h3>
-              <p className="feature-description">Every bottle verified for authenticity and provenance</p>
-            </motion.div>
-            <motion.div
-              className="feature-card glass-card"
-              variants={fadeUp}
-              whileHover={{ y: -6 }}
-              role="button"
-              tabIndex={0}
-              onClick={() => openFeatureInfo('Concierge Service', 'Personal spirits consultant for every customer', <FiHeadphones />)}
-              onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Concierge Service', 'Personal spirits consultant for every customer', <FiHeadphones />); }}
-            >
-              <div className="feature-icon"><FiHeadphones /></div>
-              <h3 className="feature-title">Concierge Service</h3>
-              <p className="feature-description">Personal spirits consultant for every customer</p>
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Testimonials Section */}
-      <section id="testimonials" className="testimonials-section">
-        <div className="container">
-          <motion.div className="section-header" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.h2 className="section-title" variants={fadeUp}>Trusted by Connoisseurs</motion.h2>
-            <motion.p className="section-description" variants={fadeUp}>Discover why discerning spirits enthusiasts choose DrinkAll</motion.p>
-          </motion.div>
-          <motion.div className="testimonials-grid" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            {testimonials.map(testimonial => (
-              <motion.div
-                key={testimonial.id}
-                className="testimonial-card"
-                variants={fadeUp}
-                role="button"
-                tabIndex={0}
-                onClick={() => setActiveTestimonial(testimonial)}
-                onKeyDown={(e) => { if (e.key === 'Enter') setActiveTestimonial(testimonial); }}
-              >
-                <div className="testimonial-content">
-                  <div className="testimonial-text">"{testimonial.content}"</div>
-                  <div className="testimonial-author">
-                    <LazyLoadImage src={testimonial.avatar} alt={testimonial.name} className="testimonial-avatar" effect="blur" />
-                    <div className="author-info">
-                      <div className="author-name">{testimonial.name}</div>
-                      <div className="author-role">{testimonial.role}</div>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Newsletter Section */}
-      <section className="newsletter-section">
-        <div className="container">
-          <motion.div className="newsletter-content" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.h2 className="newsletter-title" variants={fadeUp}>Join the Connoisseur Circle</motion.h2>
-            <motion.p className="newsletter-description" variants={fadeUp}>Exclusive access to rare releases, expert insights, and member-only events</motion.p>
-            <motion.div className="newsletter-form" variants={fadeUp}>
-              <input type="email" placeholder="Enter your email address" aria-label="Email address" />
-              <motion.button className="subscribe-button" aria-label="Subscribe" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }}>
-                <FiSend style={{ marginRight: 8 }} /> Subscribe
-              </motion.button>
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
+      {/* Sections removed per request: promotions, difference, testimonials, newsletter */}
 
       {/* Global Footer */}
       <GlobalFooter />

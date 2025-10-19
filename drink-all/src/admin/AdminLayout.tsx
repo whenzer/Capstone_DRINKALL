@@ -5,6 +5,7 @@ import AdminDashboard from './AdminDashboard';
 import AdminOrders from './AdminOrders';
 import AdminOrderDetail from './AdminOrderDetail';
 import AdminProducts from './AdminProducts';
+import AdminLanding from './AdminLanding';
 import '../styles/admin.css';
 import { IoIosArrowBack } from 'react-icons/io';
 import { MdDashboard, MdOutlineArrowForwardIos } from 'react-icons/md';
@@ -58,6 +59,10 @@ const AdminLayout: React.FC = () => {
                     <AiOutlineReconciliation size={16} />
                     <span>Products</span>
                   </NavLink></li>
+                  <li><NavLink to="/admin/landing" className={({ isActive }) => isActive ? 'da-admin-active' : ''}>
+                    <AiOutlineReconciliation size={16} />
+                    <span>Manage Landing</span>
+                  </NavLink></li>
                 </ul>
               </nav>
             </aside>
@@ -69,6 +74,7 @@ const AdminLayout: React.FC = () => {
                 <Route path="orders/:id" element={<AdminOrderDetail />} />
                 <Route path="products" element={<AdminProducts />} />
                 <Route path="products/:id" element={<AdminProducts />} />
+                <Route path="landing" element={<AdminLanding />} />
               </Routes>
             </main>
           </div>

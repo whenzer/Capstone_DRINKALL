@@ -446,6 +446,7 @@ body.modal-open { overflow: hidden; }
 .product-mobile-price { font-weight: 800; font-size: 1.25rem; color: var(--primary-color); }
 .product-mobile-chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .product-mobile-desc .modal-read-more, .product-mobile-desc .modal-read-more { margin-top: 8px; margin-bottom: 10px; }
+.product-mobile-desc .shop-modal-desc { white-space: pre-line; }
 .product-mobile-variants .shop-variant-list { padding-left: 18px; }
 
 
@@ -550,7 +551,7 @@ body.modal-open { overflow: hidden; }
 .shop-modal-rating .modal-stars .star { font-size: 18px; color: var(--secondary-color); margin-right: 2px; }
 .shop-modal-title { font-size: 1.75rem; line-height: 1.25; letter-spacing: 0.2px; color: var(--primary-color); font-weight: 800; margin-bottom: 6px; }
 .shop-modal-meta { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
-.shop-modal-desc { color: var(--muted-text); margin: 10px 0 14px; line-height: 1.6; }
+.shop-modal-desc { color: var(--muted-text); margin: 10px 0 14px; line-height: 1.6; white-space: pre-line; }
 .shop-modal-price { font-weight: 900; font-size: 1.35rem; color: var(--primary-color); margin-top: 10px; }
 
 /* refine actions group for stronger hierarchy */
