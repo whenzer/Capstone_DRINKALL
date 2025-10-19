@@ -3,22 +3,14 @@ import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import '../styles/admin-dashboard.css';
 import { useNavigate } from 'react-router-dom';
 import SalesChart from './SalesChart';
-import { formatDatePH, formatDatePHShort, formatTimePH } from '../utils/formatDatePH';
+import { formatDatePHShort, formatTimePH } from '../utils/formatDatePH';
 import { 
   MdDashboard, 
   MdTrendingUp, 
   MdShoppingCart, 
   MdAttachMoney,
-  MdRefresh,
-  MdFileDownload,
-  MdSearch,
   MdFilterList,
   MdWarning,
-  MdVisibility,
-  MdVisibilityOff,
-  MdExpandMore,
-  MdExpandLess,
-  MdCalendarToday,
   MdBarChart,
   MdInventory,
   MdReceipt,
@@ -34,11 +26,7 @@ import {
   FiChevronDown,
   FiChevronUp,
   FiCalendar,
-  FiTrendingUp,
   FiPackage,
-  FiDollarSign,
-  FiShoppingCart,
-  FiTruck
 } from 'react-icons/fi';
 
 interface StatResp {
@@ -357,20 +345,6 @@ const AdminDashboard: React.FC = () => {
       if (ord) return ord.user?._id || ord._id || 'Guest';
     }
     return 'Guest';
-  };
-
-  const renderShort = (val: any, max = 32) => {
-    const s = String(val ?? '');
-    if (s.length <= max) return s;
-    return <span title={s}>{s.slice(0, max-1)}…</span>;
-  };
-
-  const renderCustomerIdTruncated = (val: any, hiddenCount = 11) => {
-    const s = String(val ?? '');
-    if (!s) return '—';
-    if (s.length <= hiddenCount) return <span title={s}>{s}</span>;
-    const shown = s.slice(0, Math.max(0, s.length - hiddenCount));
-    return <span title={s}>{shown}…</span>;
   };
 
   // Date stacked as two lines: date on top, time below

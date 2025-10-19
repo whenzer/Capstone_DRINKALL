@@ -7,20 +7,10 @@ import { formatDatePH } from '../utils/formatDatePH';
 
 import { 
   MdShoppingBag, 
-  MdRefresh, 
-  MdFileDownload, 
-  MdSearch, 
   MdFilterList,
-  MdTrendingUp,
-  MdAttachMoney,
-  MdLocalShipping,
-  MdVisibility,
-  MdPlayArrow,
-  MdSend
 } from 'react-icons/md';
 import { 
   FiSearch, 
-  FiFilter, 
   FiChevronUp, 
   FiChevronDown,
   FiRefreshCw,
@@ -30,9 +20,6 @@ import {
   FiSend,
   FiCalendar
 } from 'react-icons/fi';
-import { PiShoppingBag } from 'react-icons/pi';
-import { IoIosRefresh } from 'react-icons/io';
-import { BiSolidFileExport } from 'react-icons/bi';
 import '../styles/admin-orders.css'
 import '../styles/admin-dashboard.css'
 
