@@ -71,6 +71,24 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
         });
     }
 
+    // Click-through if onClickUrl is provided
+    let onClick: React.MouseEventHandler<HTMLDivElement> | undefined;
+    if (props && typeof props.onClickUrl === 'string' && props.onClickUrl.trim()) {
+        const url = props.onClickUrl.trim();
+        onClick = (e) => {
+            e.stopPropagation();
+            try {
+                const openInNew = !!(props as any).onClickNewTab;
+                if (openInNew) {
+                    window.open(url, '_blank');
+                } else {
+                    window.location.href = url;
+                }
+            } catch {}
+        };
+        (wrapperStyle as any).cursor = 'pointer';
+    }
+
     // Render the component using the registry's render function
     const rendered = definition.render({
         ...props,
@@ -86,7 +104,7 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
         ))
     });
 
-    return <div style={wrapperStyle}>{rendered}</div>;
+    return <div style={wrapperStyle} onClick={onClick}>{rendered}</div>;
 };
 
 export default DynamicComponent;

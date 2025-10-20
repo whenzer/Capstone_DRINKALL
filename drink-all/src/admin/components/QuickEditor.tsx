@@ -43,6 +43,8 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
         ...defaultProps,
         // common default for all components
         opacity: 1,
+        onClickUrl: '',
+        onClickNewTab: false,
         ...(variant ? { variant } : {})
       },
       layout: {
@@ -255,6 +257,25 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
                     {/* Common properties for all components */}
                     <div className="editor-group" style={{ marginBottom: 12 }}>
                       <h5 style={{ margin: '6px 0 8px' }}>Common</h5>
+                      {/* Click Link */}
+                      <div className="editor-row" style={{ alignItems: 'center', gap: 8 }}>
+                        <label style={{ minWidth: 100 }}>Link (on click)</label>
+                        <input
+                          type="text"
+                          placeholder="https://example.com or /shop"
+                          value={String(comp.props?.onClickUrl ?? '')}
+                          onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), onClickUrl: e.target.value })}
+                          style={{ flex: 1 }}
+                        />
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <input
+                            type="checkbox"
+                            checked={!!comp.props?.onClickNewTab}
+                            onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), onClickNewTab: e.target.checked })}
+                          />
+                          New tab
+                        </label>
+                      </div>
                       {/* Opacity */}
                       <div className="editor-row" style={{ alignItems: 'center' }}>
                         <label style={{ minWidth: 100 }}>Opacity</label>
