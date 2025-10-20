@@ -32,7 +32,7 @@ interface ComponentEditorProps {
 
 const ComponentEditor: React.FC<ComponentEditorProps> = ({
   comp,
-  index,
+  index: _index,
   isOpen,
   setOpen,
   reorderById,
@@ -171,6 +171,59 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
                   placeholder="1 or infinite"
                 />
               </div>
+            </div>
+          </div>
+
+          {/* Size (Width/Height) */}
+          <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr auto 1fr', gap: 8, alignItems: 'center', marginTop: 8 }}>
+            <label style={{ minWidth: 100 }}>Width</label>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input
+                type="number"
+                min={0}
+                value={typeof comp.layout?.width === 'number' ? comp.layout.width : 0}
+                onChange={(e) => updateComponentById(comp.id, (c) => ({
+                  ...c,
+                  layout: { ...(c.layout || {}), width: Number(e.target.value) }
+                }))}
+                style={{ width: 90 }}
+              />
+              <select
+                value={comp.layout?.widthUnit || '%'}
+                onChange={(e) => updateComponentById(comp.id, (c) => ({
+                  ...c,
+                  layout: { ...(c.layout || {}), widthUnit: (e.target.value as any) }
+                }))}
+              >
+                <option value="%">%</option>
+                <option value="px">px</option>
+                <option value="auto">auto</option>
+              </select>
+            </div>
+
+            <label style={{ minWidth: 100 }}>Height</label>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input
+                type="number"
+                min={0}
+                value={typeof comp.layout?.height === 'number' ? comp.layout.height : 0}
+                onChange={(e) => updateComponentById(comp.id, (c) => ({
+                  ...c,
+                  layout: { ...(c.layout || {}), height: Number(e.target.value) }
+                }))}
+                style={{ width: 90 }}
+              />
+              <select
+                value={comp.layout?.heightUnit || 'px'}
+                onChange={(e) => updateComponentById(comp.id, (c) => ({
+                  ...c,
+                  layout: { ...(c.layout || {}), heightUnit: (e.target.value as any) }
+                }))}
+              >
+                <option value="px">px</option>
+                <option value="auto">auto</option>
+                <option value="%">%</option>
+              </select>
             </div>
           </div>
 

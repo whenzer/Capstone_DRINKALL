@@ -27,9 +27,9 @@ const componentSchema = new mongoose.Schema({
     y: { type: Number, default: 0 },
     align: { type: String, enum: ['left', 'center', 'right'], default: 'left' },
     width: { type: Number, default: 0 },
-    widthUnit: { type: String, enum: ['%', 'px'], default: '%' },
+  widthUnit: { type: String, enum: ['%', 'px', 'auto'], default: '%' },
     height: { type: Number, default: 0 },
-    heightUnit: { type: String, enum: ['px', 'auto'], default: 'px' },
+  heightUnit: { type: String, enum: ['px', '%', 'auto'], default: 'px' },
     zIndex: { type: Number, default: 0 },
   },
   animation: {

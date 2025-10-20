@@ -241,8 +241,8 @@ const mapSectionOut = (s) => {
         width: typeof cc?.layout?.width === 'number' ? cc.layout.width : 0,
         height: typeof cc?.layout?.height === 'number' ? cc.layout.height : 0,
         zIndex: typeof cc?.layout?.zIndex === 'number' ? cc.layout.zIndex : 0,
-        widthUnit: ['%','px'].includes(cc?.layout?.widthUnit) ? cc.layout.widthUnit : '%',
-        heightUnit: ['px','auto'].includes(cc?.layout?.heightUnit) ? cc.layout.heightUnit : 'px',
+  widthUnit: ['%','px','auto'].includes(cc?.layout?.widthUnit) ? cc.layout.widthUnit : '%',
+  heightUnit: ['px','%','auto'].includes(cc?.layout?.heightUnit) ? cc.layout.heightUnit : 'px',
       },
       animation: (cc.animation && typeof cc.animation === 'object') ? {
         name: String(cc.animation.name || ''),
@@ -395,8 +395,8 @@ export const updateSiteConfig = async (req, res) => {
                 width: typeof c?.layout?.width === 'number' ? c.layout.width : 0,
                 height: typeof c?.layout?.height === 'number' ? c.layout.height : 0,
                 zIndex: typeof c?.layout?.zIndex === 'number' ? c.layout.zIndex : 0,
-                widthUnit: ['%','px'].includes(c?.layout?.widthUnit) ? c.layout.widthUnit : '%',
-                heightUnit: ['px','auto'].includes(c?.layout?.heightUnit) ? c.layout.heightUnit : 'px',
+                widthUnit: ['%','px','auto'].includes(c?.layout?.widthUnit) ? c.layout.widthUnit : '%',
+                heightUnit: ['px','%','auto'].includes(c?.layout?.heightUnit) ? c.layout.heightUnit : 'px',
               },
               animation: (c?.animation && typeof c.animation === 'object') ? {
                 name: String(c.animation.name || ''),

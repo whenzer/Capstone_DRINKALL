@@ -10,9 +10,9 @@ interface Props {
         y?: number;
         align?: 'left' | 'center' | 'right';
         width?: number;
-        widthUnit?: '%' | 'px';
+        widthUnit?: '%' | 'px' | 'auto';
         height?: number;
-        heightUnit?: 'px' | 'auto';
+        heightUnit?: 'px' | '%' | 'auto';
         zIndex?: number;
     };
     animation?: {
@@ -42,15 +42,20 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
     }
 
     // Apply width/height
-    if (typeof layout?.width === 'number' && layout.width > 0) {
+    if (layout?.widthUnit === 'auto') {
+        wrapperStyle.width = 'auto';
+    } else if (typeof layout?.width === 'number' && layout.width > 0) {
         const wu = layout.widthUnit === 'px' ? 'px' : '%';
         wrapperStyle.width = `${layout.width}${wu}`;
     }
-    if (typeof layout?.height === 'number' && layout.height > 0) {
-        const hu = layout.heightUnit === 'auto' ? null : 'px';
-        wrapperStyle.height = hu ? `${layout.height}${hu}` : 'auto';
-    } else if (layout?.heightUnit === 'auto') {
+    if (layout?.heightUnit === 'auto') {
         wrapperStyle.height = 'auto';
+    } else if (layout?.heightUnit === '%') {
+        if (typeof layout?.height === 'number' && layout.height > 0) {
+            wrapperStyle.height = `${layout.height}%`;
+        }
+    } else if (typeof layout?.height === 'number' && layout.height > 0) {
+        wrapperStyle.height = `${layout.height}px`;
     }
 
     // Apply animations

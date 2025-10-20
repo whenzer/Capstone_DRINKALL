@@ -240,19 +240,12 @@ registry.register({
 });
 
 const createImageRenderer = (props: any) => {
-  const sizeMap = {
-    small: { maxWidth: '200px', maxHeight: '200px' },
-    medium: { maxWidth: '400px', maxHeight: '400px' },
-    large: { maxWidth: '800px', maxHeight: '800px' }
-  };
-
   const style = {
     display: 'block',
     width: '100%',
     height: '100%',
     objectFit: props.fit || 'cover',
-    opacity: props.opacity ?? 1,
-    ...(sizeMap[props.size as keyof typeof sizeMap] || sizeMap.medium)
+    opacity: props.opacity ?? 1
   } as const;
 
   if (!props.src) {
@@ -287,11 +280,6 @@ registry.register({
       { label: 'Cover', value: 'cover' },
       { label: 'Contain', value: 'contain' },
       { label: 'Fill', value: 'fill' }
-    ]},
-    { name: 'size', type: 'select', label: 'Size', defaultValue: 'medium', options: [
-      { label: 'Small', value: 'small' },
-      { label: 'Medium', value: 'medium' },
-      { label: 'Large', value: 'large' }
     ]},
     { name: 'opacity', type: 'range', label: 'Opacity', defaultValue: 1, min: 0, max: 1, step: 0.1 }
   ],
@@ -348,7 +336,7 @@ registry.register({
 
     const style: React.CSSProperties = {
       width: '100%',
-      minHeight: '100px',
+      height: '100%',
       border: '1px dashed #ccc',
       display: layout.type === 'grid' ? 'grid' : 'flex',
       flexDirection: layout.direction === 'vertical' ? 'column' : 'row',
@@ -430,7 +418,7 @@ registry.register({
 
     const style: React.CSSProperties = {
       width: '100%',
-      minHeight: '100px',
+      height: '100%',
       display: layout.type === 'grid' ? 'grid' : 'flex',
       flexDirection: layout.direction === 'vertical' ? 'column' : 'row',
       justifyContent: mapAlign(layout.justifyContent),
