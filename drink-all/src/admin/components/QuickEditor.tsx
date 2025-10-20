@@ -22,8 +22,9 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState<null | { kind: 'success' | 'error'; message?: string }>(null);
   const [openComponents, setOpenComponents] = useState<Record<string, boolean>>({});
+  const [childChooserFor, setChildChooserFor] = useState<string | null>(null);
 
-  const addComponent = (type: string, variant?: string) => {
+  const addComponent = (type: string, variant?: string, parentId?: string | null) => {
     // Get component definition from registry
     const definition = registry.get(type);
     if (!definition) return;
@@ -62,11 +63,80 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
       children: []
     };
 
-    onUpdate({
-      components: [...(section.components || []), newComponent]
-    });
-    setShowComponentChooser(false);
+    if (parentId) {
+      // Add as child of container with id = parentId
+      const addChild = (list: any[]): any[] => list.map(comp => {
+        if (comp.id === parentId) {
+          const children = Array.isArray(comp.children) ? comp.children : [];
+          return { ...comp, children: [...children, newComponent] };
+        }
+        if (Array.isArray(comp.children) && comp.children.length) {
+          return { ...comp, children: addChild(comp.children) };
+        }
+        return comp;
+      });
+      onUpdate({ components: addChild(section.components || []) });
+      setChildChooserFor(null);
+    } else {
+      onUpdate({
+        components: [...(section.components || []), newComponent]
+      });
+      setShowComponentChooser(false);
+    }
   };
+
+  const removeComponentById = (targetId: string) => {
+    const removeRec = (list: any[]): any[] => {
+      return (list || []).filter(Boolean).map((comp: any) => ({ ...comp })).filter((comp: any) => comp.id !== targetId).map((comp: any) => {
+        if (Array.isArray(comp.children) && comp.children.length) {
+          return { ...comp, children: removeRec(comp.children) };
+        }
+        return comp;
+      });
+    };
+    onUpdate({ components: removeRec(section.components || []) });
+    setOpenComponents(prev => {
+      const next = { ...prev };
+      delete next[targetId];
+      return next;
+    });
+  };
+
+  const updatePropsById = (targetId: string, newProps: Record<string, any>) => {
+    const updateRec = (list: any[]): any[] => {
+      return (list || []).map((comp: any) => {
+        if (comp.id === targetId) {
+          return { ...comp, props: newProps };
+        }
+        if (Array.isArray(comp.children) && comp.children.length) {
+          return { ...comp, children: updateRec(comp.children) };
+        }
+        return comp;
+      });
+    };
+    onUpdate({ components: updateRec(section.components || []) });
+  };
+
+  const reorderById = (targetId: string, dir: -1 | 1) => {
+    const reorder = (list: any[]): any[] => {
+      const idx = list.findIndex(c => c.id === targetId);
+      if (idx !== -1) {
+        const ni = idx + dir;
+        if (ni < 0 || ni >= list.length) return list;
+        const next = [...list];
+        const [item] = next.splice(idx, 1);
+        next.splice(ni, 0, item);
+        return next;
+      }
+      return list.map(c => Array.isArray(c.children) && c.children.length
+        ? { ...c, children: reorder(c.children) }
+        : c
+      );
+    };
+    onUpdate({ components: reorder(section.components || []) });
+  };
+
+  // No longer mapping; containers store section-like layout/background/style directly under props
 
   const handleSave = async () => {
     if (!onSave) return;
@@ -96,6 +166,53 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
         />
       </div>
 
+      {/* Section Corner Radius */}
+      <div className="editor-group">
+        <h4>Corners</h4>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          <div className="editor-row">
+            <label>Top Left</label>
+            <input
+              type="number"
+              min={0}
+              max={64}
+              value={section?.style?.borderRadius?.topLeft ?? 0}
+              onChange={(e) => onUpdate({ style: { ...(section.style || {}), borderRadius: { ...(section.style?.borderRadius || {}), topLeft: Number(e.target.value) } } })}
+            />
+          </div>
+          <div className="editor-row">
+            <label>Top Right</label>
+            <input
+              type="number"
+              min={0}
+              max={64}
+              value={section?.style?.borderRadius?.topRight ?? 0}
+              onChange={(e) => onUpdate({ style: { ...(section.style || {}), borderRadius: { ...(section.style?.borderRadius || {}), topRight: Number(e.target.value) } } })}
+            />
+          </div>
+          <div className="editor-row">
+            <label>Bottom Right</label>
+            <input
+              type="number"
+              min={0}
+              max={64}
+              value={section?.style?.borderRadius?.bottomRight ?? 0}
+              onChange={(e) => onUpdate({ style: { ...(section.style || {}), borderRadius: { ...(section.style?.borderRadius || {}), bottomRight: Number(e.target.value) } } })}
+            />
+          </div>
+          <div className="editor-row">
+            <label>Bottom Left</label>
+            <input
+              type="number"
+              min={0}
+              max={64}
+              value={section?.style?.borderRadius?.bottomLeft ?? 0}
+              onChange={(e) => onUpdate({ style: { ...(section.style || {}), borderRadius: { ...(section.style?.borderRadius || {}), bottomLeft: Number(e.target.value) } } })}
+            />
+          </div>
+        </div>
+      </div>
+
       {/* Background Controls */}
       <div className="editor-group">
         <h4>Background</h4>
@@ -108,65 +225,98 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
       {/* Components */}
       <div className="editor-group">
         <h4>Components</h4>
-        {(section.components || []).map((c: any, idx: number) => {
-          const isOpen = openComponents[c.id] ?? (idx === 0); // open first by default
-          return (
-            <div key={c.id} className="component-wrapper" style={{ border: '1px solid #eee', borderRadius: 8, marginBottom: 10 }}>
-              <div className="component-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', background: '#f9fafb', borderBottom: '1px solid #eee', borderTopLeftRadius: 8, borderTopRightRadius: 8 }}>
-                <button
-                  className="btn-icon"
-                  onClick={() => setOpenComponents(prev => ({ ...prev, [c.id]: !isOpen }))}
-                  title={isOpen ? 'Collapse' : 'Expand'}
-                  aria-label={isOpen ? 'Collapse component editor' : 'Expand component editor'}
-                >
-                  {isOpen ? '▾' : '▸'}
-                </button>
-                <div style={{ flex: 1, paddingLeft: 8, fontWeight: 600 }}>
-                  {c.type}
-                </div>
-                <div className="component-actions" style={{ display: 'flex', gap: 6 }}>
+        {(() => {
+          const ComponentEditor: React.FC<{ comp: any; index: number }> = ({ comp, index }) => {
+            const isOpen = openComponents[comp.id] ?? (index === 0);
+            return (
+              <div className="component-wrapper" style={{ border: '1px solid #eee', borderRadius: 8, marginBottom: 10 }}>
+                <div className="component-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', background: '#f9fafb', borderBottom: '1px solid #eee', borderTopLeftRadius: 8, borderTopRightRadius: 8 }}>
                   <button
                     className="btn-icon"
-                    onClick={() => {
-                      onUpdate({
-                        components: section.components.filter((comp: any) => comp.id !== c.id)
-                      });
-                      setOpenComponents(prev => {
-                        const next = { ...prev };
-                        delete next[c.id];
-                        return next;
-                      });
-                    }}
-                    title="Delete component"
+                    onClick={() => setOpenComponents(prev => ({ ...prev, [comp.id]: !isOpen }))}
+                    title={isOpen ? 'Collapse' : 'Expand'}
+                    aria-label={isOpen ? 'Collapse component editor' : 'Expand component editor'}
                   >
-                    ×
+                    {isOpen ? '▾' : '▸'}
                   </button>
+                  <div style={{ flex: 1, paddingLeft: 8, fontWeight: 600 }}>
+                    {comp.type}
+                  </div>
+                  <div className="component-actions" style={{ display: 'flex', gap: 6 }}>
+                    <button className="btn-icon" title="Move up" onClick={() => reorderById(comp.id, -1)}>↑</button>
+                    <button className="btn-icon" title="Move down" onClick={() => reorderById(comp.id, 1)}>↓</button>
+                    <button className="btn-icon" onClick={() => removeComponentById(comp.id)} title="Delete component">×</button>
+                  </div>
                 </div>
+                {isOpen && (
+                  <div className="component-body" style={{ padding: 12 }}>
+                    {comp.type === 'container' ? (
+                      <>
+                        <div className="editor-group">
+                          <h5 style={{ margin: '6px 0 8px' }}>Container Layout</h5>
+                          <SectionLayoutEditor
+                            value={comp.props?.layout || {}}
+                            onChange={(layoutVal) => updatePropsById(comp.id, { ...(comp.props || {}), layout: layoutVal })}
+                          />
+                        </div>
+                        <div className="editor-group">
+                          <h5 style={{ margin: '6px 0 8px' }}>Container Background</h5>
+                          <BackgroundEditor
+                            value={comp.props?.background || { mode: 'color', color: '#ffffff', image: null }}
+                            onChange={(bg) => updatePropsById(comp.id, { ...(comp.props || {}), background: bg })}
+                          />
+                          <div className="editor-field" style={{ marginTop: 8 }}>
+                            <label>Corner Radius (px)</label>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                              <div>
+                                <small>Top Left</small>
+                                <input type="number" min={0} max={64} value={comp.props?.style?.borderRadius?.topLeft ?? 0} onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), style: { ...(comp.props?.style || {}), borderRadius: { ...(comp.props?.style?.borderRadius || {}), topLeft: Number(e.target.value) } } })} />
+                              </div>
+                              <div>
+                                <small>Top Right</small>
+                                <input type="number" min={0} max={64} value={comp.props?.style?.borderRadius?.topRight ?? 0} onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), style: { ...(comp.props?.style || {}), borderRadius: { ...(comp.props?.style?.borderRadius || {}), topRight: Number(e.target.value) } } })} />
+                              </div>
+                              <div>
+                                <small>Bottom Right</small>
+                                <input type="number" min={0} max={64} value={comp.props?.style?.borderRadius?.bottomRight ?? 0} onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), style: { ...(comp.props?.style || {}), borderRadius: { ...(comp.props?.style?.borderRadius || {}), bottomRight: Number(e.target.value) } } })} />
+                              </div>
+                              <div>
+                                <small>Bottom Left</small>
+                                <input type="number" min={0} max={64} value={comp.props?.style?.borderRadius?.bottomLeft ?? 0} onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), style: { ...(comp.props?.style || {}), borderRadius: { ...(comp.props?.style?.borderRadius || {}), bottomLeft: Number(e.target.value) } } })} />
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="editor-group">
+                          <h5 style={{ margin: '10px 0 8px' }}>Children</h5>
+                          {(Array.isArray(comp.children) ? comp.children : []).map((child: any, cidx: number) => (
+                            <ComponentEditor key={child.id} comp={child} index={cidx} />
+                          ))}
+                          <button
+                            className="btn-secondary"
+                            style={{ width: '100%', marginTop: 8 }}
+                            onClick={() => setChildChooserFor(comp.id)}
+                          >
+                            + Add Child Component
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <GenericEditor
+                        type={comp.type}
+                        value={comp.props || {}}
+                        onChange={(value) => updatePropsById(comp.id, value)}
+                      />
+                    )}
+                  </div>
+                )}
               </div>
-
-              {isOpen && (
-                <div className="component-body" style={{ padding: 12 }}>
-                  <GenericEditor
-                    type={c.type}
-                    value={c.props || {}}
-                    onChange={(value) => {
-                      const components = section.components.map((comp: any) => {
-                        if (comp.id === c.id) {
-                          return {
-                            ...comp,
-                            props: value
-                          };
-                        }
-                        return comp;
-                      });
-                      onUpdate({ components });
-                    }}
-                  />
-                </div>
-              )}
-            </div>
-          );
-        })}
+            );
+          };
+          return (section.components || []).map((c: any, idx: number) => (
+            <ComponentEditor key={c.id} comp={c} index={idx} />
+          ));
+        })()}
       </div>
 
       <div className="editor-group">
@@ -195,8 +345,15 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
 
       {showComponentChooser && (
         <ComponentChooser
-          onSelect={addComponent}
+          onSelect={(t, v) => addComponent(t, v, null)}
           onCancel={() => setShowComponentChooser(false)}
+        />
+      )}
+
+      {childChooserFor && (
+        <ComponentChooser
+          onSelect={(t, v) => addComponent(t, v, childChooserFor)}
+          onCancel={() => setChildChooserFor(null)}
         />
       )}
     </div>

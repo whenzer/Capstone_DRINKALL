@@ -308,128 +308,72 @@ registry.register({
   label: 'Container',
   category: 'Layout',
   properties: [
-    { 
-      name: 'layoutType', 
-      type: 'select', 
-      label: 'Layout Type', 
-      defaultValue: 'flex',
-      options: [
-        { label: 'Flex Layout', value: 'flex' },
-        { label: 'Grid Layout', value: 'grid' },
-        { label: 'Absolute Position', value: 'absolute' }
-      ]
-    },
-    { 
-      name: 'direction', 
-      type: 'select', 
-      label: 'Direction', 
-      defaultValue: 'vertical',
-      options: [
-        { label: 'Vertical', value: 'vertical' },
-        { label: 'Horizontal', value: 'horizontal' }
-      ]
-    },
-    { 
-      name: 'justifyContent', 
-      type: 'select', 
-      label: 'Justify Content', 
-      defaultValue: 'start',
-      options: [
-        { label: 'Start', value: 'start' },
-        { label: 'Center', value: 'center' },
-        { label: 'End', value: 'end' },
-        { label: 'Space Between', value: 'space-between' },
-        { label: 'Space Around', value: 'space-around' },
-        { label: 'Space Evenly', value: 'space-evenly' }
-      ]
-    },
-    { 
-      name: 'alignItems', 
-      type: 'select', 
-      label: 'Align Items', 
-      defaultValue: 'start',
-      options: [
-        { label: 'Start', value: 'start' },
-        { label: 'Center', value: 'center' },
-        { label: 'End', value: 'end' },
-        { label: 'Stretch', value: 'stretch' }
-      ]
-    },
-    { name: 'gap', type: 'number', label: 'Gap', defaultValue: 16, min: 0, max: 100 },
-    { name: 'paddingTop', type: 'number', label: 'Padding Top', defaultValue: 0, min: 0, max: 200 },
-    { name: 'paddingRight', type: 'number', label: 'Padding Right', defaultValue: 0, min: 0, max: 200 },
-    { name: 'paddingBottom', type: 'number', label: 'Padding Bottom', defaultValue: 0, min: 0, max: 200 },
-    { name: 'paddingLeft', type: 'number', label: 'Padding Left', defaultValue: 0, min: 0, max: 200 },
-    { 
-      name: 'gridColumns', 
-      type: 'number', 
-      label: 'Grid Columns', 
-      defaultValue: 3, 
-      min: 1, 
-      max: 12 
-    },
-    { 
-      name: 'gridRows', 
-      type: 'number', 
-      label: 'Grid Rows', 
-      defaultValue: 1, 
-      min: 1, 
-      max: 12 
-    },
-    { 
-      name: 'containerWidth', 
-      type: 'select', 
-      label: 'Container Width', 
-      defaultValue: 'contained',
-      options: [
-        { label: 'Full Width', value: 'full' },
-        { label: 'Contained', value: 'contained' },
-        { label: 'Narrow', value: 'narrow' }
-      ]
-    },
-    { 
-      name: 'verticalAlignment', 
-      type: 'select', 
-      label: 'Vertical Alignment', 
-      defaultValue: 'top',
-      options: [
-        { label: 'Top', value: 'top' },
-        { label: 'Center', value: 'center' },
-        { label: 'Bottom', value: 'bottom' }
-      ]
-    },
-    { 
-      name: 'horizontalAlignment', 
-      type: 'select', 
-      label: 'Horizontal Alignment', 
-      defaultValue: 'left',
-      options: [
-        { label: 'Left', value: 'left' },
-        { label: 'Center', value: 'center' },
-        { label: 'Right', value: 'right' }
-      ]
-    }
+    // Left intentionally simple; Container is edited via QuickEditor using section-like layout/background/style
   ],
   preview: (props) => {
-    const style = {
+    // Normalize layout similar to sections
+    const layout = {
+      type: 'flex',
+      direction: 'vertical',
+      justifyContent: 'start',
+      alignItems: 'start',
+      gap: 16,
+      padding: { top: 0, right: 0, bottom: 0, left: 0 },
+      gridColumns: 3,
+      gridRows: 1,
+      containerWidth: 'contained',
+      verticalAlignment: 'top',
+      horizontalAlignment: 'left',
+      ...(props?.layout || {})
+    } as any;
+
+    const mapAlign = (val?: string): React.CSSProperties['justifyContent'] => {
+      if (!val) return 'flex-start';
+      if (val === 'start') return 'flex-start';
+      if (val === 'end') return 'flex-end';
+      return val as any;
+    };
+
+    const isImg = props?.background?.mode === 'image' && props?.background?.image;
+    const bgStyle: React.CSSProperties = isImg ? {
+      backgroundImage: `url(${props.background.image})`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+      backgroundRepeat: 'no-repeat'
+    } : {
+      background: props?.background?.color || 'transparent'
+    };
+
+    const style: React.CSSProperties = {
       width: '100%',
       minHeight: '100px',
       border: '1px dashed #ccc',
-      display: props.layoutType === 'grid' ? 'grid' : 'flex',
-      flexDirection: props.direction === 'vertical' ? 'column' : 'row',
-      justifyContent: props.justifyContent || 'start',
-      alignItems: props.alignItems || 'start',
-      gap: `${props.gap || 16}px`,
-      paddingTop: props.paddingTop || 0,
-      paddingRight: props.paddingRight || 0,
-      paddingBottom: props.paddingBottom || 0,
-      paddingLeft: props.paddingLeft || 0,
-      gridTemplateColumns: props.layoutType === 'grid' ? `repeat(${props.gridColumns || 3}, 1fr)` : undefined,
-      gridTemplateRows: props.layoutType === 'grid' ? `repeat(${props.gridRows || 1}, auto)` : undefined,
-      maxWidth: props.containerWidth === 'narrow' ? '800px' : (props.containerWidth === 'contained' ? '1200px' : '100%'),
+      display: layout.type === 'grid' ? 'grid' : 'flex',
+      flexDirection: layout.direction === 'vertical' ? 'column' : 'row',
+      justifyContent: mapAlign(layout.justifyContent),
+      alignItems: mapAlign(layout.alignItems) as any,
+      gap: `${layout.gap}px`,
+      paddingTop: layout.padding.top,
+      paddingRight: layout.padding.right,
+      paddingBottom: layout.padding.bottom,
+      paddingLeft: layout.padding.left,
+      gridTemplateColumns: layout.type === 'grid' ? `repeat(${layout.gridColumns}, 1fr)` : undefined,
+      gridTemplateRows: layout.type === 'grid' ? `repeat(${layout.gridRows}, auto)` : undefined,
+      maxWidth: layout.containerWidth === 'narrow' ? '800px' : (layout.containerWidth === 'contained' ? '1200px' : '100%'),
       margin: '0 auto',
-      position: 'relative'
+      position: 'relative',
+      ...bgStyle
     };
+
+    // Per-corner radii via style.borderRadius
+    const br = props?.style?.borderRadius || {};
+    (style as any).borderTopLeftRadius = typeof br.topLeft === 'number' ? `${br.topLeft}px` : undefined;
+    (style as any).borderTopRightRadius = typeof br.topRight === 'number' ? `${br.topRight}px` : undefined;
+    (style as any).borderBottomRightRadius = typeof br.bottomRight === 'number' ? `${br.bottomRight}px` : undefined;
+    (style as any).borderBottomLeftRadius = typeof br.bottomLeft === 'number' ? `${br.bottomLeft}px` : undefined;
+    if (br.topLeft || br.topRight || br.bottomRight || br.bottomLeft) {
+      (style as any).overflow = 'hidden';
+    }
 
     // Show placeholder for children
     return React.createElement('div', { style }, [
@@ -449,24 +393,66 @@ registry.register({
     ]);
   },
   render: (props) => {
-    const style = {
+    const layout = {
+      type: 'flex',
+      direction: 'vertical',
+      justifyContent: 'start',
+      alignItems: 'start',
+      gap: 16,
+      padding: { top: 0, right: 0, bottom: 0, left: 0 },
+      gridColumns: 3,
+      gridRows: 1,
+      containerWidth: 'contained',
+      verticalAlignment: 'top',
+      horizontalAlignment: 'left',
+      ...(props?.layout || {})
+    } as any;
+
+    const mapAlign = (val?: string): React.CSSProperties['justifyContent'] => {
+      if (!val) return 'flex-start';
+      if (val === 'start') return 'flex-start';
+      if (val === 'end') return 'flex-end';
+      return val as any;
+    };
+
+    const isImg = props?.background?.mode === 'image' && props?.background?.image;
+    const bgStyle: React.CSSProperties = isImg ? {
+      backgroundImage: `url(${props.background.image})`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+      backgroundRepeat: 'no-repeat'
+    } : {
+      background: props?.background?.color || 'transparent'
+    };
+
+    const style: React.CSSProperties = {
       width: '100%',
       minHeight: '100px',
-      display: props.layoutType === 'grid' ? 'grid' : 'flex',
-      flexDirection: props.direction === 'vertical' ? 'column' : 'row',
-      justifyContent: props.justifyContent || 'start',
-      alignItems: props.alignItems || 'start',
-      gap: `${props.gap || 16}px`,
-      paddingTop: props.paddingTop || 0,
-      paddingRight: props.paddingRight || 0,
-      paddingBottom: props.paddingBottom || 0,
-      paddingLeft: props.paddingLeft || 0,
-      gridTemplateColumns: props.layoutType === 'grid' ? `repeat(${props.gridColumns || 3}, 1fr)` : undefined,
-      gridTemplateRows: props.layoutType === 'grid' ? `repeat(${props.gridRows || 1}, auto)` : undefined,
-      maxWidth: props.containerWidth === 'narrow' ? '800px' : (props.containerWidth === 'contained' ? '1200px' : '100%'),
+      display: layout.type === 'grid' ? 'grid' : 'flex',
+      flexDirection: layout.direction === 'vertical' ? 'column' : 'row',
+      justifyContent: mapAlign(layout.justifyContent),
+      alignItems: mapAlign(layout.alignItems) as any,
+      gap: `${layout.gap}px`,
+      paddingTop: layout.padding.top,
+      paddingRight: layout.padding.right,
+      paddingBottom: layout.padding.bottom,
+      paddingLeft: layout.padding.left,
+      gridTemplateColumns: layout.type === 'grid' ? `repeat(${layout.gridColumns}, 1fr)` : undefined,
+      gridTemplateRows: layout.type === 'grid' ? `repeat(${layout.gridRows}, auto)` : undefined,
+      maxWidth: layout.containerWidth === 'narrow' ? '800px' : (layout.containerWidth === 'contained' ? '1200px' : '100%'),
       margin: '0 auto',
-      position: 'relative'
+      position: 'relative',
+      ...bgStyle
     };
+
+    const br = props?.style?.borderRadius || {};
+    (style as any).borderTopLeftRadius = typeof br.topLeft === 'number' ? `${br.topLeft}px` : undefined;
+    (style as any).borderTopRightRadius = typeof br.topRight === 'number' ? `${br.topRight}px` : undefined;
+    (style as any).borderBottomRightRadius = typeof br.bottomRight === 'number' ? `${br.bottomRight}px` : undefined;
+    (style as any).borderBottomLeftRadius = typeof br.bottomLeft === 'number' ? `${br.bottomLeft}px` : undefined;
+    if (br.topLeft || br.topRight || br.bottomRight || br.bottomLeft) {
+      (style as any).overflow = 'hidden';
+    }
 
     return React.createElement('div', { 
       style,

@@ -265,6 +265,13 @@ const LandingPage: React.FC = () => {
         } : {
           background: bg.color || '#f5f5f5', position: 'relative', minHeight: typeof s.height === 'number' ? s.height : 720
         };
+        if (s?.style?.borderRadius) {
+          const br = s.style.borderRadius;
+          (style as any).borderTopLeftRadius = (typeof br.topLeft === 'number' ? `${br.topLeft}px` : undefined);
+          (style as any).borderTopRightRadius = (typeof br.topRight === 'number' ? `${br.topRight}px` : undefined);
+          (style as any).borderBottomRightRadius = (typeof br.bottomRight === 'number' ? `${br.bottomRight}px` : undefined);
+          (style as any).borderBottomLeftRadius = (typeof br.bottomLeft === 'number' ? `${br.bottomLeft}px` : undefined);
+        }
         const comps = Array.isArray(s?.components) ? s.components : [];
         const layout = { ...DEFAULT_LAYOUT, ...(s?.layout || {}) };
 

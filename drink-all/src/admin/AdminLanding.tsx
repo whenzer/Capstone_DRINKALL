@@ -29,6 +29,15 @@ interface SectionLayout {
   horizontalAlignment: 'left' | 'center' | 'right';
 }
 
+interface SectionStyle {
+  borderRadius: {
+    topLeft: number;
+    topRight: number;
+    bottomRight: number;
+    bottomLeft: number;
+  };
+}
+
 const DEFAULT_LAYOUT: SectionLayout = {
   type: 'flex',
   direction: 'vertical',
@@ -43,6 +52,10 @@ const DEFAULT_LAYOUT: SectionLayout = {
   horizontalAlignment: 'left'
 };
 
+const DEFAULT_STYLE: SectionStyle = {
+  borderRadius: { topLeft: 0, topRight: 0, bottomRight: 0, bottomLeft: 0 }
+};
+
 type Section = {
   id: string;
   name?: string;
@@ -50,6 +63,7 @@ type Section = {
   height?: number;
   components?: Array<any>;
   layout: SectionLayout;
+  style?: SectionStyle;
 };
 
 interface TemplateProps {
@@ -125,7 +139,11 @@ const AdminLanding: React.FC = () => {
     background: s.background && typeof s.background === 'object' ? s.background : { mode: 'color', color: '#f5f5f5', image: null },
     height: typeof s.height === 'number' ? s.height : 720,
     components: Array.isArray(s.components) ? s.components : [],
-    layout: normalizeLayout(s.layout)
+    layout: normalizeLayout(s.layout),
+    style: {
+      ...DEFAULT_STYLE,
+      ...(s.style && typeof s.style === 'object' ? s.style : {})
+    }
   });
 
   useEffect(() => {
@@ -278,7 +296,8 @@ const AdminLanding: React.FC = () => {
         background: s.background || { mode: 'color', color: '#f5f5f5', image: null },
         height: typeof s.height === 'number' ? s.height : 720,
         components: Array.isArray(s.components) ? s.components : [],
-        layout: { ...DEFAULT_LAYOUT, ...(s.layout || {}) }
+        layout: { ...DEFAULT_LAYOUT, ...(s.layout || {}) },
+        style: { ...DEFAULT_STYLE, ...(s.style || {}) }
       }));
       localStorage.setItem('landingPreviewSections', JSON.stringify(payload));
     } catch {}
@@ -386,7 +405,8 @@ const AdminLanding: React.FC = () => {
                       background: s.background,
                       height: s.height,
                       components: s.components,
-                      layout: { ...DEFAULT_LAYOUT, ...(s.layout || {}) }
+                      layout: { ...DEFAULT_LAYOUT, ...(s.layout || {}) },
+                      style: { ...DEFAULT_STYLE, ...(s.style || {}) }
                     }));
                     const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/site/config`, {
                       method: 'PUT',
@@ -490,7 +510,8 @@ const AdminLanding: React.FC = () => {
                   layout: {
                     ...DEFAULT_LAYOUT,
                     ...activeSection.layout
-                  }
+                  },
+                  style: { ...DEFAULT_STYLE, ...(activeSection.style || {}) }
                 }];
                 const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/site/config`, {
                   method: 'PUT',
