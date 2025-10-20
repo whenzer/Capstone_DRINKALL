@@ -363,6 +363,39 @@ const AdminLanding: React.FC = () => {
               <div style={{ display: 'flex', gap: 4 }}>
                 <button className="btn-small" onClick={() => moveSection(s.id, -1)} disabled={idx === 0}>←</button>
                 <button className="btn-small" onClick={() => moveSection(s.id, 1)} disabled={idx === sections.length - 1}>→</button>
+                <button
+                  className="btn-small"
+                  title="Rename section"
+                  onClick={async () => {
+                    const current = (s.name || '').trim();
+                    const name = window.prompt('Rename section', current) ?? undefined;
+                    if (typeof name === 'undefined') return; // cancelled
+                    const safeName = name.trim();
+                    setSections(prev => prev.map(x => x.id === s.id ? { ...x, name: safeName } : x));
+                    try {
+                      const next = sections.map(x => x.id === s.id ? { ...x, name: safeName } : x);
+                      const minimal = next.map(sec => ({
+                        id: sec.id,
+                        name: sec.name || '',
+                        background: sec.background,
+                        height: sec.height,
+                        components: sec.components,
+                        layout: { ...DEFAULT_LAYOUT, ...(sec.layout || {}) },
+                        style: { ...DEFAULT_STYLE, ...(sec.style || {}) }
+                      }));
+                      await fetchWithRefresh(`${API_BASE_URL}/api/admin/site/config`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          sections: minimal,
+                          sectionsOrder: next.map(t => t.id)
+                        })
+                      });
+                    } catch (e) {
+                      setError((e as Error)?.message || 'Failed to rename section');
+                    }
+                  }}
+                >✎</button>
               </div>
             </div>
           ))}
@@ -427,6 +460,60 @@ const AdminLanding: React.FC = () => {
                   }
                 }}
               />
+              <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px dashed #e5e7eb', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div>
+                  <div style={{ fontWeight: 600 }}>Start from scratch</div>
+                  <div className="admin-sub">Create an empty section with default layout</div>
+                </div>
+                <button
+                  className="btn-secondary"
+                  onClick={async () => {
+                    const id = `sec_${Date.now()}`;
+                    const newSec: Section = {
+                      id,
+                      name: '',
+                      background: { mode: 'color', color: '#f5f5f5', image: null },
+                      height: 720,
+                      components: [],
+                      layout: { ...DEFAULT_LAYOUT },
+                      style: { ...DEFAULT_STYLE }
+                    };
+                    const next = [...sections, newSec];
+                    setSections(next);
+                    setActiveSectionId(id);
+                    setShowTemplates(false);
+                    try {
+                      localStorage.setItem('landingPreviewActiveSection', id);
+                      if (window) {
+                        window.postMessage({ type: 'landingPreview:setActiveSection', id }, '*');
+                        const w = iframeRef.current?.contentWindow;
+                        if (w) w.postMessage({ type: 'landingPreview:setActiveSection', id }, '*');
+                      }
+                      const minimal = next.map(s => ({
+                        id: s.id,
+                        name: s.name || '',
+                        background: s.background,
+                        height: s.height,
+                        components: s.components,
+                        layout: { ...DEFAULT_LAYOUT, ...(s.layout || {}) },
+                        style: { ...DEFAULT_STYLE, ...(s.style || {}) }
+                      }));
+                      await fetchWithRefresh(`${API_BASE_URL}/api/admin/site/config`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          sections: minimal,
+                          sectionsOrder: next.map(s => s.id)
+                        })
+                      });
+                    } catch (e) {
+                      setError((e as Error)?.message || 'Failed to add section');
+                    }
+                  }}
+                >
+                  + Empty Section
+                </button>
+              </div>
             </div>
           </>
         )}
