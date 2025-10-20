@@ -217,7 +217,7 @@ import Section from '../models/siteconfig.model.js';
 // Helper: map a section subdocument/object to a flat, whitelisted response shape
 const mapSectionOut = (s) => {
   const obj = (s && typeof s.toObject === 'function') ? s.toObject() : (s || {});
-  const components = Array.isArray(obj.components) ? obj.components.map((c) => {
+  const mapComponent = (c) => {
     const cc = (c && typeof c.toObject === 'function') ? c.toObject() : (c || {});
     return {
       id: String(cc.componentId || cc.id || ''),
@@ -231,12 +231,23 @@ const mapSectionOut = (s) => {
         width: typeof cc?.layout?.width === 'number' ? cc.layout.width : 0,
         height: typeof cc?.layout?.height === 'number' ? cc.layout.height : 0,
         zIndex: typeof cc?.layout?.zIndex === 'number' ? cc.layout.zIndex : 0,
+        widthUnit: ['%','px'].includes(cc?.layout?.widthUnit) ? cc.layout.widthUnit : '%',
+        heightUnit: ['px','auto'].includes(cc?.layout?.heightUnit) ? cc.layout.heightUnit : 'px',
       },
+      animation: (cc.animation && typeof cc.animation === 'object') ? {
+        name: String(cc.animation.name || ''),
+        duration: typeof cc.animation.duration === 'number' ? cc.animation.duration : 0.6,
+        delay: typeof cc.animation.delay === 'number' ? cc.animation.delay : 0,
+        iteration: typeof cc.animation.iteration === 'number' ? cc.animation.iteration : 1,
+      } : { name: '', duration: 0.6, delay: 0, iteration: 1 },
       locked: typeof cc.locked === 'boolean' ? cc.locked : false,
+      children: Array.isArray(cc.children) ? cc.children.map(mapComponent) : [],
     };
-  }) : [];
+  };
+  const components = Array.isArray(obj.components) ? obj.components.map(mapComponent) : [];
   return {
     id: String(obj.sectionId || obj.id || ''),
+    name: typeof obj.name === 'string' ? obj.name : '',
     // New dynamic fields
     background: (obj.background && typeof obj.background === 'object') ? obj.background : {
       mode: obj.bgMode || 'color',
@@ -274,27 +285,39 @@ export const updateSiteConfig = async (req, res) => {
         };
         const doc = {
           sectionId,
+          name: typeof s.name === 'string' ? s.name : (typeof s.title === 'string' ? s.title : ''),
           background: {
             mode: bg.mode || 'color',
             color: typeof bg.color === 'string' ? bg.color : '#f5f5f5',
             image: (typeof bg.image === 'string' || bg.image === null) ? bg.image : null,
           },
           height: (typeof s.height === 'number') ? s.height : (typeof s.sectionHeight === 'number' ? s.sectionHeight : 720),
-          components: Array.isArray(s.components) ? s.components.map((c, cidx) => ({
-            componentId: String(c?.componentId || c?.id || `cmp_${sectionId}_${cidx}`),
-            type: String(c?.type || 'text'),
-            props: (c?.props && typeof c.props === 'object') ? c.props : {},
-            layout: {
-              posMode: ['normal','absolute'].includes(c?.layout?.posMode) ? c.layout.posMode : 'normal',
-              x: typeof c?.layout?.x === 'number' ? c.layout.x : 0,
-              y: typeof c?.layout?.y === 'number' ? c.layout.y : 0,
-              align: ['left','center','right'].includes(c?.layout?.align) ? c.layout.align : 'left',
-              width: typeof c?.layout?.width === 'number' ? c.layout.width : 0,
-              height: typeof c?.layout?.height === 'number' ? c.layout.height : 0,
-              zIndex: typeof c?.layout?.zIndex === 'number' ? c.layout.zIndex : 0,
-            },
-            locked: typeof c?.locked === 'boolean' ? c.locked : false,
-          })) : [],
+          components: Array.isArray(s.components) ? (function mapIn(list, parentIdx = 0) {
+            return list.map((c, cidx) => ({
+              componentId: String(c?.componentId || c?.id || `cmp_${sectionId}_${parentIdx}_${cidx}`),
+              type: String(c?.type || 'text'),
+              props: (c?.props && typeof c.props === 'object') ? c.props : {},
+              layout: {
+                posMode: ['normal','absolute'].includes(c?.layout?.posMode) ? c.layout.posMode : 'normal',
+                x: typeof c?.layout?.x === 'number' ? c.layout.x : 0,
+                y: typeof c?.layout?.y === 'number' ? c.layout.y : 0,
+                align: ['left','center','right'].includes(c?.layout?.align) ? c.layout.align : 'left',
+                width: typeof c?.layout?.width === 'number' ? c.layout.width : 0,
+                height: typeof c?.layout?.height === 'number' ? c.layout.height : 0,
+                zIndex: typeof c?.layout?.zIndex === 'number' ? c.layout.zIndex : 0,
+                widthUnit: ['%','px'].includes(c?.layout?.widthUnit) ? c.layout.widthUnit : '%',
+                heightUnit: ['px','auto'].includes(c?.layout?.heightUnit) ? c.layout.heightUnit : 'px',
+              },
+              animation: (c?.animation && typeof c.animation === 'object') ? {
+                name: String(c.animation.name || ''),
+                duration: typeof c.animation.duration === 'number' ? c.animation.duration : 0.6,
+                delay: typeof c.animation.delay === 'number' ? c.animation.delay : 0,
+                iteration: typeof c.animation.iteration === 'number' ? c.animation.iteration : 1,
+              } : { name: '', duration: 0.6, delay: 0, iteration: 1 },
+              locked: typeof c?.locked === 'boolean' ? c.locked : false,
+              children: Array.isArray(c?.children) ? mapIn(c.children, cidx) : [],
+            }));
+          })(s.components) : [],
         };
         await Section.findOneAndUpdate({ sectionId }, { $set: doc }, { upsert: true, new: true });
       }

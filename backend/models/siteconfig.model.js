@@ -14,15 +14,27 @@ import mongoose from 'mongoose';
       y: { type: Number, default: 0 },
       align: { type: String, enum: ['left', 'center', 'right'], default: 'left' },
       width: { type: Number, default: 0 },
+      widthUnit: { type: String, enum: ['%', 'px'], default: '%' },
       height: { type: Number, default: 0 },
+      heightUnit: { type: String, enum: ['px', 'auto'], default: 'px' },
       zIndex: { type: Number, default: 0 },
+    },
+    animation: {
+      name: { type: String, default: '' }, // e.g., 'fadeIn', 'slideUp', 'zoomIn'
+      duration: { type: Number, default: 0.6 },
+      delay: { type: Number, default: 0 },
+      iteration: { type: Number, default: 1 },
     },
     locked: { type: Boolean, default: false },
   }, { _id: false });
 
+  // Add recursive children support
+  componentSchema.add({ children: { type: [componentSchema], default: [] } });
+
   // Minimal, dynamic section schema (standalone model)
   const sectionSchema = new mongoose.Schema({
     sectionId: { type: String, required: true, index: true },
+    name: { type: String, default: '' },
     background: {
       mode: { type: String, enum: ['color', 'image'], default: 'color' },
       color: { type: String, default: '#f5f5f5' },

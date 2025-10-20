@@ -36,6 +36,8 @@ const LandingPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [topProducts, setTopProducts] = useState<BackendProduct[]>([]);
+  const [categoryProducts, setCategoryProducts] = useState<Record<string, BackendProduct[]>>({});
+  const [categoryLoading, setCategoryLoading] = useState<Record<string, boolean>>({});
   const [sections, setSections] = useState<Array<any>>([]);
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
   // const navigate = useNavigate();
@@ -152,9 +154,10 @@ const LandingPage: React.FC = () => {
     }
   };
   // Simple products carousel component (used when a section has a products component)
-  const ProductsRow: React.FC = () => {
-    const items = useMemo(() => (topProducts || []).slice(0, 5), [topProducts]);
-    if (isLoading) {
+  const ProductsRow: React.FC<{ items?: BackendProduct[]; loading?: boolean; limit?: number }> = ({ items, loading, limit = 5 }) => {
+    const list = useMemo(() => (items && Array.isArray(items) ? items : topProducts || []).slice(0, limit), [items, topProducts, limit]);
+    const busy = typeof loading === 'boolean' ? loading : isLoading;
+    if (busy) {
       return (
         <div style={{ display: 'flex', gap: 16, overflowX: 'auto' }}>
           {Array.from({ length: 4 }).map((_, i) => (
@@ -170,10 +173,10 @@ const LandingPage: React.FC = () => {
         </div>
       );
     }
-    if (!items.length) return <p style={{ color: '#666' }}>No featured products yet.</p>;
+    if (!list.length) return <p style={{ color: '#666' }}>No products yet.</p>;
     return (
       <div style={{ display: 'flex', gap: 16, overflowX: 'auto', padding: '8px 0' }}>
-        {items.map((product, idx) => (
+        {list.map((product, idx) => (
           <div key={`${product._id}-${idx}`} className="lp-card hover-lift" style={{ minWidth: 280, cursor: 'pointer' }} onClick={() => onQuickView(product)}>
             <div className="lp-image-container">
               <LazyLoadImage src={(product.image || '').replace(/[`]/g, '').trim() || cocktailImage} alt={product.name} className="lp-image" effect="blur" />
@@ -205,44 +208,198 @@ const LandingPage: React.FC = () => {
     );
   };
 
-  // Component renderer stub for upcoming dynamic components
+  // Helpers for animation and component rendering
+  const getAnimStyle = (anim: any): React.CSSProperties => {
+    const name = String(anim?.name || '').trim();
+    if (!name) return {};
+    const duration = typeof anim?.duration === 'number' ? anim.duration : 0.6;
+    const delay = typeof anim?.delay === 'number' ? anim.delay : 0;
+    const iteration = typeof anim?.iteration === 'number' ? anim.iteration : 1;
+    // Only allow known animations
+    const allowed = ['fadeIn', 'slideUp', 'zoomIn'];
+    const animName = allowed.includes(name) ? name : '';
+    if (!animName) return {};
+    return {
+      animationName: animName as any,
+      animationDuration: `${duration}s`,
+      animationDelay: `${delay}s`,
+      animationIterationCount: iteration as any,
+      animationFillMode: 'both',
+      animationTimingFunction: 'ease-out',
+      willChange: 'opacity, transform'
+    };
+  };
+
+  // Component renderer for dynamic components
   const ComponentRenderer: React.FC<{ c: any }> = ({ c }) => {
     const layout = c?.layout || {};
-    const base: React.CSSProperties = layout?.posMode === 'absolute' ? {
-      position: 'absolute', left: `${layout.x ?? 0}%`, top: `${layout.y ?? 0}%`,
-      transform: layout?.align === 'center' ? 'translate(-50%, 0)' : (layout?.align === 'right' ? 'translate(-100%, 0)' : 'none'),
-      zIndex: layout?.zIndex ?? 1
-    } : {};
-    switch (c?.type) {
-      case 'text': {
-        const v = c.props?.variant || 'p';
-        const style: React.CSSProperties = { color: c.props?.color || '#111', fontSize: c.props?.size || 16, textAlign: c.props?.align || 'left', maxWidth: 960, margin: '8px auto' };
-        if (layout?.posMode === 'absolute') Object.assign(style, base, { maxWidth: undefined, margin: 0 });
-        const text = String(c.props?.text || '').trim() || 'Text';
-        if (v === 'h1') return <h1 style={style}>{text}</h1>;
-        if (v === 'h2') return <h2 style={style}>{text}</h2>;
-        if (v === 'h3') return <h3 style={style}>{text}</h3>;
-        return <p style={style}>{text}</p>;
-      }
-      case 'divider': {
-        const style: React.CSSProperties = { width: c.props?.width || 140, height: c.props?.height || 4, background: c.props?.color || '#111', borderRadius: 2, margin: '12px auto' };
-        if (layout?.posMode === 'absolute') Object.assign(style, base, { margin: 0 });
-        return <div style={style} aria-hidden />;
-      }
-      case 'products':
-      case 'productCarousel': {
-        const style: React.CSSProperties = { maxWidth: 1200, margin: '0 auto' };
-        if (layout?.posMode === 'absolute') Object.assign(style, base, { maxWidth: undefined, width: layout?.width ? `${layout.width}%` : undefined });
-        return <div style={style}><ProductsRow /></div>;
-      }
-      default:
-        return <div style={{ color: '#999', fontSize: 14 }}>Unsupported component: {String(c?.type || 'unknown')}</div>;
+    const wrapperStyle: React.CSSProperties = {};
+    // Positioning applied on wrapper so animation transforms won't clash with inner transforms
+    if (layout?.posMode === 'absolute') {
+      Object.assign(wrapperStyle, {
+        position: 'absolute' as const,
+        left: `${layout.x ?? 0}%`,
+        top: `${layout.y ?? 0}%`,
+        zIndex: layout?.zIndex ?? 1,
+      });
     }
+    // Apply width/height regardless of posMode so images can be sized in normal flow
+    if (typeof layout?.width === 'number' && layout.width > 0) {
+      const wu = (layout as any).widthUnit === 'px' ? 'px' : '%';
+      (wrapperStyle as any).width = `${layout.width}${wu}`;
+    }
+    if (typeof layout?.height === 'number' && layout.height > 0) {
+      const hu = (layout as any).heightUnit === 'auto' ? null : 'px';
+      (wrapperStyle as any).height = hu ? `${layout.height}${hu}` : 'auto';
+    } else if ((layout as any)?.heightUnit === 'auto') {
+      (wrapperStyle as any).height = 'auto';
+    }
+    Object.assign(wrapperStyle, getAnimStyle(c?.animation));
+
+    const innerBase: React.CSSProperties = layout?.posMode === 'absolute'
+      ? { transform: layout?.align === 'center' ? 'translate(-50%, 0)' : (layout?.align === 'right' ? 'translate(-100%, 0)' : 'none') }
+      : {};
+
+    const type = String(c?.type || '').trim();
+    let node: React.ReactNode = null;
+    if (type === 'text') {
+      const v = c.props?.variant || 'p';
+      const style: React.CSSProperties = {
+        color: c.props?.color || '#111',
+        fontSize: c.props?.size || 16,
+        textAlign: c.props?.align || 'left',
+        maxWidth: 960,
+        margin: '8px auto',
+        fontFamily: c.props?.fontFamily || undefined,
+        width: layout?.posMode === 'absolute' && layout?.width ? `${layout.width}%` : undefined,
+        height: layout?.posMode === 'absolute' && layout?.height ? `${layout.height}px` : undefined,
+        ...innerBase,
+      };
+      const text = String(c.props?.text || '').trim() || 'Text';
+      if (layout?.posMode === 'absolute') Object.assign(style, { maxWidth: undefined, margin: 0 });
+      if (v === 'h1') node = <h1 style={style}>{text}</h1>;
+      else if (v === 'h2') node = <h2 style={style}>{text}</h2>;
+      else if (v === 'h3') node = <h3 style={style}>{text}</h3>;
+      else node = <p style={style}>{text}</p>;
+    } else if (type === 'divider') {
+      const style: React.CSSProperties = {
+        width: c.props?.width || 140,
+        height: c.props?.height || 4,
+        background: c.props?.color || '#111',
+        borderRadius: 2,
+        margin: '12px auto',
+        opacity: typeof c.props?.opacity === 'number' ? c.props.opacity : 1,
+        ...innerBase,
+      };
+      if (layout?.posMode === 'absolute') Object.assign(style, { margin: 0 });
+      node = <div style={style} aria-hidden />;
+    } else if (type === 'image') {
+      const styleWrap: React.CSSProperties = {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        // width/height taken from wrapperStyle if provided; default to 100% width
+        margin: layout?.posMode === 'absolute' ? 0 : '12px auto',
+        ...innerBase,
+      };
+      const styleImg: React.CSSProperties = {
+        width: '100%',
+        height: '100%',
+        objectFit: c.props?.fit || 'cover',
+        opacity: typeof c.props?.opacity === 'number' ? c.props.opacity : 1,
+        display: 'block',
+      };
+      const src = (c.props?.src || '').trim();
+      node = (
+        <div style={styleWrap}>
+          {/* Using regular img to keep it simple here */}
+          <img src={src} alt={c.props?.alt || ''} style={styleImg} />
+        </div>
+      );
+    } else if (type === 'products' || type === 'productCarousel') {
+      const style: React.CSSProperties = {
+        maxWidth: 1200,
+        margin: '0 auto',
+        width: (layout?.width && (layout as any)?.widthUnit) ? `${layout.width}${(layout as any).widthUnit === 'px' ? 'px' : '%'}` : (layout?.width ? `${layout.width}%` : undefined),
+        ...innerBase,
+      };
+      if (layout?.posMode === 'absolute') Object.assign(style, { maxWidth: undefined });
+      const source = c?.props?.source || 'featured';
+      const limit = typeof c?.props?.limit === 'number' ? c.props.limit : 5;
+      if (source === 'category') {
+        const cat = String(c?.props?.category || '').trim();
+        const items = cat ? categoryProducts[cat] : undefined;
+        const loading = cat ? !!categoryLoading[cat] || !items : false;
+        node = <div style={style}><ProductsRow items={items} loading={loading} limit={limit} /></div>;
+      } else {
+        node = <div style={style}><ProductsRow limit={limit} /></div>;
+      }
+    } else if (type === 'container') {
+      const style: React.CSSProperties = {
+        background: c.props?.bgColor || 'transparent',
+        padding: typeof c.props?.padding === 'number' ? `${c.props.padding}px` : '16px',
+        maxWidth: 1200,
+        margin: '0 auto',
+        width: layout?.posMode === 'absolute' && layout?.width ? `${layout.width}%` : undefined,
+        height: layout?.posMode === 'absolute' && layout?.height ? `${layout.height}px` : undefined,
+        ...innerBase,
+      };
+      const children = Array.isArray(c?.children) ? c.children : [];
+      node = (
+        <div style={style}>
+          {children.length ? children.map((child: any, i: number) => (
+            <ComponentRenderer key={String(child.id || child.componentId || i)} c={child} />
+          )) : (
+            <div style={{ color: '#999', textAlign: 'center' }}>Empty container</div>
+          )}
+        </div>
+      );
+    } else {
+      node = <div style={{ color: '#999', fontSize: 14 }}>Unsupported component: {String(c?.type || 'unknown')}</div>;
+    }
+
+    return <div style={wrapperStyle}>{node}</div>;
   };
+
+  // Prefetch category-based products if components require them
+  useEffect(() => {
+    const categories = new Set<string>();
+    try {
+      (sections || []).forEach((s: any) => {
+        const comps = Array.isArray(s?.components) ? s.components : [];
+        const walk = (list: any[]) => {
+          list.forEach((c) => {
+            if (c?.type === 'products' && c?.props?.source === 'category') {
+              const cat = String(c?.props?.category || '').trim();
+              if (cat) categories.add(cat);
+            }
+            if (Array.isArray(c?.children) && c.children.length) walk(c.children);
+          });
+        };
+        walk(comps);
+      });
+    } catch {}
+    categories.forEach((cat) => {
+      if (categoryProducts[cat] || categoryLoading[cat]) return;
+      setCategoryLoading((prev) => ({ ...prev, [cat]: true }));
+      fetch(`${API_BASE_URL}/shop/category/${encodeURIComponent(cat)}`, { method: 'GET', headers: { 'Accept': 'application/json' } })
+        .then((r) => r.json())
+        .then((data) => {
+          const arr = Array.isArray(data?.data) ? data.data : [];
+          setCategoryProducts((prev) => ({ ...prev, [cat]: arr }));
+        })
+        .catch(() => {
+          setCategoryProducts((prev) => ({ ...prev, [cat]: [] }));
+        })
+        .finally(() => {
+          setCategoryLoading((prev) => ({ ...prev, [cat]: false }));
+        });
+    });
+  }, [sections, API_BASE_URL]);
 
   return (
     <div className="landing-page">
-      <GlobalHeader />
+      {!isPreview && <GlobalHeader />}
 
       {error && (
         <div className="container" role="alert" style={{ color: '#b00020', marginTop: 16 }}>
@@ -287,7 +444,7 @@ const LandingPage: React.FC = () => {
       {/* Quick view modal */}
       {activeProduct && <ProductModal product={activeProduct} onClose={closeModal} initialShowReviews={false} />}
 
-      <GlobalFooter />
+      {!isPreview && <GlobalFooter />}
     </div>
   );
 };

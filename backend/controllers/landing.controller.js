@@ -4,7 +4,7 @@ import Section from '../models/siteconfig.model.js';
 // Helper: map a section subdocument/object to a flat, whitelisted response shape
 const mapSectionOut = (s) => {
     const obj = (s && typeof s.toObject === 'function') ? s.toObject() : (s || {});
-    const components = Array.isArray(obj.components) ? obj.components.map((c) => {
+    const mapComponent = (c) => {
         const cc = (c && typeof c.toObject === 'function') ? c.toObject() : (c || {});
         return {
             id: String(cc.componentId || cc.id || ''),
@@ -19,11 +19,20 @@ const mapSectionOut = (s) => {
                 height: typeof cc?.layout?.height === 'number' ? cc.layout.height : 0,
                 zIndex: typeof cc?.layout?.zIndex === 'number' ? cc.layout.zIndex : 0,
             },
+            animation: (cc.animation && typeof cc.animation === 'object') ? {
+                name: String(cc.animation.name || ''),
+                duration: typeof cc.animation.duration === 'number' ? cc.animation.duration : 0.6,
+                delay: typeof cc.animation.delay === 'number' ? cc.animation.delay : 0,
+                iteration: typeof cc.animation.iteration === 'number' ? cc.animation.iteration : 1,
+            } : { name: '', duration: 0.6, delay: 0, iteration: 1 },
             locked: typeof cc.locked === 'boolean' ? cc.locked : false,
+            children: Array.isArray(cc.children) ? cc.children.map(mapComponent) : [],
         };
-    }) : [];
+    };
+    const components = Array.isArray(obj.components) ? obj.components.map(mapComponent) : [];
     return {
         id: String(obj.sectionId || obj.id || ''),
+            name: typeof obj.name === 'string' ? obj.name : '',
             background: (obj.background && typeof obj.background === 'object') ? obj.background : {
                 mode: obj.bgMode || 'color',
                 color: obj.bgColor || '#f5f5f5',
