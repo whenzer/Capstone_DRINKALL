@@ -81,6 +81,53 @@ const AdminLanding: React.FC = () => {
   
   const activeSection = useMemo(() => sections.find(s => s.id === activeSectionId) || null, [sections, activeSectionId]);
 
+  // Normalize layout coming from backend to editor-friendly values and ensure defaults
+  const normalizeLayout = (raw: any): SectionLayout => {
+    const merged: SectionLayout = {
+      ...DEFAULT_LAYOUT,
+      ...(raw || {})
+    } as SectionLayout;
+
+    // Map CSS values to editor values
+    const jc = (merged.justifyContent || 'start').toString();
+    const ai = (merged.alignItems || 'start').toString();
+
+    const mapStartEnd = (v: string) => (
+      v === 'flex-start' ? 'start' : v === 'flex-end' ? 'end' : v
+    );
+
+    const safePadding = (p: any) => ({
+      top: Number(p?.top ?? 0),
+      right: Number(p?.right ?? 0),
+      bottom: Number(p?.bottom ?? 0),
+      left: Number(p?.left ?? 0)
+    });
+
+    return {
+      ...merged,
+      justifyContent: mapStartEnd(jc) as any,
+      alignItems: mapStartEnd(ai) as any,
+      direction: merged.direction === 'horizontal' ? 'horizontal' : 'vertical',
+      type: (merged.type === 'grid' || merged.type === 'absolute') ? merged.type : 'flex',
+      gap: Number(merged.gap ?? 16),
+      padding: safePadding(merged.padding),
+      gridColumns: Number(merged.gridColumns ?? 3),
+      gridRows: Number(merged.gridRows ?? 1),
+      containerWidth: (['full','contained','narrow'] as const).includes(merged.containerWidth) ? merged.containerWidth : 'contained',
+      verticalAlignment: (['top','center','bottom'] as const).includes(merged.verticalAlignment) ? merged.verticalAlignment : 'top',
+      horizontalAlignment: (['left','center','right'] as const).includes(merged.horizontalAlignment) ? merged.horizontalAlignment : 'left'
+    };
+  };
+
+  const normalizeSection = (s: any, idx: number): Section => ({
+    id: String(s.id || s.sectionId || `sec_${idx}`),
+    name: typeof s.name === 'string' ? s.name : '',
+    background: s.background && typeof s.background === 'object' ? s.background : { mode: 'color', color: '#f5f5f5', image: null },
+    height: typeof s.height === 'number' ? s.height : 720,
+    components: Array.isArray(s.components) ? s.components : [],
+    layout: normalizeLayout(s.layout)
+  });
+
   useEffect(() => {
     let alive = true;
     const load = async () => {
@@ -115,17 +162,7 @@ const AdminLanding: React.FC = () => {
           const cfgJson = await cfgRes.json();
           const cfg = cfgJson?.config;
           if (cfg && Array.isArray(cfg.sections)) {
-            const list: Section[] = cfg.sections.map((s: any, idx: number) => ({
-              id: String(s.id || s.sectionId || `sec_${idx}`),
-              name: typeof s.name === 'string' ? s.name : '',
-              background: s.background && typeof s.background === 'object' ? s.background : { mode: 'color', color: '#f5f5f5', image: null },
-              height: typeof s.height === 'number' ? s.height : 720,
-              components: Array.isArray(s.components) ? s.components : [],
-              layout: {
-                ...DEFAULT_LAYOUT,
-                ...(s.layout || {})
-              }
-            }));
+            const list: Section[] = cfg.sections.map((s: any, idx: number) => normalizeSection(s, idx));
             setSections(list);
             setActiveSectionId(list[0]?.id || null);
           }
@@ -362,7 +399,8 @@ const AdminLanding: React.FC = () => {
                     const saved = await res.json();
                     const cfg = saved?.config;
                     if (cfg && Array.isArray(cfg.sections)) {
-                      setSections(cfg.sections);
+                      const norm = cfg.sections.map((s: any, i: number) => normalizeSection(s, i));
+                      setSections(norm);
                     }
                   } catch (e) {
                     setError((e as Error)?.message || 'Failed to add section');
@@ -413,9 +451,10 @@ const AdminLanding: React.FC = () => {
                   const saved = await res.json();
                   const cfg = saved?.config;
                   if (cfg && Array.isArray(cfg.sections)) {
-                    setSections(cfg.sections);
-                    const first = cfg.sections[0];
-                    setActiveSectionId(first ? String(first.id || first.sectionId) : null);
+                    const norm = cfg.sections.map((s: any, i: number) => normalizeSection(s, i));
+                    setSections(norm);
+                    const first = norm[0];
+                    setActiveSectionId(first ? String(first.id) : null);
                   }
                 } catch {}
               }}
@@ -461,7 +500,8 @@ const AdminLanding: React.FC = () => {
                 const saved = await res.json();
                 const cfg = saved?.config;
                 if (cfg && Array.isArray(cfg.sections)) {
-                  setSections(cfg.sections);
+                  const norm = cfg.sections.map((s: any, i: number) => normalizeSection(s, i));
+                  setSections(norm);
                 }
               } catch (err) {
                 setError((err as Error)?.message || 'Failed to save section');
