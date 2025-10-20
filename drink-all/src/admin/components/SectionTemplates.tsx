@@ -1,4 +1,5 @@
 import React from 'react';
+import { wineShopTemplates } from './WineShopTemplates';
 
 export interface SectionTemplate {
   id: string;
@@ -15,6 +16,7 @@ export interface SectionTemplate {
 
 // Pre-made section templates that look good out of the box
 export const sectionTemplates: SectionTemplate[] = [
+  ...wineShopTemplates,
   {
     id: 'hero',
     name: 'Hero Banner',

@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import registry from './registry';
 import './GenericEditor.css';
+import fetchWithRefresh, { API_BASE_URL } from '../../utils/apiService';
 
 interface GenericEditorProps {
   type: string;
@@ -9,6 +10,8 @@ interface GenericEditorProps {
 }
 
 const GenericEditor: React.FC<GenericEditorProps> = ({ type, value, onChange }) => {
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const definition = registry.get(type);
   if (!definition) return null;
 
@@ -27,7 +30,7 @@ const GenericEditor: React.FC<GenericEditorProps> = ({ type, value, onChange }) 
           <div key={prop.name} className="property-row">
             <label htmlFor={prop.name}>{prop.label}</label>
             
-            {prop.type === 'text' && (
+            {prop.type === 'text' && prop.name !== 'src' && (
               <input
                 type="text"
                 id={prop.name}
@@ -62,6 +65,7 @@ const GenericEditor: React.FC<GenericEditorProps> = ({ type, value, onChange }) 
                 <input
                   type="text"
                   id={prop.name}
+                  placeholder="Image URL"
                   value={value[prop.name] ?? prop.defaultValue ?? ''}
                   onChange={e => handlePropertyChange(prop.name, e.target.value)}
                 />
@@ -72,28 +76,53 @@ const GenericEditor: React.FC<GenericEditorProps> = ({ type, value, onChange }) 
                     accept="image/*"
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
-                      if (file) {
-                        try {
-                          const formData = new FormData();
-                          formData.append('image', file);
-                          
-                          const response = await fetch('/api/admin/upload', {
-                            method: 'POST',
-                            body: formData
-                          });
-                          
-                          const data = await response.json();
-                          if (data.url) {
-                            handlePropertyChange(prop.name, data.url);
-                          }
-                        } catch (error) {
-                          console.error('Upload failed:', error);
+                      if (!file) return;
+                      try {
+                        setUploadStatus('Uploading…');
+                        setUploadError(null);
+                        if (!file.type.startsWith('image/')) throw new Error('Please choose an image file');
+                        if (file.size > 5 * 1024 * 1024) throw new Error('Image must be under 5MB');
+
+                        const reader = new FileReader();
+                        const base64String = await new Promise<string>((resolve, reject) => {
+                          reader.onerror = () => reject(new Error('Failed to read file'));
+                          reader.onload = () => resolve(reader.result as string);
+                          reader.readAsDataURL(file);
+                        });
+
+                        // Upload via backend (Cloudinary) and set returned URL
+                        const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/site/upload-bg`, {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ image: base64String })
+                        });
+                        const json = await res.json();
+                        if (!json?.success || !json?.url) {
+                          throw new Error(json?.message || 'Upload failed');
                         }
+                        handlePropertyChange(prop.name, json.url);
+                        setUploadStatus('Upload successful');
+                      } catch (err) {
+                        console.error('Upload failed:', err);
+                        setUploadError((err as Error).message || 'Upload failed');
+                        setUploadStatus(null);
+                      } finally {
+                        try { (e.target as HTMLInputElement).value = ''; } catch {}
                       }
                     }}
                     style={{ display: 'none' }}
                   />
                 </label>
+                {(uploadStatus || uploadError) && (
+                  <div style={{ marginTop: 6 }}>
+                    {uploadStatus && (
+                      <span style={{ color: '#059669', fontSize: 12 }}>{uploadStatus}</span>
+                    )}
+                    {uploadError && (
+                      <span style={{ color: '#dc2626', fontSize: 12 }}>{uploadError}</span>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 

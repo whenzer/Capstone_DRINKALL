@@ -466,5 +466,16 @@ registry.register({
   }
 });
 
+// Register all wine shop components
+import { buttonComponent } from './registry/button';
+import { heroBannerComponent } from './registry/hero-banner';
+import { productCardComponent } from './registry/product-card';
+import { featureBoxComponent } from './registry/feature-box';
+
+registry.register(buttonComponent);
+registry.register(heroBannerComponent);
+registry.register(productCardComponent);
+registry.register(featureBoxComponent);
+
 // Export the registry instance
 export default registry;

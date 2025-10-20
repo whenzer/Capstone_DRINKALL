@@ -4,6 +4,7 @@ import '../styles/admin.css';
 import '../styles/quick-editor.css';
 import TemplateChooser from './components/TemplateChooser';
 import QuickEditor from './components/QuickEditor';
+import './components/registry';
 
 interface Product {
   _id: string;
