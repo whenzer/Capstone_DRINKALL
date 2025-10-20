@@ -15,33 +15,62 @@ interface Product {
   featuredRank?: number | null;
 }
 
+interface SectionLayout {
+  type: 'flex' | 'grid' | 'absolute';
+  direction: 'vertical' | 'horizontal';
+  justifyContent: string;
+  alignItems: string;
+  gap: number;
+  padding: { top: number; right: number; bottom: number; left: number };
+  gridColumns: number;
+  gridRows: number;
+  containerWidth: 'full' | 'contained' | 'narrow';
+  verticalAlignment: 'top' | 'center' | 'bottom';
+  horizontalAlignment: 'left' | 'center' | 'right';
+}
+
+const DEFAULT_LAYOUT: SectionLayout = {
+  type: 'flex',
+  direction: 'vertical',
+  justifyContent: 'start',
+  alignItems: 'start',
+  gap: 16,
+  padding: { top: 0, right: 0, bottom: 0, left: 0 },
+  gridColumns: 3,
+  gridRows: 1,
+  containerWidth: 'contained',
+  verticalAlignment: 'top',
+  horizontalAlignment: 'left'
+};
+
 type Section = {
   id: string;
   name?: string;
   background?: { mode?: 'color'|'image'; color?: string; image?: string|null };
   height?: number;
   components?: Array<any>;
-  layout?: {
-    type?: 'flex' | 'grid' | 'absolute';
-    direction?: 'vertical' | 'horizontal';
-    justifyContent?: string;
-    alignItems?: string;
-    gap?: number;
-    padding?: { top: number; right: number; bottom: number; left: number };
-    gridColumns?: number;
-    gridRows?: number;
-    containerWidth?: 'full' | 'contained' | 'narrow';
-    verticalAlignment?: 'top' | 'center' | 'bottom';
-    horizontalAlignment?: 'left' | 'center' | 'right';
-  };
+  layout: SectionLayout;
 };
+
+interface TemplateProps {
+  name?: string;
+  background?: { mode?: 'color'|'image'; color?: string; image?: string|null };
+  height?: number;
+  components?: Array<any>;
+  layout?: Partial<SectionLayout>;
+  defaultProps?: {
+    background?: { mode?: 'color'|'image'; color?: string; image?: string|null };
+    height?: number;
+    components?: Array<any>;
+    layout?: Partial<SectionLayout>;
+  };
+}
 
 const AdminLanding: React.FC = () => {
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const [previewDevice, setPreviewDevice] = useState<'mobile'|'tablet'|'desktop'>('desktop');
   const [previewScope, setPreviewScope] = useState<'single'|'full'>('single');
   
@@ -49,8 +78,6 @@ const AdminLanding: React.FC = () => {
   const [sections, setSections] = useState<Section[]>([]);
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
-  const [savingSection, setSavingSection] = useState(false);
-  const [secError, setSecError] = useState<string | null>(null);
   
   const activeSection = useMemo(() => sections.find(s => s.id === activeSectionId) || null, [sections, activeSectionId]);
 
@@ -94,18 +121,9 @@ const AdminLanding: React.FC = () => {
               background: s.background && typeof s.background === 'object' ? s.background : { mode: 'color', color: '#f5f5f5', image: null },
               height: typeof s.height === 'number' ? s.height : 720,
               components: Array.isArray(s.components) ? s.components : [],
-              layout: s.layout || {
-                type: 'flex',
-                direction: 'vertical',
-                justifyContent: 'start',
-                alignItems: 'start',
-                gap: 16,
-                padding: { top: 0, right: 0, bottom: 0, left: 0 },
-                gridColumns: 3,
-                gridRows: 1,
-                containerWidth: 'contained',
-                verticalAlignment: 'top',
-                horizontalAlignment: 'left'
+              layout: {
+                ...DEFAULT_LAYOUT,
+                ...(s.layout || {})
               }
             }));
             setSections(list);
@@ -191,7 +209,7 @@ const AdminLanding: React.FC = () => {
 
   const saveOrder = async () => {
     try {
-      setSaving(true);
+      setError(null);
       const order = featured.map(p => p._id);
       try {
         const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/featured/order`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order }) });
@@ -212,8 +230,6 @@ const AdminLanding: React.FC = () => {
       }
     } catch (err) {
       setError((err as Error)?.message || 'Failed to save order');
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -225,19 +241,7 @@ const AdminLanding: React.FC = () => {
         background: s.background || { mode: 'color', color: '#f5f5f5', image: null },
         height: typeof s.height === 'number' ? s.height : 720,
         components: Array.isArray(s.components) ? s.components : [],
-        layout: s.layout || {
-          type: 'flex',
-          direction: 'vertical',
-          justifyContent: 'start',
-          alignItems: 'start',
-          gap: 16,
-          padding: { top: 0, right: 0, bottom: 0, left: 0 },
-          gridColumns: 3,
-          gridRows: 1,
-          containerWidth: 'contained',
-          verticalAlignment: 'top',
-          horizontalAlignment: 'left'
-        }
+        layout: { ...DEFAULT_LAYOUT, ...(s.layout || {}) }
       }));
       localStorage.setItem('landingPreviewSections', JSON.stringify(payload));
     } catch {}
@@ -314,24 +318,17 @@ const AdminLanding: React.FC = () => {
             <div style={{ borderTop: '1px solid #eef2f7', marginTop: 16, paddingTop: 16 }}>
               <h4 style={{ marginBottom: 12 }}>Choose a Template</h4>
               <TemplateChooser
-                onSelect={async (template) => {
+                onSelect={async (template: TemplateProps) => {
                   const id = `sec_${Date.now()}`;
                   const newSec: Section = {
                     id,
                     name: template.name,
-                    ...template.defaultProps,
+                    background: template.defaultProps?.background || { mode: 'color', color: '#f5f5f5', image: null },
+                    height: template.defaultProps?.height || 720,
+                    components: template.defaultProps?.components || [],
                     layout: {
-                      type: 'flex',
-                      direction: 'vertical',
-                      justifyContent: 'start',
-                      alignItems: 'start',
-                      gap: 16,
-                      padding: { top: 0, right: 0, bottom: 0, left: 0 },
-                      gridColumns: 3,
-                      gridRows: 1,
-                      containerWidth: 'contained',
-                      verticalAlignment: 'top',
-                      horizontalAlignment: 'left'
+                      ...DEFAULT_LAYOUT,
+                      ...(template.defaultProps?.layout || {}),
                     }
                   };
                   const next = [...sections, newSec];
@@ -352,19 +349,7 @@ const AdminLanding: React.FC = () => {
                       background: s.background,
                       height: s.height,
                       components: s.components,
-                      layout: s.layout || {
-                        type: 'flex',
-                        direction: 'vertical',
-                        justifyContent: 'start',
-                        alignItems: 'start',
-                        gap: 16,
-                        padding: { top: 0, right: 0, bottom: 0, left: 0 },
-                        gridColumns: 3,
-                        gridRows: 1,
-                        containerWidth: 'contained',
-                        verticalAlignment: 'top',
-                        horizontalAlignment: 'left'
-                      }
+                      layout: { ...DEFAULT_LAYOUT, ...(s.layout || {}) }
                     }));
                     const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/site/config`, {
                       method: 'PUT',
@@ -443,12 +428,19 @@ const AdminLanding: React.FC = () => {
             section={activeSection}
             onUpdate={(updates) => {
               setSections(prev => prev.map(s =>
-                s.id === activeSection.id ? { ...s, ...updates } : s
+                s.id === activeSection.id ? {
+                  ...s,
+                  ...updates,
+                  layout: updates.layout ? {
+                    ...DEFAULT_LAYOUT,
+                    ...s.layout,
+                    ...updates.layout
+                  } : s.layout
+                } : s
               ));
             }}
             onSave={async () => {
-              setSavingSection(true);
-              setSecError(null);
+              setError(null);
               try {
                 const payload = [{
                   id: activeSection.id,
@@ -456,18 +448,9 @@ const AdminLanding: React.FC = () => {
                   background: activeSection.background || { mode: 'color', color: '#f5f5f5', image: null },
                   height: typeof activeSection.height === 'number' ? activeSection.height : 720,
                   components: Array.isArray(activeSection.components) ? activeSection.components : [],
-                  layout: activeSection.layout || {
-                    type: 'flex',
-                    direction: 'vertical',
-                    justifyContent: 'start',
-                    alignItems: 'start',
-                    gap: 16,
-                    padding: { top: 0, right: 0, bottom: 0, left: 0 },
-                    gridColumns: 3,
-                    gridRows: 1,
-                    containerWidth: 'contained',
-                    verticalAlignment: 'top',
-                    horizontalAlignment: 'left'
+                  layout: {
+                    ...DEFAULT_LAYOUT,
+                    ...activeSection.layout
                   }
                 }];
                 const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/site/config`, {
@@ -481,9 +464,7 @@ const AdminLanding: React.FC = () => {
                   setSections(cfg.sections);
                 }
               } catch (err) {
-                setSecError((err as Error)?.message || 'Failed to save section');
-              } finally {
-                setSavingSection(false);
+                setError((err as Error)?.message || 'Failed to save section');
               }
             }}
           />
@@ -595,8 +576,8 @@ const AdminLanding: React.FC = () => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
                   <div style={{ fontWeight: 700 }}>{idx + 1}. {p.name}</div>
                   <div style={{ display: 'flex', gap: 6 }}>
-                    <button className="btn-small" onClick={() => move(idx, -1)} disabled={idx === 0}>↑</button>
-                    <button className="btn-small" onClick={() => move(idx, 1)} disabled={idx === featured.length - 1}>↓</button>
+                    <button className="btn-small" onClick={() => { move(idx, -1); saveOrder(); }} disabled={idx === 0}>↑</button>
+                    <button className="btn-small" onClick={() => { move(idx, 1); saveOrder(); }} disabled={idx === featured.length - 1}>↓</button>
                     <button className="btn-danger" onClick={() => toggleFeatured(p, false)}>Remove</button>
                   </div>
                 </div>

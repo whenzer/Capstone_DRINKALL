@@ -13,9 +13,12 @@
   min-height: inherit;
   position: relative;
   margin: 0 auto;
+}
+
+/* Section-specific container - use data-section-id for scoping */
+[data-section-id] .dynamic-section-container {
   display: flex;
   flex-direction: column;
-  justify-content: center; /* Default vertical centering */
 }
 
 /* Container width variants */

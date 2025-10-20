@@ -9,6 +9,7 @@ export interface SectionTemplate {
     background: { mode: 'color'|'image'; color?: string; image?: string|null };
     height: number;
     components: any[];
+    layout?: any;
   };
 }
 

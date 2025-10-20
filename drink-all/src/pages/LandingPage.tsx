@@ -1,5 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { LazyLoadImage } from 'react-lazy-load-image-component';
+import React, { useEffect, useState } from 'react';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 // import { useNavigate } from 'react-router-dom';
 import '../styles/landingPage.css';
@@ -8,7 +7,6 @@ import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
 import ProductModal from '../components/ProductModal';
 import { API_BASE_URL } from '../utils/apiService';
-import cocktailImage from '../assets/images/cocktails.jpg';
 import loadGoogleFonts from '../utils/loadGoogleFonts';
 import DynamicComponent from '../admin/components/DynamicComponent';
 
@@ -33,13 +31,41 @@ interface LandingResponse {
     background?: { mode?: 'color'|'image'; color?: string; image?: string|null };
     height?: number;
     components?: Array<any>;
+    layout?: {
+      type?: 'flex' | 'grid' | 'absolute';
+      direction?: 'vertical' | 'horizontal';
+      justifyContent?: string;
+      alignItems?: string;
+      gap?: number;
+      padding?: { top: number; right: number; bottom: number; left: number };
+      gridColumns?: number;
+      gridRows?: number;
+      containerWidth?: 'full' | 'contained' | 'narrow';
+      verticalAlignment?: 'top' | 'center' | 'bottom';
+      horizontalAlignment?: 'left' | 'center' | 'right';
+    };
   }>;
 }
 
+// Ensure layout settings always have consistent defaults
+const DEFAULT_LAYOUT = {
+  type: 'flex' as const,
+  direction: 'vertical' as const,
+  justifyContent: 'start',
+  alignItems: 'start',
+  gap: 16,
+  padding: { top: 0, right: 0, bottom: 0, left: 0 },
+  gridColumns: 3,
+  gridRows: 1,
+  containerWidth: 'contained' as const,
+  verticalAlignment: 'top' as const,
+  horizontalAlignment: 'left' as const
+};
+
 const LandingPage: React.FC = () => {
-  const [isLoading, setIsLoading] = useState(true);
+  const [, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [topProducts, setTopProducts] = useState<BackendProduct[]>([]);
+  const [, setTopProducts] = useState<BackendProduct[]>([]);
   const [categoryProducts, setCategoryProducts] = useState<Record<string, BackendProduct[]>>({});
   const [categoryLoading, setCategoryLoading] = useState<Record<string, boolean>>({});
   const [sections, setSections] = useState<Array<any>>([]);
@@ -99,7 +125,17 @@ const LandingPage: React.FC = () => {
         const products = Array.isArray(data?.topProducts) ? data.topProducts : [];
         if (alive) {
           setTopProducts(products.length > 0 ? products.slice(0, 5) : []);
-          if (Array.isArray(data.sections)) setSections(data.sections);
+          if (Array.isArray(data.sections)) {
+            // Merge layout defaults so frontend reflects saved controls
+            const mergedSections = data.sections.map((s: any, idx: number) => ({
+              id: String(s.id || s.sectionId || idx),
+              background: s.background && typeof s.background === 'object' ? s.background : { mode: 'color', color: '#f5f5f5', image: null },
+              height: typeof s.height === 'number' ? s.height : 720,
+              components: Array.isArray(s.components) ? s.components : [],
+              layout: { ...DEFAULT_LAYOUT, ...(s.layout || {}) }
+            }));
+            setSections(mergedSections);
+          }
         }
       } catch (err) {
         const message = (err as Error)?.message || 'Failed to load featured products.';
@@ -156,105 +192,8 @@ const LandingPage: React.FC = () => {
 
   const [activeProduct, setActiveProduct] = useState<BackendProduct | null>(null);
 
-  const getRating = (product: any) => {
-    // prefer product.rating numeric if available, else compute from ratings array
-    if (typeof product?.rating === 'number' && product.rating >= 0) {
-      const count = Array.isArray(product?.ratings) ? product.ratings.length : 0;
-      return { avg: Number((product.rating).toFixed(1)), count };
-    }
-    const arr = Array.isArray(product?.ratings) ? product.ratings : [];
-    if (arr.length === 0) return { avg: 0, count: 0 };
-    const sum = arr.reduce((s: number, r: any) => s + ((r?.rating?.star) || 0), 0);
-    return { avg: Number((sum / arr.length).toFixed(1)), count: arr.length };
-  };
-
-  const onQuickView = (product: BackendProduct) => setActiveProduct(product);
   const closeModal = () => setActiveProduct(null);
-
-  const formatPrice = (value?: number) => {
-    if (typeof value !== 'number' || Number.isNaN(value)) return '₱0.00';
-    try {
-      return value.toLocaleString('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 2 });
-    } catch {
-      return `₱${value.toFixed(2)}`;
-    }
-  };
-  // Simple products carousel component (used when a section has a products component)
-  const ProductsRow: React.FC<{ items?: BackendProduct[]; loading?: boolean; limit?: number }> = ({ items, loading, limit = 5 }) => {
-    const list = useMemo(() => (items && Array.isArray(items) ? items : topProducts || []).slice(0, limit), [items, topProducts, limit]);
-    const busy = typeof loading === 'boolean' ? loading : isLoading;
-    if (busy) {
-      return (
-        <div style={{ display: 'flex', gap: 16, overflowX: 'auto' }}>
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={`sk-${i}`} className="lp-card skeleton-card" style={{ minWidth: 280 }} aria-hidden>
-              <div className="skeleton-image shimmer" />
-              <div className="lp-info">
-                <div className="skeleton-line shimmer" style={{ width: '70%' }} />
-                <div className="skeleton-line shimmer" style={{ width: '90%' }} />
-                <div className="skeleton-button shimmer" />
-              </div>
-            </div>
-          ))}
-        </div>
-      );
-    }
-    if (!list.length) return <p style={{ color: '#666' }}>No products yet.</p>;
-    return (
-      <div style={{ display: 'flex', gap: 16, overflowX: 'auto', padding: '8px 0' }}>
-        {list.map((product, idx) => (
-          <div key={`${product._id}-${idx}`} className="lp-card hover-lift" style={{ minWidth: 280, cursor: 'pointer' }} onClick={() => onQuickView(product)}>
-            <div className="lp-image-container">
-              <LazyLoadImage src={(product.image || '').replace(/[`]/g, '').trim() || cocktailImage} alt={product.name} className="lp-image" effect="blur" />
-              <div className="lp-overlay" />
-            </div>
-            <div className="lp-info">
-              <h3 className="lp-name">{product.name}</h3>
-              <p className="lp-desc">{product.description || 'Premium selection curated for you'}</p>
-              <div className="lp-meta">
-                <div className="lp-price">{formatPrice(product.price)}</div>
-                {(() => {
-                  const r = getRating(product as any);
-                  return (
-                    <div className="lp-rating" aria-label={`Rating ${r.avg} out of 5`}>
-                      <div className="stars" aria-hidden>
-                        {Array.from({ length: 5 }).map((_, i) => (
-                          <span key={i} style={{ fontSize: 13 }}>{i < Math.round(r.avg) ? '★' : '☆'}</span>
-                        ))}
-                      </div>
-                      <div style={{ fontSize: 12, color: '#666' }}>{r.avg} <span style={{ color: '#999', marginLeft: 6 }}>({r.count})</span></div>
-                    </div>
-                  );
-                })()}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  };
-
-  // Helpers for animation and component rendering
-  const getAnimStyle = (anim: any): React.CSSProperties => {
-    const name = String(anim?.name || '').trim();
-    if (!name) return {};
-    const duration = typeof anim?.duration === 'number' ? anim.duration : 0.6;
-    const delay = typeof anim?.delay === 'number' ? anim.delay : 0;
-    const iteration = typeof anim?.iteration === 'number' ? anim.iteration : 1;
-    // Only allow known animations
-    const allowed = ['fadeIn', 'slideUp', 'zoomIn'];
-    const animName = allowed.includes(name) ? name : '';
-    if (!animName) return {};
-    return {
-      animationName: animName as any,
-      animationDuration: `${duration}s`,
-      animationDelay: `${delay}s`,
-      animationIterationCount: iteration as any,
-      animationFillMode: 'both',
-      animationTimingFunction: 'ease-out',
-      willChange: 'opacity, transform'
-    };
-  };
+  // Helpers for animation and component rendering (kept minimal; DynamicComponent can handle specifics)
 
 
   
@@ -327,18 +266,13 @@ const LandingPage: React.FC = () => {
           background: bg.color || '#f5f5f5', position: 'relative', minHeight: typeof s.height === 'number' ? s.height : 720
         };
         const comps = Array.isArray(s?.components) ? s.components : [];
-        const layout = s?.layout || {
-          type: 'flex',
-          direction: 'vertical',
-          justifyContent: 'start',
-          alignItems: 'start',
-          gap: 16,
-          padding: { top: 0, right: 0, bottom: 0, left: 0 },
-          gridColumns: 3,
-          gridRows: 1,
-          containerWidth: 'contained',
-          verticalAlignment: 'top',
-          horizontalAlignment: 'left'
+        const layout = { ...DEFAULT_LAYOUT, ...(s?.layout || {}) };
+
+        const mapAlign = (val?: string): React.CSSProperties['justifyContent'] => {
+          if (!val) return 'flex-start';
+          if (val === 'start') return 'flex-start';
+          if (val === 'end') return 'flex-end';
+          return val as any;
         };
 
         // Calculate container styles based on layout settings
@@ -351,48 +285,46 @@ const LandingPage: React.FC = () => {
           padding: `${layout.padding.top}px ${layout.padding.right}px ${layout.padding.bottom}px ${layout.padding.left}px`,
           display: layout.type === 'grid' ? 'grid' : 'flex',
           flexDirection: layout.direction === 'vertical' ? 'column' : 'row',
-          justifyContent: layout.justifyContent,
-          alignItems: layout.alignItems,
+          justifyContent: mapAlign(layout.justifyContent),
+          alignItems: mapAlign(layout.alignItems) as any,
           gap: layout.gap,
           gridTemplateColumns: layout.type === 'grid' ? `repeat(${layout.gridColumns}, 1fr)` : undefined,
           gridTemplateRows: layout.type === 'grid' ? `repeat(${layout.gridRows}, auto)` : undefined
         };
 
-        // Apply vertical and horizontal alignment
+        // Apply vertical and horizontal alignment overrides
         if (layout.verticalAlignment === 'center') {
           containerStyle.alignItems = 'center';
         } else if (layout.verticalAlignment === 'bottom') {
           containerStyle.alignItems = 'flex-end';
+        } else if (layout.verticalAlignment === 'top') {
+          containerStyle.alignItems = 'flex-start';
         }
 
         if (layout.horizontalAlignment === 'center') {
           containerStyle.justifyContent = 'center';
         } else if (layout.horizontalAlignment === 'right') {
           containerStyle.justifyContent = 'flex-end';
+        } else if (layout.horizontalAlignment === 'left') {
+          containerStyle.justifyContent = 'flex-start';
         }
 
         return (
           <section 
             key={id} 
-            id={`section-${id}`} 
+            id={`section-${id}`}
+            data-section-id={id}
             className="dynamic-section products-section" 
             style={style}>
             <div 
-              className={`
-                dynamic-section-container 
-                container-${layout.containerWidth || 'contained'}
-                layout-${layout.type}
-                direction-${layout.direction}
-                align-${layout.verticalAlignment || 'start'}
-                justify-${layout.horizontalAlignment || 'start'}
-              `}
-              style={{
-                padding: `${layout.padding.top}px ${layout.padding.right}px ${layout.padding.bottom}px ${layout.padding.left}px`,
-                gap: layout.gap,
-                '--grid-columns': layout.type === 'grid' ? `repeat(${layout.gridColumns}, 1fr)` : undefined,
-                '--grid-rows': layout.type === 'grid' ? `repeat(${layout.gridRows}, auto)` : undefined,
-                '--grid-gap': layout.gap ? `${layout.gap}px` : undefined
-              } as React.CSSProperties}>
+              className="dynamic-section-container"
+              data-section-id={id}
+              data-width={layout.containerWidth || 'contained'}
+              data-type={layout.type}
+              data-direction={layout.direction}
+              data-align={layout.verticalAlignment || 'start'}
+              data-justify={layout.horizontalAlignment || 'start'}
+              style={containerStyle}>
               {comps.length === 0 ? (
                 <div style={{ color: '#888', textAlign: 'center', padding: '48px 0' }}>Empty section — no components yet.</div>
               ) : (
