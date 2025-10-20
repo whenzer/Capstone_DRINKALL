@@ -36,7 +36,16 @@ const componentSchema = new mongoose.Schema({
     name: { type: String, default: '' },
     duration: { type: Number, default: 0.6 },
     delay: { type: Number, default: 0 },
-    iteration: { type: Number, default: 1 },
+    iteration: { type: mongoose.Schema.Types.Mixed, default: 1 },
+    // Add trigger controls for component-level animations
+    trigger: {
+      type: String,
+      enum: ['none','immediate','on-scroll-into-view','once-on-visible','hover'],
+      default: 'immediate'
+    },
+    threshold: { type: Number, default: 0.2 },
+    once: { type: Boolean, default: true },
+    hoverReset: { type: Boolean, default: false },
   },
   locked: { type: Boolean, default: false }
 }, { _id: false });
@@ -93,6 +102,21 @@ const sectionSchema = new mongoose.Schema({
     }
   },
   height: { type: Number, default: 720 },
+  // Section-level animation config
+  animation: {
+    name: { type: String, default: '' }, // e.g., fadeIn, slideUp, etc.
+    duration: { type: Number, default: 0.6 },
+    delay: { type: Number, default: 0 },
+    iteration: { type: mongoose.Schema.Types.Mixed, default: 1 }, // number or 'infinite'
+    trigger: {
+      type: String,
+      enum: ['none','immediate','on-scroll-into-view','once-on-visible','hover'],
+      default: 'immediate'
+    },
+    threshold: { type: Number, default: 0.2 }, // visibility threshold (0..1)
+    once: { type: Boolean, default: true }, // play once when visible
+    hoverReset: { type: Boolean, default: false }, // restart on hover
+  },
   order: { type: Number, default: 0 },
   components: { type: [componentSchema], default: [] },
 }, { timestamps: true });

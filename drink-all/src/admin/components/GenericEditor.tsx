@@ -99,7 +99,7 @@ const GenericEditor: React.FC<GenericEditorProps> = ({ type, value, onChange }) 
                   <option value="">— Select a product —</option>
                   {filteredProducts.map(p => (
                     <option key={p._id} value={p._id}>
-                      {p.name} {typeof p.price === 'number' ? `($${p.price.toFixed(2)})` : ''}
+                      {p.name} {typeof p.price === 'number' ? `(₱${p.price.toFixed(2)})` : ''}
                     </option>
                   ))}
                 </select>

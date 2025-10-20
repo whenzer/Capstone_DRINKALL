@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 // import { useNavigate } from 'react-router-dom';
 import '../styles/landingPage.css';
@@ -135,7 +135,8 @@ const LandingPage: React.FC = () => {
               background: s.background && typeof s.background === 'object' ? s.background : { mode: 'color', color: '#f5f5f5', image: null },
               height: typeof s.height === 'number' ? s.height : 720,
               components: Array.isArray(s.components) ? s.components : [],
-              layout: { ...DEFAULT_LAYOUT, ...(s.layout || {}) }
+              layout: { ...DEFAULT_LAYOUT, ...(s.layout || {}) },
+              animation: s.animation && typeof s.animation === 'object' ? s.animation : undefined
             }));
             setSections(mergedSections);
           }
@@ -242,6 +243,148 @@ const LandingPage: React.FC = () => {
     />;
   };
 
+  // Section view with animation handling (separate component to respect hooks rules)
+  const SectionView: React.FC<{ s: any; idx: number }> = ({ s, idx }) => {
+    const id = String(s.id || s.sectionId || idx);
+    const bg = s?.background || {};
+    const sectionHeight = (typeof s.height === 'number' ? s.height : 720);
+    const style: React.CSSProperties = (bg.mode === 'image' && bg.image) ? {
+      backgroundImage: `url(${bg.image})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat',
+      position: 'relative', height: sectionHeight
+    } : {
+      background: bg.color || '#f5f5f5', position: 'relative', height: sectionHeight
+    };
+    if (s?.style?.borderRadius) {
+      const br = s.style.borderRadius;
+      (style as any).borderTopLeftRadius = (typeof br.topLeft === 'number' ? `${br.topLeft}px` : undefined);
+      (style as any).borderTopRightRadius = (typeof br.topRight === 'number' ? `${br.topRight}px` : undefined);
+      (style as any).borderBottomRightRadius = (typeof br.bottomRight === 'number' ? `${br.bottomRight}px` : undefined);
+      (style as any).borderBottomLeftRadius = (typeof br.bottomLeft === 'number' ? `${br.bottomLeft}px` : undefined);
+    }
+    const comps = Array.isArray(s?.components) ? s.components : [];
+    const layout = { ...DEFAULT_LAYOUT, ...(s?.layout || {}) };
+
+    const mapAlign = (val?: string): React.CSSProperties['justifyContent'] => {
+      if (!val) return 'flex-start';
+      if (val === 'start') return 'flex-start';
+      if (val === 'end') return 'flex-end';
+      return val as any;
+    };
+
+    const containerStyle: React.CSSProperties = {
+      position: 'relative',
+      height: '100%',
+      maxWidth: layout.containerWidth === 'narrow' ? '800px' : 
+                layout.containerWidth === 'contained' ? '1200px' : '100%',
+      margin: '0 auto',
+      padding: `${layout.padding.top}px ${layout.padding.right}px ${layout.padding.bottom}px ${layout.padding.left}px`,
+      display: layout.type === 'grid' ? 'grid' : 'flex',
+      flexDirection: layout.direction === 'vertical' ? 'column' : 'row',
+      justifyContent: mapAlign(layout.justifyContent),
+      alignItems: mapAlign(layout.alignItems) as any,
+      gap: layout.gap,
+      gridTemplateColumns: layout.type === 'grid' ? `repeat(${layout.gridColumns}, 1fr)` : undefined,
+      gridTemplateRows: layout.type === 'grid' ? `repeat(${layout.gridRows}, auto)` : undefined
+    };
+    if (layout.verticalAlignment === 'center') containerStyle.alignItems = 'center';
+    else if (layout.verticalAlignment === 'bottom') containerStyle.alignItems = 'flex-end';
+    else if (layout.verticalAlignment === 'top') containerStyle.alignItems = 'flex-start';
+    if (layout.horizontalAlignment === 'center') containerStyle.justifyContent = 'center';
+    else if (layout.horizontalAlignment === 'right') containerStyle.justifyContent = 'flex-end';
+    else if (layout.horizontalAlignment === 'left') containerStyle.justifyContent = 'flex-start';
+
+    // Animation handling
+    const secAnim = s?.animation || {};
+    const classNames = ['dynamic-section', 'products-section'];
+    const inlineAnimStyle: React.CSSProperties = {};
+    const animName = String(secAnim.name || '');
+    const hasAnim = !!animName;
+    const animDuration = typeof secAnim.duration === 'number' ? secAnim.duration : 0.6;
+    const animDelay = typeof secAnim.delay === 'number' ? secAnim.delay : 0;
+    const animIteration = (typeof secAnim.iteration === 'number' || String(secAnim.iteration).toLowerCase() === 'infinite')
+      ? String(secAnim.iteration) : '1';
+    const trigger = secAnim.trigger || 'immediate';
+    const sectionRef = useRef<HTMLElement | null>(null);
+
+    if (hasAnim) {
+      classNames.push(`anim-${animName}`);
+      Object.assign(inlineAnimStyle, {
+        animationDuration: `${animDuration}s`,
+        animationDelay: `${animDelay}s`,
+        animationIterationCount: animIteration,
+        animationFillMode: 'both',
+        animationTimingFunction: 'ease-out',
+      } as React.CSSProperties);
+    }
+
+    useEffect(() => {
+      const el = sectionRef.current;
+      if (!el || !hasAnim) return;
+
+      if (trigger === 'hover') {
+        const onEnter = () => {
+          el.style.animationName = '';
+          void el.offsetWidth;
+          el.style.animationName = animName;
+        };
+        el.addEventListener('mouseenter', onEnter);
+        return () => el.removeEventListener('mouseenter', onEnter);
+      }
+
+      if (trigger === 'on-scroll-into-view' || trigger === 'once-on-visible') {
+        const threshold = (typeof secAnim.threshold === 'number' && secAnim.threshold >= 0 && secAnim.threshold <= 1) ? secAnim.threshold : 0.2;
+        const once = typeof secAnim.once === 'boolean' ? secAnim.once : true;
+        let played = false;
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((en) => {
+            if (en.isIntersecting && en.intersectionRatio >= threshold) {
+              if (once && played) return;
+              el.style.animationName = '';
+              void el.offsetWidth;
+              el.style.animationName = animName;
+              played = true;
+            } else if (!once && trigger === 'on-scroll-into-view') {
+              el.style.animationName = '';
+            }
+          });
+        }, { threshold: [threshold] });
+        io.observe(el);
+        return () => io.disconnect();
+      }
+
+      if (trigger === 'immediate') {
+        el.style.animationName = '';
+        void el.offsetWidth;
+        el.style.animationName = animName;
+      }
+    }, [hasAnim, animName, animDelay, animDuration, animIteration, trigger, s?.id]);
+
+    return (
+      <section
+        id={`section-${id}`}
+        data-section-id={id}
+        ref={sectionRef as any}
+        className={classNames.join(' ')}
+        style={{ ...style, ...inlineAnimStyle }}>
+        <div
+          className="dynamic-section-container"
+          data-section-id={id}
+          data-width={layout.containerWidth || 'contained'}
+          data-type={layout.type}
+          data-direction={layout.direction}
+          data-align={layout.verticalAlignment || 'start'}
+          data-justify={layout.horizontalAlignment || 'start'}
+          style={containerStyle}>
+          {comps.length === 0 ? (
+            <div style={{ color: '#888', textAlign: 'center', padding: '48px 0' }}>Empty section — no components yet.</div>
+          ) : (
+            comps.map((c: any) => <ComponentRenderer key={String(c.id || c.componentId || Math.random())} c={c} />)
+          )}
+        </div>
+      </section>
+    );
+  };
+
   // Prefetch category-based products if components require them
   useEffect(() => {
     const categories = new Set<string>();
@@ -290,91 +433,9 @@ const LandingPage: React.FC = () => {
       )}
 
       {/* Sections (dynamic) */}
-      {(isPreview && activeSectionId ? sections.filter((s: any) => String(s.id || s.sectionId) === String(activeSectionId)) : sections).map((s: any, idx: number) => {
-        const id = String(s.id || s.sectionId || idx);
-        const bg = s?.background || {};
-        const style: React.CSSProperties = (bg.mode === 'image' && bg.image) ? {
-          backgroundImage: `url(${bg.image})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat',
-          position: 'relative', minHeight: typeof s.height === 'number' ? s.height : 720
-        } : {
-          background: bg.color || '#f5f5f5', position: 'relative', minHeight: typeof s.height === 'number' ? s.height : 720
-        };
-        if (s?.style?.borderRadius) {
-          const br = s.style.borderRadius;
-          (style as any).borderTopLeftRadius = (typeof br.topLeft === 'number' ? `${br.topLeft}px` : undefined);
-          (style as any).borderTopRightRadius = (typeof br.topRight === 'number' ? `${br.topRight}px` : undefined);
-          (style as any).borderBottomRightRadius = (typeof br.bottomRight === 'number' ? `${br.bottomRight}px` : undefined);
-          (style as any).borderBottomLeftRadius = (typeof br.bottomLeft === 'number' ? `${br.bottomLeft}px` : undefined);
-        }
-        const comps = Array.isArray(s?.components) ? s.components : [];
-        const layout = { ...DEFAULT_LAYOUT, ...(s?.layout || {}) };
-
-        const mapAlign = (val?: string): React.CSSProperties['justifyContent'] => {
-          if (!val) return 'flex-start';
-          if (val === 'start') return 'flex-start';
-          if (val === 'end') return 'flex-end';
-          return val as any;
-        };
-
-        // Calculate container styles based on layout settings
-        const containerStyle: React.CSSProperties = {
-          position: 'relative',
-          height: '100%',
-          maxWidth: layout.containerWidth === 'narrow' ? '800px' : 
-                    layout.containerWidth === 'contained' ? '1200px' : '100%',
-          margin: '0 auto',
-          padding: `${layout.padding.top}px ${layout.padding.right}px ${layout.padding.bottom}px ${layout.padding.left}px`,
-          display: layout.type === 'grid' ? 'grid' : 'flex',
-          flexDirection: layout.direction === 'vertical' ? 'column' : 'row',
-          justifyContent: mapAlign(layout.justifyContent),
-          alignItems: mapAlign(layout.alignItems) as any,
-          gap: layout.gap,
-          gridTemplateColumns: layout.type === 'grid' ? `repeat(${layout.gridColumns}, 1fr)` : undefined,
-          gridTemplateRows: layout.type === 'grid' ? `repeat(${layout.gridRows}, auto)` : undefined
-        };
-
-        // Apply vertical and horizontal alignment overrides
-        if (layout.verticalAlignment === 'center') {
-          containerStyle.alignItems = 'center';
-        } else if (layout.verticalAlignment === 'bottom') {
-          containerStyle.alignItems = 'flex-end';
-        } else if (layout.verticalAlignment === 'top') {
-          containerStyle.alignItems = 'flex-start';
-        }
-
-        if (layout.horizontalAlignment === 'center') {
-          containerStyle.justifyContent = 'center';
-        } else if (layout.horizontalAlignment === 'right') {
-          containerStyle.justifyContent = 'flex-end';
-        } else if (layout.horizontalAlignment === 'left') {
-          containerStyle.justifyContent = 'flex-start';
-        }
-
-        return (
-          <section 
-            key={id} 
-            id={`section-${id}`}
-            data-section-id={id}
-            className="dynamic-section products-section" 
-            style={style}>
-            <div 
-              className="dynamic-section-container"
-              data-section-id={id}
-              data-width={layout.containerWidth || 'contained'}
-              data-type={layout.type}
-              data-direction={layout.direction}
-              data-align={layout.verticalAlignment || 'start'}
-              data-justify={layout.horizontalAlignment || 'start'}
-              style={containerStyle}>
-              {comps.length === 0 ? (
-                <div style={{ color: '#888', textAlign: 'center', padding: '48px 0' }}>Empty section — no components yet.</div>
-              ) : (
-                comps.map((c: any) => <ComponentRenderer key={String(c.id || c.componentId || Math.random())} c={c} />)
-              )}
-            </div>
-          </section>
-        );
-      })}
+      {(isPreview && activeSectionId ? sections.filter((s: any) => String(s.id || s.sectionId) === String(activeSectionId)) : sections).map((s: any, idx: number) => (
+        <SectionView key={String(s.id || s.sectionId || idx)} s={s} idx={idx} />
+      ))}
 
       {/* Fallback: if no sections created yet */}
       {(!sections || sections.length === 0) && (

@@ -248,8 +248,13 @@ const mapSectionOut = (s) => {
         name: String(cc.animation.name || ''),
         duration: typeof cc.animation.duration === 'number' ? cc.animation.duration : 0.6,
         delay: typeof cc.animation.delay === 'number' ? cc.animation.delay : 0,
-        iteration: typeof cc.animation.iteration === 'number' ? cc.animation.iteration : 1,
-      } : { name: '', duration: 0.6, delay: 0, iteration: 1 },
+        iteration: (typeof cc.animation.iteration === 'number' || String(cc.animation.iteration).toLowerCase() === 'infinite')
+          ? cc.animation.iteration : 1,
+        trigger: ['none','immediate','on-scroll-into-view','once-on-visible','hover'].includes(cc.animation.trigger) ? cc.animation.trigger : 'immediate',
+        threshold: typeof cc.animation.threshold === 'number' ? cc.animation.threshold : 0.2,
+        once: typeof cc.animation.once === 'boolean' ? cc.animation.once : true,
+        hoverReset: typeof cc.animation.hoverReset === 'boolean' ? cc.animation.hoverReset : false,
+      } : { name: '', duration: 0.6, delay: 0, iteration: 1, trigger: 'immediate', threshold: 0.2, once: true, hoverReset: false },
       locked: typeof cc.locked === 'boolean' ? cc.locked : false,
       children: Array.isArray(cc.children) ? cc.children.map(mapComponent) : [],
     };
@@ -300,6 +305,19 @@ const mapSectionOut = (s) => {
       horizontalAlignment: 'left'
     },
     height: (typeof obj.height === 'number') ? obj.height : (typeof obj.sectionHeight === 'number' ? obj.sectionHeight : 720),
+    animation: (obj.animation && typeof obj.animation === 'object') ? {
+      name: String(obj.animation.name || ''),
+      duration: typeof obj.animation.duration === 'number' ? obj.animation.duration : 0.6,
+      delay: typeof obj.animation.delay === 'number' ? obj.animation.delay : 0,
+      iteration: (typeof obj.animation.iteration === 'number' || String(obj.animation.iteration).toLowerCase() === 'infinite')
+        ? obj.animation.iteration : 1,
+      trigger: ['none','immediate','on-scroll-into-view','once-on-visible','hover'].includes(obj.animation.trigger) ? obj.animation.trigger : 'immediate',
+      threshold: typeof obj.animation.threshold === 'number' ? obj.animation.threshold : 0.2,
+      once: typeof obj.animation.once === 'boolean' ? obj.animation.once : true,
+      hoverReset: typeof obj.animation.hoverReset === 'boolean' ? obj.animation.hoverReset : false,
+    } : {
+      name: '', duration: 0.6, delay: 0, iteration: 1, trigger: 'immediate', threshold: 0.2, once: true, hoverReset: false
+    },
     components,
   };
 };
@@ -372,6 +390,17 @@ export const updateSiteConfig = async (req, res) => {
             horizontalAlignment: 'left'
           },
           height: (typeof s.height === 'number') ? s.height : (typeof s.sectionHeight === 'number' ? s.sectionHeight : 720),
+          animation: (s.animation && typeof s.animation === 'object') ? {
+            name: String(s.animation.name || ''),
+            duration: typeof s.animation.duration === 'number' ? s.animation.duration : 0.6,
+            delay: typeof s.animation.delay === 'number' ? s.animation.delay : 0,
+            iteration: (typeof s.animation.iteration === 'number' || String(s.animation.iteration).toLowerCase() === 'infinite')
+              ? s.animation.iteration : 1,
+            trigger: ['none','immediate','on-scroll-into-view','once-on-visible','hover'].includes(s.animation.trigger) ? s.animation.trigger : 'immediate',
+            threshold: typeof s.animation.threshold === 'number' ? s.animation.threshold : 0.2,
+            once: typeof s.animation.once === 'boolean' ? s.animation.once : true,
+            hoverReset: typeof s.animation.hoverReset === 'boolean' ? s.animation.hoverReset : false,
+          } : undefined,
           components: Array.isArray(s.components) ? (function mapIn(list, parentIdx = 0) {
             return list.map((c, cidx) => ({
               componentId: String(c?.componentId || c?.id || `cmp_${sectionId}_${parentIdx}_${cidx}`),
@@ -402,8 +431,13 @@ export const updateSiteConfig = async (req, res) => {
                 name: String(c.animation.name || ''),
                 duration: typeof c.animation.duration === 'number' ? c.animation.duration : 0.6,
                 delay: typeof c.animation.delay === 'number' ? c.animation.delay : 0,
-                iteration: typeof c.animation.iteration === 'number' ? c.animation.iteration : 1,
-              } : { name: '', duration: 0.6, delay: 0, iteration: 1 },
+                iteration: (typeof c.animation.iteration === 'number' || String(c.animation.iteration).toLowerCase() === 'infinite')
+                  ? c.animation.iteration : 1,
+                trigger: ['none','immediate','on-scroll-into-view','once-on-visible','hover'].includes(c.animation.trigger) ? c.animation.trigger : 'immediate',
+                threshold: typeof c.animation.threshold === 'number' ? c.animation.threshold : 0.2,
+                once: typeof c.animation.once === 'boolean' ? c.animation.once : true,
+                hoverReset: typeof c.animation.hoverReset === 'boolean' ? c.animation.hoverReset : false,
+              } : { name: '', duration: 0.6, delay: 0, iteration: 1, trigger: 'immediate', threshold: 0.2, once: true, hoverReset: false },
               locked: typeof c?.locked === 'boolean' ? c.locked : false,
               children: Array.isArray(c?.children) ? mapIn(c.children, cidx) : [],
             }));

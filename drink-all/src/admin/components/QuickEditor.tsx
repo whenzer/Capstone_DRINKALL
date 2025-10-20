@@ -22,6 +22,7 @@ interface ComponentEditorProps {
   comp: Comp;
   index: number;
   isOpen: boolean;
+  getIsOpen: (id: string) => boolean;
   setOpen: (id: string, open: boolean) => void;
   reorderById: (id: string, dir: -1 | 1) => void;
   removeById: (id: string) => void;
@@ -34,6 +35,7 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
   comp,
   index: _index,
   isOpen,
+  getIsOpen,
   setOpen,
   reorderById,
   removeById,
@@ -124,6 +126,22 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
                   <option value="slideDown">Slide Down</option>
                   <option value="zoomIn">Zoom In</option>
                   <option value="bounceIn">Bounce In</option>
+                  <option value="fadeInUp">Fade In Up</option>
+                  <option value="fadeInDown">Fade In Down</option>
+                  <option value="fadeInLeft">Fade In Left</option>
+                  <option value="fadeInRight">Fade In Right</option>
+                  <option value="slideLeft">Slide Left</option>
+                  <option value="slideRight">Slide Right</option>
+                  <option value="rotateIn">Rotate In</option>
+                  <option value="flipInX">Flip In X</option>
+                  <option value="flipInY">Flip In Y</option>
+                  <option value="lightSpeedIn">Light Speed In</option>
+                  <option value="rollIn">Roll In</option>
+                  <option value="zoomOut">Zoom Out</option>
+                  <option value="bounceInLeft">Bounce In Left</option>
+                  <option value="bounceInRight">Bounce In Right</option>
+                  <option value="bounceInUp">Bounce In Up</option>
+                  <option value="bounceInDown">Bounce In Down</option>
                 </select>
               </div>
               <div>
@@ -170,6 +188,68 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
                   }}
                   placeholder="1 or infinite"
                 />
+              </div>
+            </div>
+
+            {/* Component animation triggers */}
+            <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, alignItems: 'center', marginTop: 8 }}>
+              <div>
+                <label>Trigger</label>
+                <select
+                  value={comp?.animation?.trigger || 'immediate'}
+                  onChange={(e) => {
+                    const curr = comp.animation || {};
+                    const next = { ...curr, trigger: e.target.value };
+                    updateComponentById(comp.id, (c) => ({ ...c, animation: next }));
+                  }}
+                >
+                  <option value="none">None</option>
+                  <option value="immediate">Immediate</option>
+                  <option value="on-scroll-into-view">While scrolling into view</option>
+                  <option value="once-on-visible">Once when visible</option>
+                  <option value="hover">On mouse hover</option>
+                </select>
+              </div>
+              <div>
+                <label>Visibility Threshold</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={typeof comp?.animation?.threshold === 'number' ? comp.animation.threshold : 0.2}
+                  onChange={(e) => {
+                    const curr = comp.animation || {};
+                    const next = { ...curr, threshold: Number(e.target.value) };
+                    updateComponentById(comp.id, (c) => ({ ...c, animation: next }));
+                  }}
+                />
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <input
+                    type="checkbox"
+                    checked={!!comp?.animation?.once}
+                    onChange={(e) => {
+                      const curr = comp.animation || {};
+                      const next = { ...curr, once: e.target.checked };
+                      updateComponentById(comp.id, (c) => ({ ...c, animation: next }));
+                    }}
+                  />
+                  Play once
+                </label>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <input
+                    type="checkbox"
+                    checked={!!comp?.animation?.hoverReset}
+                    onChange={(e) => {
+                      const curr = comp.animation || {};
+                      const next = { ...curr, hoverReset: e.target.checked };
+                      updateComponentById(comp.id, (c) => ({ ...c, animation: next }));
+                    }}
+                  />
+                  Restart on hover
+                </label>
               </div>
             </div>
           </div>
@@ -273,7 +353,8 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
                     key={child.id}
                     comp={child}
                     index={cidx}
-                    isOpen={!!isOpen}
+                    isOpen={getIsOpen(child.id)}
+                    getIsOpen={getIsOpen}
                     setOpen={(id, open) => setOpen(id, open)}
                     reorderById={reorderById}
                     removeById={removeById}
@@ -456,6 +537,93 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
         />
       </div>
 
+      {/* Section Animation Controls */}
+      <div className="editor-group">
+        <h4>Section Animation</h4>
+        <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8 }}>
+          <div>
+            <label>Animation</label>
+            <select
+              value={section?.animation?.name || ''}
+              onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), name: e.target.value } })}
+            >
+              <option value="">None</option>
+              <option value="fadeIn">Fade In</option>
+              <option value="slideUp">Slide Up</option>
+              <option value="slideDown">Slide Down</option>
+              <option value="zoomIn">Zoom In</option>
+              <option value="bounceIn">Bounce In</option>
+              <option value="fadeInUp">Fade In Up</option>
+              <option value="fadeInDown">Fade In Down</option>
+              <option value="fadeInLeft">Fade In Left</option>
+              <option value="fadeInRight">Fade In Right</option>
+              <option value="slideLeft">Slide Left</option>
+              <option value="slideRight">Slide Right</option>
+              <option value="rotateIn">Rotate In</option>
+              <option value="flipInX">Flip In X</option>
+              <option value="flipInY">Flip In Y</option>
+              <option value="lightSpeedIn">Light Speed In</option>
+              <option value="rollIn">Roll In</option>
+              <option value="zoomOut">Zoom Out</option>
+              <option value="bounceInLeft">Bounce In Left</option>
+              <option value="bounceInRight">Bounce In Right</option>
+              <option value="bounceInUp">Bounce In Up</option>
+              <option value="bounceInDown">Bounce In Down</option>
+            </select>
+          </div>
+          <div>
+            <label>Duration (s)</label>
+            <input type="number" min={0} step={0.1} value={typeof section?.animation?.duration === 'number' ? section.animation.duration : 0.6}
+              onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), duration: Number(e.target.value) } })} />
+          </div>
+          <div>
+            <label>Delay (s)</label>
+            <input type="number" min={0} step={0.1} value={typeof section?.animation?.delay === 'number' ? section.animation.delay : 0}
+              onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), delay: Number(e.target.value) } })} />
+          </div>
+          <div>
+            <label>Iterations</label>
+            <input type="text" placeholder="1 or infinite" value={String(section?.animation?.iteration ?? 1)}
+              onChange={(e) => {
+                const raw = e.target.value.trim();
+                const iter = raw.toLowerCase() === 'infinite' ? 'infinite' : (Number.isFinite(Number(raw)) ? Number(raw) : 1);
+                onUpdate({ animation: { ...(section.animation || {}), iteration: iter } });
+              }} />
+          </div>
+        </div>
+
+        <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginTop: 8 }}>
+          <div>
+            <label>Trigger</label>
+            <select
+              value={section?.animation?.trigger || 'immediate'}
+              onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), trigger: e.target.value } })}
+            >
+              <option value="none">None</option>
+              <option value="immediate">Immediate</option>
+              <option value="on-scroll-into-view">While scrolling into view</option>
+              <option value="once-on-visible">Once when visible</option>
+              <option value="hover">On mouse hover</option>
+            </select>
+          </div>
+          <div>
+            <label>Visibility Threshold</label>
+            <input type="number" min={0} max={1} step={0.05} value={typeof section?.animation?.threshold === 'number' ? section.animation.threshold : 0.2}
+              onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), threshold: Number(e.target.value) } })} />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <input type="checkbox" checked={!!section?.animation?.once} onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), once: e.target.checked } })} />
+              Play once
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <input type="checkbox" checked={!!section?.animation?.hoverReset} onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), hoverReset: e.target.checked } })} />
+              Restart on hover
+            </label>
+          </div>
+        </div>
+      </div>
+
       {/* Section Corner Radius */}
       <div className="editor-group">
         <h4>Corners</h4>
@@ -515,12 +683,18 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
       {/* Components */}
       <div className="editor-group">
         <h4>Components</h4>
+        {/** helper ensures future components are collapsible by default (first open) */}
+        {/** if a component has no explicit state yet, default to false except first one */}
+        {/** consumers will use getIsOpen(id) */}
+        {/** this keeps behavior consistent across nested trees */}
+        {/** and avoids inheriting parent's open state */}
         {(section.components || []).map((c: any, idx: number) => (
           <ComponentEditor
             key={c.id}
             comp={c}
             index={idx}
             isOpen={openComponents[c.id] ?? (idx === 0)}
+            getIsOpen={(id) => (openComponents[id] ?? false)}
             setOpen={(id, open) => setOpenComponents(prev => ({ ...prev, [id]: open }))}
             reorderById={reorderById}
             removeById={removeComponentById}

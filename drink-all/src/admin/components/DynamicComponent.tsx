@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import registry from './registry';
 
 interface Props {
@@ -58,7 +58,8 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
         wrapperStyle.height = `${layout.height}px`;
     }
 
-    // Apply animations
+    // Apply base animation styles; actual triggering is managed with hooks for triggers
+    const compRef = useRef<HTMLDivElement | null>(null);
     if (animation?.name) {
         const duration = typeof animation.duration === 'number' ? animation.duration : 0.6;
         const delay = typeof animation.delay === 'number' ? animation.delay : 0;
@@ -66,7 +67,6 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
           ? (String(animation.iteration).toLowerCase() === 'infinite' ? 'infinite' : animation.iteration)
           : 1;
         Object.assign(wrapperStyle, {
-            animationName: animation.name,
             animationDuration: `${duration}s`,
             animationDelay: `${delay}s`,
             animationIterationCount: String(iteration),
@@ -75,6 +75,50 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
             willChange: 'opacity, transform'
         });
     }
+
+    useEffect(() => {
+        const el = compRef.current;
+        if (!el || !animation?.name) return;
+        const animName = String(animation.name);
+        const trigger = (animation as any).trigger || 'immediate';
+
+        const play = () => {
+            el.style.animationName = '';
+            void el.offsetWidth;
+            el.style.animationName = animName;
+        };
+
+        if (trigger === 'hover') {
+            const onEnter = () => play();
+            el.addEventListener('mouseenter', onEnter);
+            return () => el.removeEventListener('mouseenter', onEnter);
+        }
+        if (trigger === 'on-scroll-into-view' || trigger === 'once-on-visible') {
+            const threshold = (typeof (animation as any).threshold === 'number' && (animation as any).threshold >= 0 && (animation as any).threshold <= 1)
+                ? (animation as any).threshold : 0.2;
+            const once = typeof (animation as any).once === 'boolean' ? (animation as any).once : true;
+            let played = false;
+            const io = new IntersectionObserver((entries) => {
+                entries.forEach((en) => {
+                    if (en.isIntersecting && en.intersectionRatio >= threshold) {
+                        if (once && played) return;
+                        play();
+                        played = true;
+                    } else if (!once && trigger === 'on-scroll-into-view') {
+                        el.style.animationName = '';
+                    }
+                });
+            }, { threshold: [threshold] });
+            io.observe(el);
+            return () => io.disconnect();
+        }
+        if (trigger === 'immediate' || trigger === 'none') {
+            if (trigger === 'immediate') play();
+            return;
+        }
+        // Fallback
+        play();
+    }, [animation?.name, (animation as any)?.trigger, (animation as any)?.threshold, (animation as any)?.once]);
 
     // Click-through if onClickUrl is provided
     let onClick: React.MouseEventHandler<HTMLDivElement> | undefined;
@@ -109,7 +153,7 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
         ))
     });
 
-    return <div style={wrapperStyle} onClick={onClick}>{rendered}</div>;
+    return <div ref={compRef} style={wrapperStyle} onClick={onClick}>{rendered}</div>;
 };
 
 export default DynamicComponent;

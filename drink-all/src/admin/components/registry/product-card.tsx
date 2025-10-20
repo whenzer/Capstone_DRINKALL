@@ -3,6 +3,10 @@ import type { ComponentDefinition } from '../registry';
 
 const createProductCardRenderer = (props: any) => {
   const product = props.product || null;
+  const formatPrice = (v?: number) => {
+    if (typeof v !== 'number' || Number.isNaN(v)) return '₱0.00';
+    try { return v.toLocaleString('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 2 }); } catch { return `₱${(v || 0).toFixed(2)}`; }
+  };
   const cardStyle: React.CSSProperties = {
     backgroundColor: props.backgroundColor || '#ffffff',
     borderRadius: props.borderRadius || 8,
@@ -76,7 +80,7 @@ const createProductCardRenderer = (props: any) => {
       )}
       <div style={contentStyle}>
         <h3 style={titleStyle}>{product?.name || 'Product Name'}</h3>
-        {props.showPrice && <div style={priceStyle}>{typeof product?.price === 'number' ? `$${product.price.toFixed(2)}` : '$99.99'}</div>}
+  {props.showPrice && <div style={priceStyle}>{typeof product?.price === 'number' ? formatPrice(product.price) : '₱99.99'}</div>}
         {props.showButton && (
           <a href="#" style={buttonStyle} onClick={handleView}>
             {props.buttonText || 'View Product'}
