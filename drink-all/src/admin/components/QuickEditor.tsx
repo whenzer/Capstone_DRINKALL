@@ -13,12 +13,14 @@ import '../../styles/section-layout-editor.css';
 interface QuickEditorProps {
   section: any;
   onUpdate: (updates: any) => void;
-  onSave?: () => void;
+  onSave?: () => Promise<void> | void;
 }
 
 // A simplified editor focused on common tasks
 const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) => {
   const [showComponentChooser, setShowComponentChooser] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<null | { kind: 'success' | 'error'; message?: string }>(null);
 
   const addComponent = (type: string, variant?: string) => {
     // Get component definition from registry
@@ -63,6 +65,23 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
       components: [...(section.components || []), newComponent]
     });
     setShowComponentChooser(false);
+  };
+
+  const handleSave = async () => {
+    if (!onSave) return;
+    try {
+      setSaving(true);
+      setSaveStatus(null);
+      await Promise.resolve(onSave());
+      setSaveStatus({ kind: 'success', message: 'Saved' });
+      // Auto-clear success after a short delay
+      setTimeout(() => setSaveStatus(null), 2000);
+    } catch (e) {
+      const msg = (e as Error)?.message || 'Failed to save';
+      setSaveStatus({ kind: 'error', message: msg });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -137,8 +156,15 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
       </div>
 
       {onSave && (
-        <div className="editor-actions">
-          <button className="btn-primary" onClick={onSave}>Save Changes</button>
+        <div className="editor-actions" style={{ gap: 12, alignItems: 'center' }}>
+          <button className="btn-primary" onClick={handleSave} disabled={saving}>
+            {saving ? 'Saving…' : 'Save Changes'}
+          </button>
+          {saveStatus && (
+            <div className={`save-status ${saveStatus.kind === 'success' ? 'save-success' : 'save-error'}`}>
+              {saveStatus.kind === 'success' ? 'Saved successfully' : (saveStatus.message || 'Failed to save')}
+            </div>
+          )}
         </div>
       )}
 

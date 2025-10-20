@@ -148,6 +148,24 @@
   justify-content: flex-end;
 }
 
+.save-status {
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+
+.save-success {
+  color: #0f5132;
+  background: #d1e7dd;
+  border: 1px solid #badbcc;
+}
+
+.save-error {
+  color: #842029;
+  background: #f8d7da;
+  border: 1px solid #f5c2c7;
+}
+
 /* Template Chooser */
 .template-grid {
   display: grid;
