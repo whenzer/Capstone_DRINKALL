@@ -48,6 +48,41 @@ const mapSectionOut = (s) => {
                 color: obj.bgColor || '#f5f5f5',
                 image: (typeof obj.bgImage === 'string' ? obj.bgImage : (obj.bgImage ?? null)),
             },
+            layout: (obj.layout && typeof obj.layout === 'object') ? {
+                type: ['flex', 'grid', 'absolute'].includes(obj.layout.type) ? obj.layout.type : 'flex',
+                direction: ['horizontal', 'vertical'].includes(obj.layout.direction) ? obj.layout.direction : 'vertical',
+                justifyContent: ['start', 'center', 'end', 'space-between', 'space-around', 'space-evenly'].includes(obj.layout.justifyContent) 
+                    ? obj.layout.justifyContent : 'start',
+                alignItems: ['start', 'center', 'end', 'stretch'].includes(obj.layout.alignItems) 
+                    ? obj.layout.alignItems : 'start',
+                gap: typeof obj.layout.gap === 'number' ? obj.layout.gap : 16,
+                padding: {
+                    top: typeof obj.layout.padding?.top === 'number' ? obj.layout.padding.top : 0,
+                    right: typeof obj.layout.padding?.right === 'number' ? obj.layout.padding.right : 0,
+                    bottom: typeof obj.layout.padding?.bottom === 'number' ? obj.layout.padding.bottom : 0,
+                    left: typeof obj.layout.padding?.left === 'number' ? obj.layout.padding.left : 0
+                },
+                gridColumns: typeof obj.layout.gridColumns === 'number' ? Math.min(12, Math.max(1, obj.layout.gridColumns)) : 3,
+                gridRows: typeof obj.layout.gridRows === 'number' ? Math.min(12, Math.max(1, obj.layout.gridRows)) : 1,
+                containerWidth: ['full', 'contained', 'narrow'].includes(obj.layout.containerWidth) 
+                    ? obj.layout.containerWidth : 'contained',
+                verticalAlignment: ['top', 'center', 'bottom'].includes(obj.layout.verticalAlignment) 
+                    ? obj.layout.verticalAlignment : 'top',
+                horizontalAlignment: ['left', 'center', 'right'].includes(obj.layout.horizontalAlignment) 
+                    ? obj.layout.horizontalAlignment : 'left'
+            } : {
+                type: 'flex',
+                direction: 'vertical',
+                justifyContent: 'start',
+                alignItems: 'start',
+                gap: 16,
+                padding: { top: 0, right: 0, bottom: 0, left: 0 },
+                gridColumns: 3,
+                gridRows: 1,
+                containerWidth: 'contained',
+                verticalAlignment: 'top',
+                horizontalAlignment: 'left'
+            },
             height: (typeof obj.height === 'number') ? obj.height : (typeof obj.sectionHeight === 'number' ? obj.sectionHeight : 720),
             components,
     };

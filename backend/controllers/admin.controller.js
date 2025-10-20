@@ -301,6 +301,41 @@ export const updateSiteConfig = async (req, res) => {
             color: typeof bg.color === 'string' ? bg.color : '#f5f5f5',
             image: (typeof bg.image === 'string' || bg.image === null) ? bg.image : null,
           },
+          layout: (s.layout && typeof s.layout === 'object') ? {
+            type: ['flex', 'grid', 'absolute'].includes(s.layout.type) ? s.layout.type : 'flex',
+            direction: ['horizontal', 'vertical'].includes(s.layout.direction) ? s.layout.direction : 'vertical',
+            justifyContent: ['start', 'center', 'end', 'space-between', 'space-around', 'space-evenly'].includes(s.layout.justifyContent) 
+                ? s.layout.justifyContent : 'start',
+            alignItems: ['start', 'center', 'end', 'stretch'].includes(s.layout.alignItems) 
+                ? s.layout.alignItems : 'start',
+            gap: typeof s.layout.gap === 'number' ? s.layout.gap : 16,
+            padding: {
+              top: typeof s.layout.padding?.top === 'number' ? s.layout.padding.top : 0,
+              right: typeof s.layout.padding?.right === 'number' ? s.layout.padding.right : 0,
+              bottom: typeof s.layout.padding?.bottom === 'number' ? s.layout.padding.bottom : 0,
+              left: typeof s.layout.padding?.left === 'number' ? s.layout.padding.left : 0
+            },
+            gridColumns: typeof s.layout.gridColumns === 'number' ? Math.min(12, Math.max(1, s.layout.gridColumns)) : 3,
+            gridRows: typeof s.layout.gridRows === 'number' ? Math.min(12, Math.max(1, s.layout.gridRows)) : 1,
+            containerWidth: ['full', 'contained', 'narrow'].includes(s.layout.containerWidth) 
+                ? s.layout.containerWidth : 'contained',
+            verticalAlignment: ['top', 'center', 'bottom'].includes(s.layout.verticalAlignment) 
+                ? s.layout.verticalAlignment : 'top',
+            horizontalAlignment: ['left', 'center', 'right'].includes(s.layout.horizontalAlignment) 
+                ? s.layout.horizontalAlignment : 'left'
+          } : {
+            type: 'flex',
+            direction: 'vertical',
+            justifyContent: 'start',
+            alignItems: 'start',
+            gap: 16,
+            padding: { top: 0, right: 0, bottom: 0, left: 0 },
+            gridColumns: 3,
+            gridRows: 1,
+            containerWidth: 'contained',
+            verticalAlignment: 'top',
+            horizontalAlignment: 'left'
+          },
           height: (typeof s.height === 'number') ? s.height : (typeof s.sectionHeight === 'number' ? s.sectionHeight : 720),
           components: Array.isArray(s.components) ? (function mapIn(list, parentIdx = 0) {
             return list.map((c, cidx) => ({

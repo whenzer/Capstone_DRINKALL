@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import BackgroundEditor from './editors/BackgroundEditor';
 import ComponentChooser from './ComponentChooser';
 import GenericEditor from './GenericEditor';
+import SectionLayoutEditor from './editors/SectionLayoutEditor';
 import registry from './registry';
 import '../../styles/editors.css';
 import '../../styles/component-chooser.css';
 import '../../styles/quick-editor.css';
 import '../../styles/component-editors.css';
+import '../../styles/section-layout-editor.css';
 
 interface QuickEditorProps {
   section: any;
@@ -65,6 +67,15 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
 
   return (
     <div className="quick-editor">
+      {/* Section Layout Controls */}
+      <div className="editor-group">
+        <h4>Layout</h4>
+        <SectionLayoutEditor
+          value={section.layout || {}}
+          onChange={(layout) => onUpdate({ layout })}
+        />
+      </div>
+
       {/* Background Controls */}
       <div className="editor-group">
         <h4>Background</h4>

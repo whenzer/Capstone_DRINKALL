@@ -3,6 +3,7 @@ import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 // import { useNavigate } from 'react-router-dom';
 import '../styles/landingPage.css';
+import '../styles/dynamic-section.css';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
 import ProductModal from '../components/ProductModal';
@@ -326,9 +327,72 @@ const LandingPage: React.FC = () => {
           background: bg.color || '#f5f5f5', position: 'relative', minHeight: typeof s.height === 'number' ? s.height : 720
         };
         const comps = Array.isArray(s?.components) ? s.components : [];
+        const layout = s?.layout || {
+          type: 'flex',
+          direction: 'vertical',
+          justifyContent: 'start',
+          alignItems: 'start',
+          gap: 16,
+          padding: { top: 0, right: 0, bottom: 0, left: 0 },
+          gridColumns: 3,
+          gridRows: 1,
+          containerWidth: 'contained',
+          verticalAlignment: 'top',
+          horizontalAlignment: 'left'
+        };
+
+        // Calculate container styles based on layout settings
+        const containerStyle: React.CSSProperties = {
+          position: 'relative',
+          height: '100%',
+          maxWidth: layout.containerWidth === 'narrow' ? '800px' : 
+                    layout.containerWidth === 'contained' ? '1200px' : '100%',
+          margin: '0 auto',
+          padding: `${layout.padding.top}px ${layout.padding.right}px ${layout.padding.bottom}px ${layout.padding.left}px`,
+          display: layout.type === 'grid' ? 'grid' : 'flex',
+          flexDirection: layout.direction === 'vertical' ? 'column' : 'row',
+          justifyContent: layout.justifyContent,
+          alignItems: layout.alignItems,
+          gap: layout.gap,
+          gridTemplateColumns: layout.type === 'grid' ? `repeat(${layout.gridColumns}, 1fr)` : undefined,
+          gridTemplateRows: layout.type === 'grid' ? `repeat(${layout.gridRows}, auto)` : undefined
+        };
+
+        // Apply vertical and horizontal alignment
+        if (layout.verticalAlignment === 'center') {
+          containerStyle.alignItems = 'center';
+        } else if (layout.verticalAlignment === 'bottom') {
+          containerStyle.alignItems = 'flex-end';
+        }
+
+        if (layout.horizontalAlignment === 'center') {
+          containerStyle.justifyContent = 'center';
+        } else if (layout.horizontalAlignment === 'right') {
+          containerStyle.justifyContent = 'flex-end';
+        }
+
         return (
-          <section key={id} id={`section-${id}`} className="products-section" style={style}>
-            <div className="container" style={{ position: 'relative', height: '100%' }}>
+          <section 
+            key={id} 
+            id={`section-${id}`} 
+            className="dynamic-section products-section" 
+            style={style}>
+            <div 
+              className={`
+                dynamic-section-container 
+                container-${layout.containerWidth || 'contained'}
+                layout-${layout.type}
+                direction-${layout.direction}
+                align-${layout.verticalAlignment || 'start'}
+                justify-${layout.horizontalAlignment || 'start'}
+              `}
+              style={{
+                padding: `${layout.padding.top}px ${layout.padding.right}px ${layout.padding.bottom}px ${layout.padding.left}px`,
+                gap: layout.gap,
+                '--grid-columns': layout.type === 'grid' ? `repeat(${layout.gridColumns}, 1fr)` : undefined,
+                '--grid-rows': layout.type === 'grid' ? `repeat(${layout.gridRows}, auto)` : undefined,
+                '--grid-gap': layout.gap ? `${layout.gap}px` : undefined
+              } as React.CSSProperties}>
               {comps.length === 0 ? (
                 <div style={{ color: '#888', textAlign: 'center', padding: '48px 0' }}>Empty section — no components yet.</div>
               ) : (

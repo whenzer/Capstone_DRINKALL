@@ -302,5 +302,179 @@ export const registerComponent = (definition: ComponentDefinition) => {
   registry.register(definition);
 };
 
+// Container component for nested layouts
+registry.register({
+  type: 'container',
+  label: 'Container',
+  category: 'Layout',
+  properties: [
+    { 
+      name: 'layoutType', 
+      type: 'select', 
+      label: 'Layout Type', 
+      defaultValue: 'flex',
+      options: [
+        { label: 'Flex Layout', value: 'flex' },
+        { label: 'Grid Layout', value: 'grid' },
+        { label: 'Absolute Position', value: 'absolute' }
+      ]
+    },
+    { 
+      name: 'direction', 
+      type: 'select', 
+      label: 'Direction', 
+      defaultValue: 'vertical',
+      options: [
+        { label: 'Vertical', value: 'vertical' },
+        { label: 'Horizontal', value: 'horizontal' }
+      ]
+    },
+    { 
+      name: 'justifyContent', 
+      type: 'select', 
+      label: 'Justify Content', 
+      defaultValue: 'start',
+      options: [
+        { label: 'Start', value: 'start' },
+        { label: 'Center', value: 'center' },
+        { label: 'End', value: 'end' },
+        { label: 'Space Between', value: 'space-between' },
+        { label: 'Space Around', value: 'space-around' },
+        { label: 'Space Evenly', value: 'space-evenly' }
+      ]
+    },
+    { 
+      name: 'alignItems', 
+      type: 'select', 
+      label: 'Align Items', 
+      defaultValue: 'start',
+      options: [
+        { label: 'Start', value: 'start' },
+        { label: 'Center', value: 'center' },
+        { label: 'End', value: 'end' },
+        { label: 'Stretch', value: 'stretch' }
+      ]
+    },
+    { name: 'gap', type: 'number', label: 'Gap', defaultValue: 16, min: 0, max: 100 },
+    { name: 'paddingTop', type: 'number', label: 'Padding Top', defaultValue: 0, min: 0, max: 200 },
+    { name: 'paddingRight', type: 'number', label: 'Padding Right', defaultValue: 0, min: 0, max: 200 },
+    { name: 'paddingBottom', type: 'number', label: 'Padding Bottom', defaultValue: 0, min: 0, max: 200 },
+    { name: 'paddingLeft', type: 'number', label: 'Padding Left', defaultValue: 0, min: 0, max: 200 },
+    { 
+      name: 'gridColumns', 
+      type: 'number', 
+      label: 'Grid Columns', 
+      defaultValue: 3, 
+      min: 1, 
+      max: 12 
+    },
+    { 
+      name: 'gridRows', 
+      type: 'number', 
+      label: 'Grid Rows', 
+      defaultValue: 1, 
+      min: 1, 
+      max: 12 
+    },
+    { 
+      name: 'containerWidth', 
+      type: 'select', 
+      label: 'Container Width', 
+      defaultValue: 'contained',
+      options: [
+        { label: 'Full Width', value: 'full' },
+        { label: 'Contained', value: 'contained' },
+        { label: 'Narrow', value: 'narrow' }
+      ]
+    },
+    { 
+      name: 'verticalAlignment', 
+      type: 'select', 
+      label: 'Vertical Alignment', 
+      defaultValue: 'top',
+      options: [
+        { label: 'Top', value: 'top' },
+        { label: 'Center', value: 'center' },
+        { label: 'Bottom', value: 'bottom' }
+      ]
+    },
+    { 
+      name: 'horizontalAlignment', 
+      type: 'select', 
+      label: 'Horizontal Alignment', 
+      defaultValue: 'left',
+      options: [
+        { label: 'Left', value: 'left' },
+        { label: 'Center', value: 'center' },
+        { label: 'Right', value: 'right' }
+      ]
+    }
+  ],
+  preview: (props) => {
+    const style = {
+      width: '100%',
+      minHeight: '100px',
+      border: '1px dashed #ccc',
+      display: props.layoutType === 'grid' ? 'grid' : 'flex',
+      flexDirection: props.direction === 'vertical' ? 'column' : 'row',
+      justifyContent: props.justifyContent || 'start',
+      alignItems: props.alignItems || 'start',
+      gap: `${props.gap || 16}px`,
+      paddingTop: props.paddingTop || 0,
+      paddingRight: props.paddingRight || 0,
+      paddingBottom: props.paddingBottom || 0,
+      paddingLeft: props.paddingLeft || 0,
+      gridTemplateColumns: props.layoutType === 'grid' ? `repeat(${props.gridColumns || 3}, 1fr)` : undefined,
+      gridTemplateRows: props.layoutType === 'grid' ? `repeat(${props.gridRows || 1}, auto)` : undefined,
+      maxWidth: props.containerWidth === 'narrow' ? '800px' : (props.containerWidth === 'contained' ? '1200px' : '100%'),
+      margin: '0 auto',
+      position: 'relative'
+    };
+
+    // Show placeholder for children
+    return React.createElement('div', { style }, [
+      React.createElement('div', { 
+        key: 'placeholder',
+        style: { 
+          position: 'absolute',
+          top: '50%',
+          left: '50%',
+          transform: 'translate(-50%, -50%)',
+          color: '#666',
+          fontSize: '14px',
+          textAlign: 'center'
+        }
+      }, 'Drop components here'),
+      props.children
+    ]);
+  },
+  render: (props) => {
+    const style = {
+      width: '100%',
+      minHeight: '100px',
+      display: props.layoutType === 'grid' ? 'grid' : 'flex',
+      flexDirection: props.direction === 'vertical' ? 'column' : 'row',
+      justifyContent: props.justifyContent || 'start',
+      alignItems: props.alignItems || 'start',
+      gap: `${props.gap || 16}px`,
+      paddingTop: props.paddingTop || 0,
+      paddingRight: props.paddingRight || 0,
+      paddingBottom: props.paddingBottom || 0,
+      paddingLeft: props.paddingLeft || 0,
+      gridTemplateColumns: props.layoutType === 'grid' ? `repeat(${props.gridColumns || 3}, 1fr)` : undefined,
+      gridTemplateRows: props.layoutType === 'grid' ? `repeat(${props.gridRows || 1}, auto)` : undefined,
+      maxWidth: props.containerWidth === 'narrow' ? '800px' : (props.containerWidth === 'contained' ? '1200px' : '100%'),
+      margin: '0 auto',
+      position: 'relative'
+    };
+
+    return React.createElement('div', { 
+      style,
+      className: 'container-component',
+      'data-type': 'container'
+    }, props.children);
+  }
+});
+
 // Export the registry instance
 export default registry;

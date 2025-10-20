@@ -21,6 +21,19 @@ type Section = {
   background?: { mode?: 'color'|'image'; color?: string; image?: string|null };
   height?: number;
   components?: Array<any>;
+  layout?: {
+    type?: 'flex' | 'grid' | 'absolute';
+    direction?: 'vertical' | 'horizontal';
+    justifyContent?: string;
+    alignItems?: string;
+    gap?: number;
+    padding?: { top: number; right: number; bottom: number; left: number };
+    gridColumns?: number;
+    gridRows?: number;
+    containerWidth?: 'full' | 'contained' | 'narrow';
+    verticalAlignment?: 'top' | 'center' | 'bottom';
+    horizontalAlignment?: 'left' | 'center' | 'right';
+  };
 };
 
 const AdminLanding: React.FC = () => {
@@ -80,7 +93,20 @@ const AdminLanding: React.FC = () => {
               name: typeof s.name === 'string' ? s.name : '',
               background: s.background && typeof s.background === 'object' ? s.background : { mode: 'color', color: '#f5f5f5', image: null },
               height: typeof s.height === 'number' ? s.height : 720,
-              components: Array.isArray(s.components) ? s.components : []
+              components: Array.isArray(s.components) ? s.components : [],
+              layout: s.layout || {
+                type: 'flex',
+                direction: 'vertical',
+                justifyContent: 'start',
+                alignItems: 'start',
+                gap: 16,
+                padding: { top: 0, right: 0, bottom: 0, left: 0 },
+                gridColumns: 3,
+                gridRows: 1,
+                containerWidth: 'contained',
+                verticalAlignment: 'top',
+                horizontalAlignment: 'left'
+              }
             }));
             setSections(list);
             setActiveSectionId(list[0]?.id || null);
@@ -198,7 +224,20 @@ const AdminLanding: React.FC = () => {
         name: s.name || '',
         background: s.background || { mode: 'color', color: '#f5f5f5', image: null },
         height: typeof s.height === 'number' ? s.height : 720,
-        components: Array.isArray(s.components) ? s.components : []
+        components: Array.isArray(s.components) ? s.components : [],
+        layout: s.layout || {
+          type: 'flex',
+          direction: 'vertical',
+          justifyContent: 'start',
+          alignItems: 'start',
+          gap: 16,
+          padding: { top: 0, right: 0, bottom: 0, left: 0 },
+          gridColumns: 3,
+          gridRows: 1,
+          containerWidth: 'contained',
+          verticalAlignment: 'top',
+          horizontalAlignment: 'left'
+        }
       }));
       localStorage.setItem('landingPreviewSections', JSON.stringify(payload));
     } catch {}
@@ -277,10 +316,23 @@ const AdminLanding: React.FC = () => {
               <TemplateChooser
                 onSelect={async (template) => {
                   const id = `sec_${Date.now()}`;
-                  const newSec = {
+                  const newSec: Section = {
                     id,
                     name: template.name,
-                    ...template.defaultProps
+                    ...template.defaultProps,
+                    layout: {
+                      type: 'flex',
+                      direction: 'vertical',
+                      justifyContent: 'start',
+                      alignItems: 'start',
+                      gap: 16,
+                      padding: { top: 0, right: 0, bottom: 0, left: 0 },
+                      gridColumns: 3,
+                      gridRows: 1,
+                      containerWidth: 'contained',
+                      verticalAlignment: 'top',
+                      horizontalAlignment: 'left'
+                    }
                   };
                   const next = [...sections, newSec];
                   setSections(next);
@@ -299,7 +351,20 @@ const AdminLanding: React.FC = () => {
                       name: s.name || '',
                       background: s.background,
                       height: s.height,
-                      components: s.components
+                      components: s.components,
+                      layout: s.layout || {
+                        type: 'flex',
+                        direction: 'vertical',
+                        justifyContent: 'start',
+                        alignItems: 'start',
+                        gap: 16,
+                        padding: { top: 0, right: 0, bottom: 0, left: 0 },
+                        gridColumns: 3,
+                        gridRows: 1,
+                        containerWidth: 'contained',
+                        verticalAlignment: 'top',
+                        horizontalAlignment: 'left'
+                      }
                     }));
                     const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/site/config`, {
                       method: 'PUT',
@@ -390,7 +455,20 @@ const AdminLanding: React.FC = () => {
                   name: activeSection.name || '',
                   background: activeSection.background || { mode: 'color', color: '#f5f5f5', image: null },
                   height: typeof activeSection.height === 'number' ? activeSection.height : 720,
-                  components: Array.isArray(activeSection.components) ? activeSection.components : []
+                  components: Array.isArray(activeSection.components) ? activeSection.components : [],
+                  layout: activeSection.layout || {
+                    type: 'flex',
+                    direction: 'vertical',
+                    justifyContent: 'start',
+                    alignItems: 'start',
+                    gap: 16,
+                    padding: { top: 0, right: 0, bottom: 0, left: 0 },
+                    gridColumns: 3,
+                    gridRows: 1,
+                    containerWidth: 'contained',
+                    verticalAlignment: 'top',
+                    horizontalAlignment: 'left'
+                  }
                 }];
                 const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/site/config`, {
                   method: 'PUT',

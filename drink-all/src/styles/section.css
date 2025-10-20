@@ -1,0 +1,77 @@
+.section-container {
+  width: 100%;
+  position: relative;
+}
+
+.section-content {
+  width: 100%;
+  max-width: var(--max-width, 100%);
+  margin: 0 auto;
+  position: relative;
+}
+
+/* Reset any default flex/grid styles */
+.section-layout {
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+
+/* Apply flex styles */
+.section-layout[data-type="flex"] {
+  display: flex;
+  gap: var(--gap, 16px);
+}
+
+.section-layout[data-direction="vertical"] {
+  flex-direction: column;
+}
+
+.section-layout[data-direction="horizontal"] {
+  flex-direction: row;
+}
+
+/* Apply grid styles */
+.section-layout[data-type="grid"] {
+  display: grid;
+  gap: var(--gap, 16px);
+  grid-template-columns: repeat(var(--grid-columns, 3), 1fr);
+  grid-auto-rows: var(--grid-row-height, auto);
+}
+
+/* Alignment classes */
+.section-layout[data-align="start"] {
+  align-items: flex-start;
+}
+
+.section-layout[data-align="center"] {
+  align-items: center;
+}
+
+.section-layout[data-align="end"] {
+  align-items: flex-end;
+}
+
+.section-layout[data-justify="start"] {
+  justify-content: flex-start;
+}
+
+.section-layout[data-justify="center"] {
+  justify-content: center;
+}
+
+.section-layout[data-justify="end"] {
+  justify-content: flex-end;
+}
+
+.section-layout[data-justify="space-between"] {
+  justify-content: space-between;
+}
+
+/* Override any potential container class styles */
+.container.section-layout {
+  display: var(--display-type) !important;
+  flex-direction: var(--flex-direction) !important;
+  gap: var(--gap) !important;
+  grid-template-columns: var(--grid-template-columns) !important;
+}

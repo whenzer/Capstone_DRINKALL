@@ -54,6 +54,44 @@ const sectionSchema = new mongoose.Schema({
     color: { type: String, default: '#f5f5f5' },
     image: { type: String, default: null },
   },
+  layout: {
+    type: { type: String, enum: ['flex', 'grid', 'absolute'], default: 'flex' },
+    direction: { type: String, enum: ['horizontal', 'vertical'], default: 'vertical' },
+    justifyContent: { 
+      type: String, 
+      enum: ['start', 'center', 'end', 'space-between', 'space-around', 'space-evenly'], 
+      default: 'start' 
+    },
+    alignItems: { 
+      type: String, 
+      enum: ['start', 'center', 'end', 'stretch'], 
+      default: 'start' 
+    },
+    gap: { type: Number, default: 16 },
+    padding: {
+      top: { type: Number, default: 0 },
+      right: { type: Number, default: 0 },
+      bottom: { type: Number, default: 0 },
+      left: { type: Number, default: 0 }
+    },
+    gridColumns: { type: Number, min: 1, max: 12, default: 3 },
+    gridRows: { type: Number, min: 1, max: 12, default: 1 },
+    containerWidth: { 
+      type: String, 
+      enum: ['full', 'contained', 'narrow'], 
+      default: 'contained' 
+    },
+    verticalAlignment: {
+      type: String,
+      enum: ['top', 'center', 'bottom'],
+      default: 'top'
+    },
+    horizontalAlignment: {
+      type: String,
+      enum: ['left', 'center', 'right'],
+      default: 'left'
+    }
+  },
   height: { type: Number, default: 720 },
   order: { type: Number, default: 0 },
   components: { type: [componentSchema], default: [] },
