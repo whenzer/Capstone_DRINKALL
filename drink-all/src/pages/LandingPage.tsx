@@ -90,6 +90,7 @@ const LandingPage: React.FC = () => {
         if (prodsRaw) {
           const prods = JSON.parse(prodsRaw);
           if (Array.isArray(prods)) setTopProducts(prods.slice(0, 5));
+          try { (window as any).__landingTopProducts = Array.isArray(prods) ? prods : []; } catch {}
         }
         const id = localStorage.getItem('landingPreviewActiveSection');
         if (id) setActiveSectionId(id);
@@ -126,6 +127,7 @@ const LandingPage: React.FC = () => {
         const products = Array.isArray(data?.topProducts) ? data.topProducts : [];
         if (alive) {
           setTopProducts(products.length > 0 ? products.slice(0, 5) : []);
+          try { (window as any).__landingTopProducts = products; } catch {}
           if (Array.isArray(data.sections)) {
             // Merge layout defaults so frontend reflects saved controls
             const mergedSections = data.sections.map((s: any, idx: number) => ({
@@ -194,6 +196,37 @@ const LandingPage: React.FC = () => {
   const [activeProduct, setActiveProduct] = useState<BackendProduct | null>(null);
 
   const closeModal = () => setActiveProduct(null);
+
+  // Listen for product modal open events from dynamic components
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const ce = e as CustomEvent<{ productId?: string; product?: BackendProduct }>;
+      const id = String(ce?.detail?.productId || '')
+      if (!id) return;
+      // Prefer product snapshot from the event if provided
+      if (ce?.detail?.product) {
+        setActiveProduct(ce.detail.product);
+        return;
+      }
+      // Try to find in featured or preview caches
+      let found: BackendProduct | undefined;
+      // @ts-ignore - we keep it internally even if not used later
+      const topLocal = (window as any).__landingTopProducts as BackendProduct[] | undefined;
+      if (Array.isArray(topLocal)) {
+        found = topLocal.find(p => String(p._id) === id);
+      }
+      if (!found) {
+        try {
+          const raw = localStorage.getItem('landingPreviewProducts');
+          const list = raw ? JSON.parse(raw) : [];
+          if (Array.isArray(list)) found = list.find((p: any) => String(p._id) === id);
+        } catch {}
+      }
+      if (found) setActiveProduct(found);
+    };
+    window.addEventListener('openProductModalById', handler as EventListener);
+    return () => window.removeEventListener('openProductModalById', handler as EventListener);
+  }, []);
   // Helpers for animation and component rendering (kept minimal; DynamicComponent can handle specifics)
 
 

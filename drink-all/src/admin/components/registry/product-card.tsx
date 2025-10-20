@@ -2,6 +2,7 @@ import React from 'react';
 import type { ComponentDefinition } from '../registry';
 
 const createProductCardRenderer = (props: any) => {
+  const product = props.product || null;
   const cardStyle: React.CSSProperties = {
     backgroundColor: props.backgroundColor || '#ffffff',
     borderRadius: props.borderRadius || 8,
@@ -57,14 +58,27 @@ const createProductCardRenderer = (props: any) => {
     marginTop: 'auto'
   };
 
+  const handleView = (e: React.MouseEvent) => {
+    e.preventDefault();
+    // Fire a custom event that public LandingPage can listen for to open modal
+    if (product && product._id) {
+      try {
+        const detail = { productId: product._id, product };
+        window.dispatchEvent(new CustomEvent('openProductModalById', { detail }));
+      } catch {}
+    }
+  };
+
   return (
     <div style={cardStyle}>
-      {props.showImage && <div style={imageStyle} />}
+      {props.showImage && (
+        product?.image ? (<img src={product.image} alt={product.name} style={imageStyle} />) : (<div style={imageStyle} />)
+      )}
       <div style={contentStyle}>
-        <h3 style={titleStyle}>Product Name</h3>
-        {props.showPrice && <div style={priceStyle}>$99.99</div>}
+        <h3 style={titleStyle}>{product?.name || 'Product Name'}</h3>
+        {props.showPrice && <div style={priceStyle}>{typeof product?.price === 'number' ? `$${product.price.toFixed(2)}` : '$99.99'}</div>}
         {props.showButton && (
-          <a href="#" style={buttonStyle}>
+          <a href="#" style={buttonStyle} onClick={handleView}>
             {props.buttonText || 'View Product'}
           </a>
         )}
@@ -78,6 +92,7 @@ export const productCardComponent: ComponentDefinition = {
   label: 'Product Card',
   category: 'Commerce',
   properties: [
+    { name: 'productId', type: 'text', label: 'Product ID', defaultValue: '' },
     { name: 'backgroundColor', type: 'color', label: 'Background Color', defaultValue: '#ffffff' },
     { name: 'borderRadius', type: 'number', label: 'Border Radius', defaultValue: 8, min: 0, max: 32 },
     { name: 'showShadow', type: 'boolean', label: 'Show Shadow', defaultValue: true },

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import registry from './registry';
 import './GenericEditor.css';
 import fetchWithRefresh, { API_BASE_URL } from '../../utils/apiService';
@@ -12,12 +12,49 @@ interface GenericEditorProps {
 const GenericEditor: React.FC<GenericEditorProps> = ({ type, value, onChange }) => {
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  // Product picker state (used when component has a `productId` property)
+  const [productList, setProductList] = useState<Array<{ _id: string; name: string; price?: number; image?: string }>>([]);
+  const [productSearch, setProductSearch] = useState<string>('');
+  const [loadingProducts, setLoadingProducts] = useState<boolean>(false);
+  const [productError, setProductError] = useState<string | null>(null);
   const definition = registry.get(type);
   if (!definition) return null;
 
   const handlePropertyChange = (name: string, propertyValue: any) => {
     onChange({ ...value, [name]: propertyValue });
   };
+
+  // Determine if this component exposes a productId field
+  const hasProductId = useMemo(() => definition.properties.some(p => p.name === 'productId'), [definition.properties]);
+
+  // Lazy-load products for selection
+  useEffect(() => {
+    if (!hasProductId) return;
+    let alive = true;
+    const loadProducts = async () => {
+      try {
+        setLoadingProducts(true);
+        setProductError(null);
+        const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/products`, { method: 'GET', headers: { 'Accept': 'application/json' } });
+        const json = await res.json();
+        const list = Array.isArray(json?.products) ? json.products : [];
+        if (alive) setProductList(list);
+      } catch (err) {
+        if (alive) setProductError((err as Error)?.message || 'Failed to load products');
+      } finally {
+        if (alive) setLoadingProducts(false);
+      }
+    };
+    if (productList.length === 0) loadProducts();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasProductId]);
+
+  const filteredProducts = useMemo(() => {
+    const q = productSearch.trim().toLowerCase();
+    if (!q) return productList;
+    return productList.filter(p => p.name?.toLowerCase().includes(q) || String(p._id).toLowerCase().includes(q));
+  }, [productList, productSearch]);
 
   return (
     <div className="generic-editor">
@@ -30,7 +67,57 @@ const GenericEditor: React.FC<GenericEditorProps> = ({ type, value, onChange }) 
           <div key={prop.name} className="property-row">
             <label htmlFor={prop.name}>{prop.label}</label>
             
-            {prop.type === 'text' && prop.name !== 'src' && (
+            {/* Special editor for selecting a Product for product-card */}
+            {prop.name === 'productId' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {loadingProducts && (
+                  <span style={{ fontSize: 12, color: '#6b7280' }}>Loading products…</span>
+                )}
+                {productError && (
+                  <span style={{ fontSize: 12, color: '#dc2626' }}>{productError}</span>
+                )}
+                <input
+                  type="text"
+                  placeholder="Search products by name or ID"
+                  value={productSearch}
+                  onChange={e => setProductSearch(e.target.value)}
+                />
+                <select
+                  id={prop.name}
+                  value={value[prop.name] ?? prop.defaultValue ?? ''}
+                  onChange={e => {
+                    const id = e.target.value;
+                    const selected = productList.find(p => String(p._id) === id) || null;
+                    onChange({
+                      ...value,
+                      [prop.name]: id,
+                      // Store a snapshot for preview rendering in the editor/preview iframe
+                      product: selected ? { ...selected } : undefined
+                    });
+                  }}
+                >
+                  <option value="">— Select a product —</option>
+                  {filteredProducts.map(p => (
+                    <option key={p._id} value={p._id}>
+                      {p.name} {typeof p.price === 'number' ? `($${p.price.toFixed(2)})` : ''}
+                    </option>
+                  ))}
+                </select>
+                {(value[prop.name] || value.product) && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    {value.product?.image && (
+                      <img src={value.product.image} alt={value.product.name} style={{ width: 32, height: 32, objectFit: 'cover', borderRadius: 4 }} />
+                    )}
+                    <span style={{ fontSize: 12, color: '#374151' }}>
+                      Selected: {value.product?.name || value[prop.name]}
+                    </span>
+                    <button type="button" style={{ marginLeft: 'auto' }} onClick={() => onChange({ ...value, [prop.name]: '', product: undefined })}>Clear</button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {prop.type === 'text' && prop.name !== 'src' && prop.name !== 'productId' && (
               <input
                 type="text"
                 id={prop.name}
