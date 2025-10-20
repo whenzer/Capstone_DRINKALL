@@ -38,6 +38,8 @@ const AdminLanding: React.FC = () => {
   // Recursive selection path for nested components (ids from root -> ... -> target)
   const [selectedPath, setSelectedPath] = useState<string[]>([]);
   const [compError, setCompError] = useState<string | null>(null);
+  // Preview scope: single active section (default) or full landing page
+  const [previewScope, setPreviewScope] = useState<'single'|'full'>('single');
   const moveSection = async (id: string, dir: -1 | 1) => {
     let next: Section[] = [];
     setSections((prev) => {
@@ -240,6 +242,8 @@ const AdminLanding: React.FC = () => {
                   localStorage.setItem('landingPreviewActiveSection', s.id);
                   if (window) {
                     window.postMessage({ type: 'landingPreview:setActiveSection', id: s.id }, '*');
+                    const w = iframeRef.current?.contentWindow;
+                    if (w) w.postMessage({ type: 'landingPreview:setActiveSection', id: s.id }, '*');
                   }
                 } catch {}
               }}
@@ -262,7 +266,11 @@ const AdminLanding: React.FC = () => {
               setActiveSectionId(id);
               try {
                 localStorage.setItem('landingPreviewActiveSection', id);
-                if (window) window.postMessage({ type: 'landingPreview:setActiveSection', id }, '*');
+                if (window) {
+                  window.postMessage({ type: 'landingPreview:setActiveSection', id }, '*');
+                  const w = iframeRef.current?.contentWindow;
+                  if (w) w.postMessage({ type: 'landingPreview:setActiveSection', id }, '*');
+                }
               } catch {}
               // Persist immediately so the section exists server-side
               try {
@@ -297,10 +305,18 @@ const AdminLanding: React.FC = () => {
                 try {
                   if (nextActive) {
                     localStorage.setItem('landingPreviewActiveSection', nextActive);
-                    if (window) window.postMessage({ type: 'landingPreview:setActiveSection', id: nextActive }, '*');
+                    if (window) {
+                      window.postMessage({ type: 'landingPreview:setActiveSection', id: nextActive }, '*');
+                      const w = iframeRef.current?.contentWindow;
+                      if (w) w.postMessage({ type: 'landingPreview:setActiveSection', id: nextActive }, '*');
+                    }
                   } else {
                     localStorage.removeItem('landingPreviewActiveSection');
-                    if (window) window.postMessage({ type: 'landingPreview:setActiveSection', id: '' }, '*');
+                    if (window) {
+                      window.postMessage({ type: 'landingPreview:setActiveSection', id: '' }, '*');
+                      const w = iframeRef.current?.contentWindow;
+                      if (w) w.postMessage({ type: 'landingPreview:setActiveSection', id: '' }, '*');
+                    }
                   }
                 } catch {}
                 try {
@@ -931,10 +947,35 @@ const AdminLanding: React.FC = () => {
           <button className={previewDevice === 'mobile' ? 'btn-primary' : 'btn-secondary'} onClick={() => setPreviewDevice('mobile')}>Mobile</button>
           <button className={previewDevice === 'tablet' ? 'btn-primary' : 'btn-secondary'} onClick={() => setPreviewDevice('tablet')}>Tablet</button>
           <button className={previewDevice === 'desktop' ? 'btn-primary' : 'btn-secondary'} onClick={() => setPreviewDevice('desktop')}>Desktop</button>
+          <div style={{ width: 1, background: '#eef2f7', margin: '0 6px' }} />
+          <button
+            className={previewScope === 'single' ? 'btn-primary' : 'btn-secondary'}
+            onClick={() => {
+              setPreviewScope('single');
+              if (activeSectionId) {
+                try {
+                  localStorage.setItem('landingPreviewActiveSection', activeSectionId);
+                  window.postMessage({ type: 'landingPreview:setActiveSection', id: activeSectionId }, '*');
+                  const w = iframeRef.current?.contentWindow; if (w) w.postMessage({ type: 'landingPreview:setActiveSection', id: activeSectionId }, '*');
+                } catch {}
+              }
+            }}
+          >Single section</button>
+          <button
+            className={previewScope === 'full' ? 'btn-primary' : 'btn-secondary'}
+            onClick={() => {
+              setPreviewScope('full');
+              try {
+                localStorage.removeItem('landingPreviewActiveSection');
+                window.postMessage({ type: 'landingPreview:setActiveSection', id: '' }, '*');
+                const w = iframeRef.current?.contentWindow; if (w) w.postMessage({ type: 'landingPreview:setActiveSection', id: '' }, '*');
+              } catch {}
+            }}
+          >Full page</button>
         </div>
         <iframe
           title="Landing Preview"
-          src="/?preview=1#products"
+          src="/?preview=1"
           style={{ width: deviceWidth ? deviceWidth : '100%', height: 900, border: 0, background: 'transparent', display: 'block', margin: '0 auto' }}
           ref={iframeRef}
         />

@@ -8,6 +8,7 @@ import GlobalFooter from '../components/GlobalFooter';
 import ProductModal from '../components/ProductModal';
 import { API_BASE_URL } from '../utils/apiService';
 import cocktailImage from '../assets/images/cocktails.jpg';
+import loadGoogleFonts from '../utils/loadGoogleFonts';
 
 interface BackendProduct {
   _id: string;
@@ -127,6 +128,28 @@ const LandingPage: React.FC = () => {
       window.removeEventListener('resize', postHeight);
     };
   }, [isPreview]);
+
+  // Ensure dynamic fonts used by sections are actually loaded so preview matches exactly
+  useEffect(() => {
+    try {
+      const families = new Set<string>();
+      families.add('Inter');
+      const walk = (list: any[]) => {
+        (list || []).forEach((c: any) => {
+          if (c?.type === 'text') {
+            const ffRaw = String(c?.props?.fontFamily || '').trim();
+            if (ffRaw) {
+              const first = ffRaw.split(',')[0]?.trim();
+              if (first) families.add(first);
+            }
+          }
+          if (Array.isArray(c?.children) && c.children.length) walk(c.children);
+        });
+      };
+      (sections || []).forEach((s: any) => walk(Array.isArray(s?.components) ? s.components : []));
+      loadGoogleFonts(Array.from(families));
+    } catch {}
+  }, [sections]);
 
   const [activeProduct, setActiveProduct] = useState<BackendProduct | null>(null);
 
@@ -399,7 +422,8 @@ const LandingPage: React.FC = () => {
 
   return (
     <div className="landing-page">
-      {!isPreview && <GlobalHeader />}
+      {/* Always render the site header so preview is pixel-accurate */}
+      <GlobalHeader />
 
       {error && (
         <div className="container" role="alert" style={{ color: '#b00020', marginTop: 16 }}>
@@ -413,9 +437,9 @@ const LandingPage: React.FC = () => {
         const bg = s?.background || {};
         const style: React.CSSProperties = (bg.mode === 'image' && bg.image) ? {
           backgroundImage: `url(${bg.image})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat',
-          position: 'relative', minHeight: typeof s.height === 'number' ? s.height : 720, height: isPreview ? (s.height || 720) : undefined
+          position: 'relative', minHeight: typeof s.height === 'number' ? s.height : 720
         } : {
-          background: bg.color || '#f5f5f5', position: 'relative', minHeight: typeof s.height === 'number' ? s.height : 720, height: isPreview ? (s.height || 720) : undefined
+          background: bg.color || '#f5f5f5', position: 'relative', minHeight: typeof s.height === 'number' ? s.height : 720
         };
         const comps = Array.isArray(s?.components) ? s.components : [];
         return (
@@ -444,7 +468,8 @@ const LandingPage: React.FC = () => {
       {/* Quick view modal */}
       {activeProduct && <ProductModal product={activeProduct} onClose={closeModal} initialShowReviews={false} />}
 
-      {!isPreview && <GlobalFooter />}
+      {/* Always render the site footer so preview is pixel-accurate */}
+      <GlobalFooter />
     </div>
   );
 };
