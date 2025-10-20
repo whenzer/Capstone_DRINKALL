@@ -21,6 +21,7 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
   const [showComponentChooser, setShowComponentChooser] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState<null | { kind: 'success' | 'error'; message?: string }>(null);
+  const [openComponents, setOpenComponents] = useState<Record<string, boolean>>({});
 
   const addComponent = (type: string, variant?: string) => {
     // Get component definition from registry
@@ -107,41 +108,65 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
       {/* Components */}
       <div className="editor-group">
         <h4>Components</h4>
-        {(section.components || []).map((c: any) => (
-          <div key={c.id} className="component-wrapper">
-            <div className="component-actions">
-              <button
-                className="btn-icon"
-                onClick={() => {
-                  onUpdate({
-                    components: section.components.filter((comp: any) => comp.id !== c.id)
-                  });
-                }}
-                title="Delete component"
-              >
-                ×
-              </button>
-            </div>
+        {(section.components || []).map((c: any, idx: number) => {
+          const isOpen = openComponents[c.id] ?? (idx === 0); // open first by default
+          return (
+            <div key={c.id} className="component-wrapper" style={{ border: '1px solid #eee', borderRadius: 8, marginBottom: 10 }}>
+              <div className="component-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', background: '#f9fafb', borderBottom: '1px solid #eee', borderTopLeftRadius: 8, borderTopRightRadius: 8 }}>
+                <button
+                  className="btn-icon"
+                  onClick={() => setOpenComponents(prev => ({ ...prev, [c.id]: !isOpen }))}
+                  title={isOpen ? 'Collapse' : 'Expand'}
+                  aria-label={isOpen ? 'Collapse component editor' : 'Expand component editor'}
+                >
+                  {isOpen ? '▾' : '▸'}
+                </button>
+                <div style={{ flex: 1, paddingLeft: 8, fontWeight: 600 }}>
+                  {c.type}
+                </div>
+                <div className="component-actions" style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    className="btn-icon"
+                    onClick={() => {
+                      onUpdate({
+                        components: section.components.filter((comp: any) => comp.id !== c.id)
+                      });
+                      setOpenComponents(prev => {
+                        const next = { ...prev };
+                        delete next[c.id];
+                        return next;
+                      });
+                    }}
+                    title="Delete component"
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
 
-            {/* Generic Component Editor */}
-            <GenericEditor
-              type={c.type}
-              value={c.props || {}}
-              onChange={(value) => {
-                const components = section.components.map((comp: any) => {
-                  if (comp.id === c.id) {
-                    return {
-                      ...comp,
-                      props: value
-                    };
-                  }
-                  return comp;
-                });
-                onUpdate({ components });
-              }}
-            />
-          </div>
-        ))}
+              {isOpen && (
+                <div className="component-body" style={{ padding: 12 }}>
+                  <GenericEditor
+                    type={c.type}
+                    value={c.props || {}}
+                    onChange={(value) => {
+                      const components = section.components.map((comp: any) => {
+                        if (comp.id === c.id) {
+                          return {
+                            ...comp,
+                            props: value
+                          };
+                        }
+                        return comp;
+                      });
+                      onUpdate({ components });
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       <div className="editor-group">

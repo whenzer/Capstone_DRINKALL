@@ -504,7 +504,10 @@ const AdminLanding: React.FC = () => {
                   setSections(norm);
                 }
               } catch (err) {
-                setError((err as Error)?.message || 'Failed to save section');
+                const msg = (err as Error)?.message || 'Failed to save section';
+                setError(msg);
+                // Propagate error to the caller so inline indicator can show it
+                throw new Error(msg);
               }
             }}
           />
