@@ -1,0 +1,90 @@
+import React from 'react';
+import registry from './registry';
+
+interface Props {
+    type: string;
+    props?: Record<string, any>;
+    layout?: {
+        posMode?: 'normal' | 'absolute';
+        x?: number;
+        y?: number;
+        align?: 'left' | 'center' | 'right';
+        width?: number;
+        widthUnit?: '%' | 'px';
+        height?: number;
+        heightUnit?: 'px' | 'auto';
+        zIndex?: number;
+    };
+    animation?: {
+        name?: string;
+        duration?: number;
+        delay?: number;
+        iteration?: number;
+    };
+    children?: Array<any>;
+}
+
+const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, animation = {}, children = [] }) => {
+    const definition = registry.get(type);
+    if (!definition) {
+        return <div style={{ color: '#999', fontSize: 14 }}>Unsupported component: {type}</div>;
+    }
+
+    // Calculate wrapper styles based on layout
+    const wrapperStyle: React.CSSProperties = {};
+    if (layout?.posMode === 'absolute') {
+        Object.assign(wrapperStyle, {
+            position: 'absolute',
+            left: `${layout.x ?? 0}%`,
+            top: `${layout.y ?? 0}%`,
+            zIndex: layout?.zIndex ?? 1,
+        });
+    }
+
+    // Apply width/height
+    if (typeof layout?.width === 'number' && layout.width > 0) {
+        const wu = layout.widthUnit === 'px' ? 'px' : '%';
+        wrapperStyle.width = `${layout.width}${wu}`;
+    }
+    if (typeof layout?.height === 'number' && layout.height > 0) {
+        const hu = layout.heightUnit === 'auto' ? null : 'px';
+        wrapperStyle.height = hu ? `${layout.height}${hu}` : 'auto';
+    } else if (layout?.heightUnit === 'auto') {
+        wrapperStyle.height = 'auto';
+    }
+
+    // Apply animations
+    if (animation?.name) {
+        const duration = typeof animation.duration === 'number' ? animation.duration : 0.6;
+        const delay = typeof animation.delay === 'number' ? animation.delay : 0;
+        const iteration = typeof animation.iteration === 'number' ? animation.iteration : 1;
+        Object.assign(wrapperStyle, {
+            animationName: animation.name,
+            animationDuration: `${duration}s`,
+            animationDelay: `${delay}s`,
+            animationIterationCount: iteration,
+            animationFillMode: 'both',
+            animationTimingFunction: 'ease-out',
+            willChange: 'opacity, transform'
+        });
+    }
+
+    // Render the component using the registry's render function
+    const rendered = definition.render({
+        ...props,
+        children: children.map(child => (
+            <DynamicComponent
+                key={child.id || child.componentId}
+                type={child.type}
+                props={child.props}
+                layout={child.layout}
+                animation={child.animation}
+                children={child.children}
+            />
+        ))
+    });
+
+    return <div style={wrapperStyle}>{rendered}</div>;
+};
+
+export default DynamicComponent;

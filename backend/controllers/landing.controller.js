@@ -9,6 +9,16 @@ const mapSectionOut = (s) => {
         return {
             id: String(cc.componentId || cc.id || ''),
             type: cc.type,
+            properties: Array.isArray(cc.properties) ? cc.properties.map(p => ({
+                name: p.name,
+                type: p.type,
+                label: p.label,
+                defaultValue: p.defaultValue,
+                options: Array.isArray(p.options) ? p.options : undefined,
+                min: typeof p.min === 'number' ? p.min : undefined,
+                max: typeof p.max === 'number' ? p.max : undefined,
+                step: typeof p.step === 'number' ? p.step : undefined
+            })) : [],
             props: (cc.props && typeof cc.props === 'object') ? cc.props : {},
             layout: {
                 posMode: ['normal','absolute'].includes(cc?.layout?.posMode) ? cc.layout.posMode : 'normal',
