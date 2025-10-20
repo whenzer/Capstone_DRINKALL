@@ -57,12 +57,14 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
     if (animation?.name) {
         const duration = typeof animation.duration === 'number' ? animation.duration : 0.6;
         const delay = typeof animation.delay === 'number' ? animation.delay : 0;
-        const iteration = typeof animation.iteration === 'number' ? animation.iteration : 1;
+        const iteration = (typeof animation.iteration === 'number' || String(animation.iteration).toLowerCase() === 'infinite')
+          ? (String(animation.iteration).toLowerCase() === 'infinite' ? 'infinite' : animation.iteration)
+          : 1;
         Object.assign(wrapperStyle, {
             animationName: animation.name,
             animationDuration: `${duration}s`,
             animationDelay: `${delay}s`,
-            animationIterationCount: iteration,
+            animationIterationCount: String(iteration),
             animationFillMode: 'both',
             animationTimingFunction: 'ease-out',
             willChange: 'opacity, transform'

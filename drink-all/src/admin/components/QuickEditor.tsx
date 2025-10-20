@@ -41,6 +41,8 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
       type,
       props: {
         ...defaultProps,
+        // common default for all components
+        opacity: 1,
         ...(variant ? { variant } : {})
       },
       layout: {
@@ -250,6 +252,106 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
                 </div>
                 {isOpen && (
                   <div className="component-body" style={{ padding: 12 }}>
+                    {/* Common properties for all components */}
+                    <div className="editor-group" style={{ marginBottom: 12 }}>
+                      <h5 style={{ margin: '6px 0 8px' }}>Common</h5>
+                      {/* Opacity */}
+                      <div className="editor-row" style={{ alignItems: 'center' }}>
+                        <label style={{ minWidth: 100 }}>Opacity</label>
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={Math.round(((comp.props?.opacity ?? 1) as number) * 100)}
+                          onChange={(e) => {
+                            const pct = Number(e.target.value);
+                            const val = Math.max(0, Math.min(100, pct)) / 100;
+                            updatePropsById(comp.id, { ...(comp.props || {}), opacity: val });
+                          }}
+                          style={{ flex: 1, margin: '0 8px' }}
+                        />
+                        <div style={{ width: 42, textAlign: 'right', color: '#555' }}>{Math.round(((comp.props?.opacity ?? 1) as number) * 100)}%</div>
+                      </div>
+
+                      {/* Animation */}
+                      <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8, alignItems: 'center' }}>
+                        <div>
+                          <label>Animation</label>
+                          <select
+                            value={comp.animation?.name || ''}
+                            onChange={(e) => {
+                              const name = e.target.value;
+                              const curr = comp.animation || {};
+                              const next = { name, duration: curr.duration ?? 0.6, delay: curr.delay ?? 0, iteration: curr.iteration ?? 1 };
+                              // embed into component object (not props)
+                              const updateRec = (list: any[]): any[] => list.map((c: any) => {
+                                if (c.id === comp.id) return { ...c, animation: next };
+                                if (Array.isArray(c.children) && c.children.length) return { ...c, children: updateRec(c.children) };
+                                return c;
+                              });
+                              onUpdate({ components: updateRec(section.components || []) });
+                            }}
+                            style={{ width: '100%' }}
+                          >
+                            <option value="">None</option>
+                            <option value="fadeIn">Fade In</option>
+                            <option value="slideUp">Slide Up</option>
+                            <option value="slideDown">Slide Down</option>
+                            <option value="zoomIn">Zoom In</option>
+                            <option value="bounceIn">Bounce In</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label>Duration (s)</label>
+                          <input
+                            type="number"
+                            min={0}
+                            step={0.1}
+                            value={typeof comp.animation?.duration === 'number' ? comp.animation.duration : 0.6}
+                            onChange={(e) => {
+                              const val = Number(e.target.value);
+                              const curr = comp.animation || {};
+                              const next = { ...curr, duration: isNaN(val) ? 0.6 : val };
+                              const updateRec = (list: any[]): any[] => list.map((c: any) => c.id === comp.id ? { ...c, animation: next } : (Array.isArray(c.children) && c.children.length ? { ...c, children: updateRec(c.children) } : c));
+                              onUpdate({ components: updateRec(section.components || []) });
+                            }}
+                          />
+                        </div>
+                        <div>
+                          <label>Delay (s)</label>
+                          <input
+                            type="number"
+                            min={0}
+                            step={0.1}
+                            value={typeof comp.animation?.delay === 'number' ? comp.animation.delay : 0}
+                            onChange={(e) => {
+                              const val = Number(e.target.value);
+                              const curr = comp.animation || {};
+                              const next = { ...curr, delay: isNaN(val) ? 0 : val };
+                              const updateRec = (list: any[]): any[] => list.map((c: any) => c.id === comp.id ? { ...c, animation: next } : (Array.isArray(c.children) && c.children.length ? { ...c, children: updateRec(c.children) } : c));
+                              onUpdate({ components: updateRec(section.components || []) });
+                            }}
+                          />
+                        </div>
+                        <div>
+                          <label>Iterations</label>
+                          <input
+                            type="text"
+                            value={String((comp.animation?.iteration ?? 1))}
+                            onChange={(e) => {
+                              const raw = e.target.value.trim();
+                              const nextIter = raw.toLowerCase() === 'infinite' ? 'infinite' : (Number.isFinite(Number(raw)) ? Number(raw) : 1);
+                              const curr = comp.animation || {};
+                              const next = { ...curr, iteration: nextIter } as any;
+                              const updateRec = (list: any[]): any[] => list.map((c: any) => c.id === comp.id ? { ...c, animation: next } : (Array.isArray(c.children) && c.children.length ? { ...c, children: updateRec(c.children) } : c));
+                              onUpdate({ components: updateRec(section.components || []) });
+                            }}
+                            placeholder="1 or infinite"
+                          />
+                        </div>
+                      </div>
+                    </div>
                     {comp.type === 'container' ? (
                       <>
                         <div className="editor-group">

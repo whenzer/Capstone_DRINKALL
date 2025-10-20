@@ -3,6 +3,7 @@ import 'react-lazy-load-image-component/src/effects/blur.css';
 // import { useNavigate } from 'react-router-dom';
 import '../styles/landingPage.css';
 import '../styles/dynamic-section.css';
+import '../styles/animations.css';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
 import ProductModal from '../components/ProductModal';

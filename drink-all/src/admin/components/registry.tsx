@@ -61,7 +61,8 @@ const createTextRenderer = (props: any) => {
     textAlign: props.align || 'left',
     fontFamily: props.fontFamily || 'inherit',
     fontWeight: props.weight || '400',
-    lineHeight: props.lineHeight || 1.5
+    lineHeight: props.lineHeight || 1.5,
+    opacity: props.opacity ?? 1
   } as const;
   
   return React.createElement(Tag, { style }, props.text || 'New text');
@@ -208,7 +209,8 @@ const createProductsRenderer = (props: any) => {
     style: {
       padding: '1rem',
       backgroundColor: '#f9fafb',
-      borderRadius: '0.5rem'
+      borderRadius: '0.5rem',
+      opacity: props.opacity ?? 1
     },
     children: [
       React.createElement('div', { key: 'title', style: { marginBottom: '0.5rem' } }, 
@@ -362,6 +364,7 @@ registry.register({
       maxWidth: layout.containerWidth === 'narrow' ? '800px' : (layout.containerWidth === 'contained' ? '1200px' : '100%'),
       margin: '0 auto',
       position: 'relative',
+      opacity: (props as any)?.opacity ?? 1,
       ...bgStyle
     };
 
@@ -442,6 +445,7 @@ registry.register({
       maxWidth: layout.containerWidth === 'narrow' ? '800px' : (layout.containerWidth === 'contained' ? '1200px' : '100%'),
       margin: '0 auto',
       position: 'relative',
+      opacity: (props as any)?.opacity ?? 1,
       ...bgStyle
     };
 
