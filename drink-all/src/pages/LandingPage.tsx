@@ -289,11 +289,13 @@ const LandingPage: React.FC = () => {
       const v = c.props?.variant || 'p';
       const style: React.CSSProperties = {
         color: c.props?.color || '#111',
-        fontSize: c.props?.size || 16,
+        fontSize: typeof c.props?.size === 'number' ? `${c.props.size}px` : '16px',
         textAlign: c.props?.align || 'left',
         maxWidth: 960,
         margin: '8px auto',
-        fontFamily: c.props?.fontFamily || undefined,
+        fontFamily: c.props?.fontFamily || 'inherit',
+        fontWeight: typeof c.props?.weight === 'number' ? c.props.weight : undefined,
+        lineHeight: typeof c.props?.lineHeight === 'number' ? c.props.lineHeight : undefined,
         width: layout?.posMode === 'absolute' && layout?.width ? `${layout.width}%` : undefined,
         height: layout?.posMode === 'absolute' && layout?.height ? `${layout.height}px` : undefined,
         ...innerBase,
@@ -317,11 +319,18 @@ const LandingPage: React.FC = () => {
       if (layout?.posMode === 'absolute') Object.assign(style, { margin: 0 });
       node = <div style={style} aria-hidden />;
     } else if (type === 'image') {
+      // For images, we need to carefully handle width/height from layout
+      const wu = (layout as any).widthUnit === 'px' ? 'px' : '%';
+      const hu = (layout as any).heightUnit === 'auto' ? 'auto' : 'px';
+      const width = typeof layout?.width === 'number' && layout.width > 0 ? `${layout.width}${wu}` : '100%';
+      const height = typeof layout?.height === 'number' && layout.height > 0 ? `${layout.height}${hu}` : ((layout as any).heightUnit === 'auto' ? 'auto' : '320px');
+      
       const styleWrap: React.CSSProperties = {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        // width/height taken from wrapperStyle if provided; default to 100% width
+        width,
+        height,
         margin: layout?.posMode === 'absolute' ? 0 : '12px auto',
         ...innerBase,
       };
@@ -331,11 +340,11 @@ const LandingPage: React.FC = () => {
         objectFit: c.props?.fit || 'cover',
         opacity: typeof c.props?.opacity === 'number' ? c.props.opacity : 1,
         display: 'block',
+        borderRadius: '8px', // Optional: adds slight rounding to images
       };
       const src = (c.props?.src || '').trim();
       node = (
         <div style={styleWrap}>
-          {/* Using regular img to keep it simple here */}
           <img src={src} alt={c.props?.alt || ''} style={styleImg} />
         </div>
       );
