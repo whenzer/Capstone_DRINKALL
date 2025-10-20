@@ -16,6 +16,241 @@ interface QuickEditorProps {
   onSave?: () => Promise<void> | void;
 }
 
+// Hoisted recursive component editor to keep a stable component identity across renders
+type Comp = any;
+interface ComponentEditorProps {
+  comp: Comp;
+  index: number;
+  isOpen: boolean;
+  setOpen: (id: string, open: boolean) => void;
+  reorderById: (id: string, dir: -1 | 1) => void;
+  removeById: (id: string) => void;
+  updatePropsById: (id: string, newProps: Record<string, any>) => void;
+  updateComponentById: (id: string, updater: (c: any) => any) => void;
+  setChildChooserFor: (id: string) => void;
+}
+
+const ComponentEditor: React.FC<ComponentEditorProps> = ({
+  comp,
+  index,
+  isOpen,
+  setOpen,
+  reorderById,
+  removeById,
+  updatePropsById,
+  updateComponentById,
+  setChildChooserFor,
+}) => {
+  return (
+    <div className="component-wrapper" style={{ border: '1px solid #eee', borderRadius: 8, marginBottom: 10 }}>
+      <div className="component-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', background: '#f9fafb', borderBottom: '1px solid #eee', borderTopLeftRadius: 8, borderTopRightRadius: 8 }}>
+        <button
+          className="btn-icon"
+          onClick={() => setOpen(comp.id, !isOpen)}
+          title={isOpen ? 'Collapse' : 'Expand'}
+          aria-label={isOpen ? 'Collapse component editor' : 'Expand component editor'}
+        >
+          {isOpen ? '▾' : '▸'}
+        </button>
+        <div style={{ flex: 1, paddingLeft: 8, fontWeight: 600 }}>
+          {comp.type}
+        </div>
+        <div className="component-actions" style={{ display: 'flex', gap: 6 }}>
+          <button className="btn-icon" title="Move up" onClick={() => reorderById(comp.id, -1)}>↑</button>
+          <button className="btn-icon" title="Move down" onClick={() => reorderById(comp.id, 1)}>↓</button>
+          <button className="btn-icon" onClick={() => removeById(comp.id)} title="Delete component">×</button>
+        </div>
+      </div>
+      {isOpen && (
+        <div className="component-body" style={{ padding: 12 }}>
+          {/* Common properties for all components */}
+          <div className="editor-group" style={{ marginBottom: 12 }}>
+            <h5 style={{ margin: '6px 0 8px' }}>Common</h5>
+            {/* Click Link */}
+            <div className="editor-row" style={{ alignItems: 'center', gap: 8 }}>
+              <label style={{ minWidth: 100 }}>Link (on click)</label>
+              <input
+                type="text"
+                placeholder="https://example.com or /shop"
+                value={String(comp.props?.onClickUrl ?? '')}
+                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), onClickUrl: e.target.value })}
+                style={{ flex: 1 }}
+              />
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <input
+                  type="checkbox"
+                  checked={!!comp.props?.onClickNewTab}
+                  onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), onClickNewTab: e.target.checked })}
+                />
+                New tab
+              </label>
+            </div>
+            {/* Opacity */}
+            <div className="editor-row" style={{ alignItems: 'center' }}>
+              <label style={{ minWidth: 100 }}>Opacity</label>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={Math.round(((comp.props?.opacity ?? 1) as number) * 100)}
+                onChange={(e) => {
+                  const pct = Number(e.target.value);
+                  const val = Math.max(0, Math.min(100, pct)) / 100;
+                  updatePropsById(comp.id, { ...(comp.props || {}), opacity: val });
+                }}
+                style={{ flex: 1, margin: '0 8px' }}
+              />
+              <div style={{ width: 42, textAlign: 'right', color: '#555' }}>{Math.round(((comp.props?.opacity ?? 1) as number) * 100)}%</div>
+            </div>
+
+            {/* Animation */}
+            <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8, alignItems: 'center' }}>
+              <div>
+                <label>Animation</label>
+                <select
+                  value={comp.animation?.name || ''}
+                  onChange={(e) => {
+                    const name = e.target.value;
+                    const curr = comp.animation || {};
+                    const next = { name, duration: curr.duration ?? 0.6, delay: curr.delay ?? 0, iteration: curr.iteration ?? 1 };
+                    updateComponentById(comp.id, (c) => ({ ...c, animation: next }));
+                  }}
+                  style={{ width: '100%' }}
+                >
+                  <option value="">None</option>
+                  <option value="fadeIn">Fade In</option>
+                  <option value="slideUp">Slide Up</option>
+                  <option value="slideDown">Slide Down</option>
+                  <option value="zoomIn">Zoom In</option>
+                  <option value="bounceIn">Bounce In</option>
+                </select>
+              </div>
+              <div>
+                <label>Duration (s)</label>
+                <input
+                  type="number"
+                  min={0}
+                  step={0.1}
+                  value={typeof comp.animation?.duration === 'number' ? comp.animation.duration : 0.6}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    const curr = comp.animation || {};
+                    const next = { ...curr, duration: isNaN(val) ? 0.6 : val };
+                    updateComponentById(comp.id, (c) => ({ ...c, animation: next }));
+                  }}
+                />
+              </div>
+              <div>
+                <label>Delay (s)</label>
+                <input
+                  type="number"
+                  min={0}
+                  step={0.1}
+                  value={typeof comp.animation?.delay === 'number' ? comp.animation.delay : 0}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    const curr = comp.animation || {};
+                    const next = { ...curr, delay: isNaN(val) ? 0 : val };
+                    updateComponentById(comp.id, (c) => ({ ...c, animation: next }));
+                  }}
+                />
+              </div>
+              <div>
+                <label>Iterations</label>
+                <input
+                  type="text"
+                  value={String((comp.animation?.iteration ?? 1))}
+                  onChange={(e) => {
+                    const raw = e.target.value.trim();
+                    const nextIter = raw.toLowerCase() === 'infinite' ? 'infinite' : (Number.isFinite(Number(raw)) ? Number(raw) : 1);
+                    const curr = comp.animation || {};
+                    const next = { ...curr, iteration: nextIter } as any;
+                    updateComponentById(comp.id, (c) => ({ ...c, animation: next }));
+                  }}
+                  placeholder="1 or infinite"
+                />
+              </div>
+            </div>
+          </div>
+
+          {comp.type === 'container' ? (
+            <>
+              <div className="editor-group">
+                <h5 style={{ margin: '6px 0 8px' }}>Container Layout</h5>
+                <SectionLayoutEditor
+                  value={comp.props?.layout || {}}
+                  onChange={(layoutVal) => updatePropsById(comp.id, { ...(comp.props || {}), layout: layoutVal })}
+                />
+              </div>
+
+              <div className="editor-group">
+                <h5 style={{ margin: '6px 0 8px' }}>Container Background</h5>
+                <BackgroundEditor
+                  value={comp.props?.background || { mode: 'color', color: '#ffffff', image: null }}
+                  onChange={(bg) => updatePropsById(comp.id, { ...(comp.props || {}), background: bg })}
+                />
+                <div className="editor-field" style={{ marginTop: 8 }}>
+                  <label>Corner Radius (px)</label>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    <div>
+                      <small>Top Left</small>
+                      <input type="number" min={0} max={64} value={comp.props?.style?.borderRadius?.topLeft ?? 0} onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), style: { ...(comp.props?.style || {}), borderRadius: { ...(comp.props?.style?.borderRadius || {}), topLeft: Number(e.target.value) } } })} />
+                    </div>
+                    <div>
+                      <small>Top Right</small>
+                      <input type="number" min={0} max={64} value={comp.props?.style?.borderRadius?.topRight ?? 0} onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), style: { ...(comp.props?.style || {}), borderRadius: { ...(comp.props?.style?.borderRadius || {}), topRight: Number(e.target.value) } } })} />
+                    </div>
+                    <div>
+                      <small>Bottom Right</small>
+                      <input type="number" min={0} max={64} value={comp.props?.style?.borderRadius?.bottomRight ?? 0} onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), style: { ...(comp.props?.style || {}), borderRadius: { ...(comp.props?.style?.borderRadius || {}), bottomRight: Number(e.target.value) } } })} />
+                    </div>
+                    <div>
+                      <small>Bottom Left</small>
+                      <input type="number" min={0} max={64} value={comp.props?.style?.borderRadius?.bottomLeft ?? 0} onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), style: { ...(comp.props?.style || {}), borderRadius: { ...(comp.props?.style?.borderRadius || {}), bottomLeft: Number(e.target.value) } } })} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="editor-group">
+                <h5 style={{ margin: '10px 0 8px' }}>Children</h5>
+                {(Array.isArray(comp.children) ? comp.children : []).map((child: any, cidx: number) => (
+                  <ComponentEditor
+                    key={child.id}
+                    comp={child}
+                    index={cidx}
+                    isOpen={!!isOpen}
+                    setOpen={(id, open) => setOpen(id, open)}
+                    reorderById={reorderById}
+                    removeById={removeById}
+                    updatePropsById={updatePropsById}
+                    updateComponentById={updateComponentById}
+                    setChildChooserFor={setChildChooserFor}
+                  />
+                ))}
+                <button
+                  className="btn-secondary"
+                  style={{ width: '100%', marginTop: 8 }}
+                  onClick={() => setChildChooserFor(comp.id)}
+                >
+                  + Add Child Component
+                </button>
+              </div>
+            </>
+          ) : (
+            <GenericEditor
+              type={comp.type}
+              value={comp.props || {}}
+              onChange={(value) => updatePropsById(comp.id, value)}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
 // A simplified editor focused on common tasks
 const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) => {
   const [showComponentChooser, setShowComponentChooser] = useState(false);
@@ -107,17 +342,15 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
   };
 
   const updatePropsById = (targetId: string, newProps: Record<string, any>) => {
-    const updateRec = (list: any[]): any[] => {
-      return (list || []).map((comp: any) => {
-        if (comp.id === targetId) {
-          return { ...comp, props: newProps };
-        }
-        if (Array.isArray(comp.children) && comp.children.length) {
-          return { ...comp, children: updateRec(comp.children) };
-        }
-        return comp;
-      });
-    };
+    updateComponentById(targetId, (comp) => ({ ...comp, props: newProps }));
+  };
+
+  const updateComponentById = (targetId: string, updater: (c: any) => any) => {
+    const updateRec = (list: any[]): any[] => (list || []).map((comp: any) => {
+      if (comp.id === targetId) return updater(comp);
+      if (Array.isArray(comp.children) && comp.children.length) return { ...comp, children: updateRec(comp.children) };
+      return comp;
+    });
     onUpdate({ components: updateRec(section.components || []) });
   };
 
@@ -229,217 +462,20 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
       {/* Components */}
       <div className="editor-group">
         <h4>Components</h4>
-        {(() => {
-          const ComponentEditor: React.FC<{ comp: any; index: number }> = ({ comp, index }) => {
-            const isOpen = openComponents[comp.id] ?? (index === 0);
-            return (
-              <div className="component-wrapper" style={{ border: '1px solid #eee', borderRadius: 8, marginBottom: 10 }}>
-                <div className="component-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', background: '#f9fafb', borderBottom: '1px solid #eee', borderTopLeftRadius: 8, borderTopRightRadius: 8 }}>
-                  <button
-                    className="btn-icon"
-                    onClick={() => setOpenComponents(prev => ({ ...prev, [comp.id]: !isOpen }))}
-                    title={isOpen ? 'Collapse' : 'Expand'}
-                    aria-label={isOpen ? 'Collapse component editor' : 'Expand component editor'}
-                  >
-                    {isOpen ? '▾' : '▸'}
-                  </button>
-                  <div style={{ flex: 1, paddingLeft: 8, fontWeight: 600 }}>
-                    {comp.type}
-                  </div>
-                  <div className="component-actions" style={{ display: 'flex', gap: 6 }}>
-                    <button className="btn-icon" title="Move up" onClick={() => reorderById(comp.id, -1)}>↑</button>
-                    <button className="btn-icon" title="Move down" onClick={() => reorderById(comp.id, 1)}>↓</button>
-                    <button className="btn-icon" onClick={() => removeComponentById(comp.id)} title="Delete component">×</button>
-                  </div>
-                </div>
-                {isOpen && (
-                  <div className="component-body" style={{ padding: 12 }}>
-                    {/* Common properties for all components */}
-                    <div className="editor-group" style={{ marginBottom: 12 }}>
-                      <h5 style={{ margin: '6px 0 8px' }}>Common</h5>
-                      {/* Click Link */}
-                      <div className="editor-row" style={{ alignItems: 'center', gap: 8 }}>
-                        <label style={{ minWidth: 100 }}>Link (on click)</label>
-                        <input
-                          type="text"
-                          placeholder="https://example.com or /shop"
-                          value={String(comp.props?.onClickUrl ?? '')}
-                          onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), onClickUrl: e.target.value })}
-                          style={{ flex: 1 }}
-                        />
-                        <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <input
-                            type="checkbox"
-                            checked={!!comp.props?.onClickNewTab}
-                            onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), onClickNewTab: e.target.checked })}
-                          />
-                          New tab
-                        </label>
-                      </div>
-                      {/* Opacity */}
-                      <div className="editor-row" style={{ alignItems: 'center' }}>
-                        <label style={{ minWidth: 100 }}>Opacity</label>
-                        <input
-                          type="range"
-                          min={0}
-                          max={100}
-                          step={1}
-                          value={Math.round(((comp.props?.opacity ?? 1) as number) * 100)}
-                          onChange={(e) => {
-                            const pct = Number(e.target.value);
-                            const val = Math.max(0, Math.min(100, pct)) / 100;
-                            updatePropsById(comp.id, { ...(comp.props || {}), opacity: val });
-                          }}
-                          style={{ flex: 1, margin: '0 8px' }}
-                        />
-                        <div style={{ width: 42, textAlign: 'right', color: '#555' }}>{Math.round(((comp.props?.opacity ?? 1) as number) * 100)}%</div>
-                      </div>
-
-                      {/* Animation */}
-                      <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8, alignItems: 'center' }}>
-                        <div>
-                          <label>Animation</label>
-                          <select
-                            value={comp.animation?.name || ''}
-                            onChange={(e) => {
-                              const name = e.target.value;
-                              const curr = comp.animation || {};
-                              const next = { name, duration: curr.duration ?? 0.6, delay: curr.delay ?? 0, iteration: curr.iteration ?? 1 };
-                              // embed into component object (not props)
-                              const updateRec = (list: any[]): any[] => list.map((c: any) => {
-                                if (c.id === comp.id) return { ...c, animation: next };
-                                if (Array.isArray(c.children) && c.children.length) return { ...c, children: updateRec(c.children) };
-                                return c;
-                              });
-                              onUpdate({ components: updateRec(section.components || []) });
-                            }}
-                            style={{ width: '100%' }}
-                          >
-                            <option value="">None</option>
-                            <option value="fadeIn">Fade In</option>
-                            <option value="slideUp">Slide Up</option>
-                            <option value="slideDown">Slide Down</option>
-                            <option value="zoomIn">Zoom In</option>
-                            <option value="bounceIn">Bounce In</option>
-                          </select>
-                        </div>
-                        <div>
-                          <label>Duration (s)</label>
-                          <input
-                            type="number"
-                            min={0}
-                            step={0.1}
-                            value={typeof comp.animation?.duration === 'number' ? comp.animation.duration : 0.6}
-                            onChange={(e) => {
-                              const val = Number(e.target.value);
-                              const curr = comp.animation || {};
-                              const next = { ...curr, duration: isNaN(val) ? 0.6 : val };
-                              const updateRec = (list: any[]): any[] => list.map((c: any) => c.id === comp.id ? { ...c, animation: next } : (Array.isArray(c.children) && c.children.length ? { ...c, children: updateRec(c.children) } : c));
-                              onUpdate({ components: updateRec(section.components || []) });
-                            }}
-                          />
-                        </div>
-                        <div>
-                          <label>Delay (s)</label>
-                          <input
-                            type="number"
-                            min={0}
-                            step={0.1}
-                            value={typeof comp.animation?.delay === 'number' ? comp.animation.delay : 0}
-                            onChange={(e) => {
-                              const val = Number(e.target.value);
-                              const curr = comp.animation || {};
-                              const next = { ...curr, delay: isNaN(val) ? 0 : val };
-                              const updateRec = (list: any[]): any[] => list.map((c: any) => c.id === comp.id ? { ...c, animation: next } : (Array.isArray(c.children) && c.children.length ? { ...c, children: updateRec(c.children) } : c));
-                              onUpdate({ components: updateRec(section.components || []) });
-                            }}
-                          />
-                        </div>
-                        <div>
-                          <label>Iterations</label>
-                          <input
-                            type="text"
-                            value={String((comp.animation?.iteration ?? 1))}
-                            onChange={(e) => {
-                              const raw = e.target.value.trim();
-                              const nextIter = raw.toLowerCase() === 'infinite' ? 'infinite' : (Number.isFinite(Number(raw)) ? Number(raw) : 1);
-                              const curr = comp.animation || {};
-                              const next = { ...curr, iteration: nextIter } as any;
-                              const updateRec = (list: any[]): any[] => list.map((c: any) => c.id === comp.id ? { ...c, animation: next } : (Array.isArray(c.children) && c.children.length ? { ...c, children: updateRec(c.children) } : c));
-                              onUpdate({ components: updateRec(section.components || []) });
-                            }}
-                            placeholder="1 or infinite"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                    {comp.type === 'container' ? (
-                      <>
-                        <div className="editor-group">
-                          <h5 style={{ margin: '6px 0 8px' }}>Container Layout</h5>
-                          <SectionLayoutEditor
-                            value={comp.props?.layout || {}}
-                            onChange={(layoutVal) => updatePropsById(comp.id, { ...(comp.props || {}), layout: layoutVal })}
-                          />
-                        </div>
-                        <div className="editor-group">
-                          <h5 style={{ margin: '6px 0 8px' }}>Container Background</h5>
-                          <BackgroundEditor
-                            value={comp.props?.background || { mode: 'color', color: '#ffffff', image: null }}
-                            onChange={(bg) => updatePropsById(comp.id, { ...(comp.props || {}), background: bg })}
-                          />
-                          <div className="editor-field" style={{ marginTop: 8 }}>
-                            <label>Corner Radius (px)</label>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                              <div>
-                                <small>Top Left</small>
-                                <input type="number" min={0} max={64} value={comp.props?.style?.borderRadius?.topLeft ?? 0} onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), style: { ...(comp.props?.style || {}), borderRadius: { ...(comp.props?.style?.borderRadius || {}), topLeft: Number(e.target.value) } } })} />
-                              </div>
-                              <div>
-                                <small>Top Right</small>
-                                <input type="number" min={0} max={64} value={comp.props?.style?.borderRadius?.topRight ?? 0} onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), style: { ...(comp.props?.style || {}), borderRadius: { ...(comp.props?.style?.borderRadius || {}), topRight: Number(e.target.value) } } })} />
-                              </div>
-                              <div>
-                                <small>Bottom Right</small>
-                                <input type="number" min={0} max={64} value={comp.props?.style?.borderRadius?.bottomRight ?? 0} onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), style: { ...(comp.props?.style || {}), borderRadius: { ...(comp.props?.style?.borderRadius || {}), bottomRight: Number(e.target.value) } } })} />
-                              </div>
-                              <div>
-                                <small>Bottom Left</small>
-                                <input type="number" min={0} max={64} value={comp.props?.style?.borderRadius?.bottomLeft ?? 0} onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), style: { ...(comp.props?.style || {}), borderRadius: { ...(comp.props?.style?.borderRadius || {}), bottomLeft: Number(e.target.value) } } })} />
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                        <div className="editor-group">
-                          <h5 style={{ margin: '10px 0 8px' }}>Children</h5>
-                          {(Array.isArray(comp.children) ? comp.children : []).map((child: any, cidx: number) => (
-                            <ComponentEditor key={child.id} comp={child} index={cidx} />
-                          ))}
-                          <button
-                            className="btn-secondary"
-                            style={{ width: '100%', marginTop: 8 }}
-                            onClick={() => setChildChooserFor(comp.id)}
-                          >
-                            + Add Child Component
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <GenericEditor
-                        type={comp.type}
-                        value={comp.props || {}}
-                        onChange={(value) => updatePropsById(comp.id, value)}
-                      />
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          };
-          return (section.components || []).map((c: any, idx: number) => (
-            <ComponentEditor key={c.id} comp={c} index={idx} />
-          ));
-        })()}
+        {(section.components || []).map((c: any, idx: number) => (
+          <ComponentEditor
+            key={c.id}
+            comp={c}
+            index={idx}
+            isOpen={openComponents[c.id] ?? (idx === 0)}
+            setOpen={(id, open) => setOpenComponents(prev => ({ ...prev, [id]: open }))}
+            reorderById={reorderById}
+            removeById={removeComponentById}
+            updatePropsById={updatePropsById}
+            updateComponentById={updateComponentById}
+            setChildChooserFor={(id) => setChildChooserFor(id)}
+          />
+        ))}
       </div>
 
       <div className="editor-group">
