@@ -1,5 +1,38 @@
 import Product from '../models/product.model.js';
-import SiteConfig from '../models/siteconfig.model.js';
+import Section from '../models/siteconfig.model.js';
+
+// Helper: map a section subdocument/object to a flat, whitelisted response shape
+const mapSectionOut = (s) => {
+    const obj = (s && typeof s.toObject === 'function') ? s.toObject() : (s || {});
+    const components = Array.isArray(obj.components) ? obj.components.map((c) => {
+        const cc = (c && typeof c.toObject === 'function') ? c.toObject() : (c || {});
+        return {
+            id: String(cc.componentId || cc.id || ''),
+            type: cc.type,
+            props: (cc.props && typeof cc.props === 'object') ? cc.props : {},
+            layout: {
+                posMode: ['normal','absolute'].includes(cc?.layout?.posMode) ? cc.layout.posMode : 'normal',
+                x: typeof cc?.layout?.x === 'number' ? cc.layout.x : 0,
+                y: typeof cc?.layout?.y === 'number' ? cc.layout.y : 0,
+                align: ['left','center','right'].includes(cc?.layout?.align) ? cc.layout.align : 'left',
+                width: typeof cc?.layout?.width === 'number' ? cc.layout.width : 0,
+                height: typeof cc?.layout?.height === 'number' ? cc.layout.height : 0,
+                zIndex: typeof cc?.layout?.zIndex === 'number' ? cc.layout.zIndex : 0,
+            },
+            locked: typeof cc.locked === 'boolean' ? cc.locked : false,
+        };
+    }) : [];
+    return {
+        id: String(obj.sectionId || obj.id || ''),
+            background: (obj.background && typeof obj.background === 'object') ? obj.background : {
+                mode: obj.bgMode || 'color',
+                color: obj.bgColor || '#f5f5f5',
+                image: (typeof obj.bgImage === 'string' ? obj.bgImage : (obj.bgImage ?? null)),
+            },
+            height: (typeof obj.height === 'number') ? obj.height : (typeof obj.sectionHeight === 'number' ? obj.sectionHeight : 720),
+            components,
+    };
+};
 
 export const getLandingData = async (req, res) => {
     // Prefer explicitly featured products; if none, fallback to top-rated
@@ -17,29 +50,15 @@ export const getLandingData = async (req, res) => {
         ]);
         categoryProducts[category] = products;
     }
-    // Load site config (title/description)
-    let featuredTitle = 'Featured Products';
-    let featuredDescription = "Hand-selected premium spirits from the world's finest distilleries";
-    let featuredBgMode = 'color';
-    let featuredBgColor = '#f5f5f5';
-    let featuredBgImage = null;
-    let fontHeading = 'Inter';
-    let fontBody = 'Inter';
-    let fontHeadingColor = '#111111';
-    let fontBodyColor = '#6b7280';
+    // Load sections only
+    let sections = [];
     try {
-        const cfg = await SiteConfig.findOne();
-        if (cfg) {
-            featuredTitle = cfg.featuredTitle || featuredTitle;
-            featuredDescription = cfg.featuredDescription || featuredDescription;
-            featuredBgMode = cfg.featuredBgMode || featuredBgMode;
-            featuredBgColor = cfg.featuredBgColor || featuredBgColor;
-            featuredBgImage = cfg.featuredBgImage || featuredBgImage;
-            fontHeading = cfg.fontHeading || fontHeading;
-            fontBody = cfg.fontBody || fontBody;
-            fontHeadingColor = cfg.fontHeadingColor || fontHeadingColor;
-            fontBodyColor = cfg.fontBodyColor || fontBodyColor;
-        }
+        const list = await Section.find().sort({ order: 1, updatedAt: -1 });
+        sections = list.map((s) => mapSectionOut(s));
     } catch {}
-    res.json({ topProducts, categoryProducts, featuredTitle, featuredDescription, featuredBgMode, featuredBgColor, featuredBgImage, fontHeading, fontBody, fontHeadingColor, fontBodyColor });
+    res.json({
+        topProducts,
+        categoryProducts,
+        sections,
+    });
 };

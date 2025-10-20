@@ -1,15 +1,36 @@
+// Generic component/widget schema for dynamic section composition
 import mongoose from 'mongoose';
 
-const siteConfigSchema = new mongoose.Schema({
-  featuredTitle: { type: String, default: 'Featured Products' },
-  featuredDescription: { type: String, default: "Hand-selected premium spirits from the world's finest distilleries" },
-  featuredBgMode: { type: String, enum: ['color', 'image'], default: 'color' },
-  featuredBgColor: { type: String, default: '#f5f5f5' },
-  featuredBgImage: { type: String, default: null },
-  fontHeading: { type: String, default: 'Inter' },
-  fontBody: { type: String, default: 'Inter' },
-  fontHeadingColor: { type: String, default: '#111111' },
-  fontBodyColor: { type: String, default: '#6b7280' },
-}, { timestamps: true });
+// Generic component/widget schema for dynamic section composition
 
-export default mongoose.model('SiteConfig', siteConfigSchema);
+
+  const componentSchema = new mongoose.Schema({
+    componentId: { type: String, required: true },
+    type: { type: String, required: true }, // e.g., 'text', 'divider', 'carousel', 'image', 'products', 'button', 'html'
+    props: { type: mongoose.Schema.Types.Mixed, default: {} }, // arbitrary config per component type
+    layout: {
+      posMode: { type: String, enum: ['normal', 'absolute'], default: 'normal' },
+      x: { type: Number, default: 0 },
+      y: { type: Number, default: 0 },
+      align: { type: String, enum: ['left', 'center', 'right'], default: 'left' },
+      width: { type: Number, default: 0 },
+      height: { type: Number, default: 0 },
+      zIndex: { type: Number, default: 0 },
+    },
+    locked: { type: Boolean, default: false },
+  }, { _id: false });
+
+  // Minimal, dynamic section schema (standalone model)
+  const sectionSchema = new mongoose.Schema({
+    sectionId: { type: String, required: true, index: true },
+    background: {
+      mode: { type: String, enum: ['color', 'image'], default: 'color' },
+      color: { type: String, default: '#f5f5f5' },
+      image: { type: String, default: null },
+    },
+    height: { type: Number, default: 720 },
+    order: { type: Number, default: 0 },
+    components: { type: [componentSchema], default: [] },
+  }, { timestamps: true });
+
+  export default mongoose.model('Section', sectionSchema);

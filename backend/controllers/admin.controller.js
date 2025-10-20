@@ -211,14 +211,47 @@ export const getFeaturedProducts = async (_req, res) => {
   }
 };
 
-// --- Site Config (Landing section copy) ---
-import SiteConfig from '../models/siteconfig.model.js';
+// --- Sections (dynamic landing builder) ---
+import Section from '../models/siteconfig.model.js';
+
+// Helper: map a section subdocument/object to a flat, whitelisted response shape
+const mapSectionOut = (s) => {
+  const obj = (s && typeof s.toObject === 'function') ? s.toObject() : (s || {});
+  const components = Array.isArray(obj.components) ? obj.components.map((c) => {
+    const cc = (c && typeof c.toObject === 'function') ? c.toObject() : (c || {});
+    return {
+      id: String(cc.componentId || cc.id || ''),
+      type: cc.type,
+      props: (cc.props && typeof cc.props === 'object') ? cc.props : {},
+      layout: {
+        posMode: ['normal','absolute'].includes(cc?.layout?.posMode) ? cc.layout.posMode : 'normal',
+        x: typeof cc?.layout?.x === 'number' ? cc.layout.x : 0,
+        y: typeof cc?.layout?.y === 'number' ? cc.layout.y : 0,
+        align: ['left','center','right'].includes(cc?.layout?.align) ? cc.layout.align : 'left',
+        width: typeof cc?.layout?.width === 'number' ? cc.layout.width : 0,
+        height: typeof cc?.layout?.height === 'number' ? cc.layout.height : 0,
+        zIndex: typeof cc?.layout?.zIndex === 'number' ? cc.layout.zIndex : 0,
+      },
+      locked: typeof cc.locked === 'boolean' ? cc.locked : false,
+    };
+  }) : [];
+  return {
+    id: String(obj.sectionId || obj.id || ''),
+    // New dynamic fields
+    background: (obj.background && typeof obj.background === 'object') ? obj.background : {
+      mode: obj.bgMode || 'color',
+      color: obj.bgColor || '#f5f5f5',
+      image: (typeof obj.bgImage === 'string' ? obj.bgImage : (obj.bgImage ?? null)),
+    },
+    height: (typeof obj.height === 'number') ? obj.height : (typeof obj.sectionHeight === 'number' ? obj.sectionHeight : 720),
+    components,
+  };
+};
 
 export const getSiteConfig = async (_req, res) => {
   try {
-    let cfg = await SiteConfig.findOne();
-    if (!cfg) cfg = await SiteConfig.create({});
-    return res.status(200).json({ success: true, config: cfg });
+    const sections = await Section.find().sort({ order: 1, updatedAt: -1 });
+    return res.status(200).json({ success: true, config: { sections: sections.map(mapSectionOut) } });
   } catch (err) {
     console.error('getSiteConfig error', err);
     return res.status(500).json({ success: false, message: 'Internal server error' });
@@ -227,20 +260,59 @@ export const getSiteConfig = async (_req, res) => {
 
 export const updateSiteConfig = async (req, res) => {
   try {
-  const { featuredTitle, featuredDescription, featuredBgMode, featuredBgColor, featuredBgImage, fontHeading, fontBody, fontHeadingColor, fontBodyColor } = req.body || {};
-    let cfg = await SiteConfig.findOne();
-    if (!cfg) cfg = await SiteConfig.create({});
-    if (typeof featuredTitle === 'string') cfg.featuredTitle = featuredTitle;
-    if (typeof featuredDescription === 'string') cfg.featuredDescription = featuredDescription;
-    if (typeof featuredBgMode === 'string' && ['color','image'].includes(featuredBgMode)) cfg.featuredBgMode = featuredBgMode;
-    if (typeof featuredBgColor === 'string') cfg.featuredBgColor = featuredBgColor;
-    if (typeof featuredBgImage === 'string' || featuredBgImage === null) cfg.featuredBgImage = featuredBgImage;
-    if (typeof fontHeading === 'string') cfg.fontHeading = fontHeading;
-    if (typeof fontBody === 'string') cfg.fontBody = fontBody;
-  if (typeof fontHeadingColor === 'string') cfg.fontHeadingColor = fontHeadingColor;
-  if (typeof fontBodyColor === 'string') cfg.fontBodyColor = fontBodyColor;
-    await cfg.save();
-    return res.status(200).json({ success: true, config: cfg });
+    const { sections, deleteSectionIds, sectionsOrder } = req.body || {};
+    // Upsert provided sections
+    if (Array.isArray(sections)) {
+      for (let i = 0; i < sections.length; i++) {
+        const s = sections[i];
+        if (!s || typeof s !== 'object') continue;
+        const sectionId = String(s.id || s.sectionId || `sec_${i}`);
+        const bg = (s.background && typeof s.background === 'object') ? s.background : {
+          mode: ['color','image'].includes(s?.bgMode) ? s.bgMode : 'color',
+          color: typeof s?.bgColor === 'string' ? s.bgColor : '#f5f5f5',
+          image: (typeof s?.bgImage === 'string' || s?.bgImage === null) ? s.bgImage : null,
+        };
+        const doc = {
+          sectionId,
+          background: {
+            mode: bg.mode || 'color',
+            color: typeof bg.color === 'string' ? bg.color : '#f5f5f5',
+            image: (typeof bg.image === 'string' || bg.image === null) ? bg.image : null,
+          },
+          height: (typeof s.height === 'number') ? s.height : (typeof s.sectionHeight === 'number' ? s.sectionHeight : 720),
+          components: Array.isArray(s.components) ? s.components.map((c, cidx) => ({
+            componentId: String(c?.componentId || c?.id || `cmp_${sectionId}_${cidx}`),
+            type: String(c?.type || 'text'),
+            props: (c?.props && typeof c.props === 'object') ? c.props : {},
+            layout: {
+              posMode: ['normal','absolute'].includes(c?.layout?.posMode) ? c.layout.posMode : 'normal',
+              x: typeof c?.layout?.x === 'number' ? c.layout.x : 0,
+              y: typeof c?.layout?.y === 'number' ? c.layout.y : 0,
+              align: ['left','center','right'].includes(c?.layout?.align) ? c.layout.align : 'left',
+              width: typeof c?.layout?.width === 'number' ? c.layout.width : 0,
+              height: typeof c?.layout?.height === 'number' ? c.layout.height : 0,
+              zIndex: typeof c?.layout?.zIndex === 'number' ? c.layout.zIndex : 0,
+            },
+            locked: typeof c?.locked === 'boolean' ? c.locked : false,
+          })) : [],
+        };
+        await Section.findOneAndUpdate({ sectionId }, { $set: doc }, { upsert: true, new: true });
+      }
+    }
+    // Delete specified sections
+    if (Array.isArray(deleteSectionIds) && deleteSectionIds.length) {
+      const ids = deleteSectionIds.map(String);
+      await Section.deleteMany({ sectionId: { $in: ids } });
+    }
+    // Reorder sections by updating 'order'
+    if (Array.isArray(sectionsOrder) && sectionsOrder.length) {
+      const ids = sectionsOrder.map(String);
+      for (let i = 0; i < ids.length; i++) {
+        await Section.findOneAndUpdate({ sectionId: ids[i] }, { $set: { order: i } });
+      }
+    }
+    const list = await Section.find().sort({ order: 1, updatedAt: -1 });
+    return res.status(200).json({ success: true, config: { sections: list.map(mapSectionOut) } });
   } catch (err) {
     console.error('updateSiteConfig error', err);
     return res.status(500).json({ success: false, message: 'Internal server error' });

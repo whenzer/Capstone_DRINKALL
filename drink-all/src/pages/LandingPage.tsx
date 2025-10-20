@@ -1,23 +1,13 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
-import loadGoogleFonts from '../utils/loadGoogleFonts';
-import { useNavigate } from 'react-router-dom';
-import useIsMobile from '../utils/useIsMobile';
+import React, { useEffect, useMemo, useState } from 'react';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
-import { FiShoppingCart } from 'react-icons/fi';
-import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
+// import { useNavigate } from 'react-router-dom';
 import '../styles/landingPage.css';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
-import heroBar from '../assets/images/Try_Hero.jpg';
-import cocktailImage from '../assets/images/cocktails.jpg';
-import blackLabelImage from '../assets/images/BlackLabel.jpg';
-import jagermeisterImage from '../assets/images/jagermeister.jpg';
-import blueLabelImage from '../assets/images/BlueLabel.jpg';
-import { API_BASE_URL } from '../utils/apiService';
 import ProductModal from '../components/ProductModal';
-// InfoModal is no longer used after removing sections
+import { API_BASE_URL } from '../utils/apiService';
+import cocktailImage from '../assets/images/cocktails.jpg';
 
 interface BackendProduct {
   _id: string;
@@ -34,123 +24,57 @@ interface BackendProduct {
 interface LandingResponse {
   topProducts: BackendProduct[];
   categoryProducts: Record<string, BackendProduct[]>;
-  featuredTitle?: string;
-  featuredDescription?: string;
-  featuredBgMode?: 'color' | 'image';
-  featuredBgColor?: string;
-  featuredBgImage?: string | null;
-  fontHeading?: string;
-  fontBody?: string;
-  fontHeadingColor?: string;
-  fontBodyColor?: string;
+  sections?: Array<{
+    id: string;
+    background?: { mode?: 'color'|'image'; color?: string; image?: string|null };
+    height?: number;
+    components?: Array<any>;
+  }>;
 }
 
-// Testimonial-related interfaces and UI removed
-
-  const LandingPage: React.FC = () => {
-  // State for countdown timer
-  // removed countdown-related UI; keep placeholder if needed in future
-  
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+const LandingPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
-  const [topProducts, setTopProducts] = useState<BackendProduct[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [featuredTitle, setFeaturedTitle] = useState<string>('Featured Products');
-  const [featuredDescription, setFeaturedDescription] = useState<string>("Hand-selected premium spirits from the world's finest distilleries");
-  const [featuredBgMode, setFeaturedBgMode] = useState<'color' | 'image'>('color');
-  const [featuredBgColor, setFeaturedBgColor] = useState<string>('#f5f5f5');
-  const [featuredBgImage, setFeaturedBgImage] = useState<string | null>(null);
-  const [fontHeading, setFontHeading] = useState<string>('Inter');
-  const [fontBody, setFontBody] = useState<string>('Inter');
-  const [fontHeadingColor, setFontHeadingColor] = useState<string>('#111111');
-  const [fontBodyColor, setFontBodyColor] = useState<string>('#6b7280');
+  const [topProducts, setTopProducts] = useState<BackendProduct[]>([]);
+  const [sections, setSections] = useState<Array<any>>([]);
+  const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
+  // const navigate = useNavigate();
 
-  // Always-available sample products (fallback)
-  const sampleProducts: BackendProduct[] = [
-    {
-      _id: 'sample-1',
-      name: 'Macallan 18 Year Old',
-      price: 299.99,
-      image: blackLabelImage,
-      description: 'Aged in European oak sherry casks, delivering rich dried fruit and spice notes',
-      rating: 0,
-    },
-    {
-      _id: 'sample-2',
-      name: 'Johnnie Walker Blue Label',
-      price: 199.99,
-      image: blueLabelImage,
-      description: 'The pinnacle of blended Scotch whisky with exceptional smoothness',
-      rating: 0,
-    },
-    {
-      _id: 'sample-3',
-      name: 'Jägermeister Reserve',
-      price: 89.99,
-      image: jagermeisterImage,
-      description: 'Premium herbal liqueur aged in oak barrels for enhanced complexity',
-      rating: 0,
-    },
-    {
-      _id: 'sample-4',
-      name: 'Dom Pérignon Vintage',
-      price: 189.99,
-      image: cocktailImage,
-      description: 'Prestige cuvée champagne with exceptional finesse and elegance',
-      rating: 0,
-    },
-    {
-      _id: 'sample-5',
-      name: 'Hennessy XO',
-      price: 149.99,
-      image: cocktailImage,
-      description: 'Extra Old cognac with rich, complex flavors and exceptional depth',
-      rating: 0,
-    }
-  ];
-
-  // Detect preview mode: used when embedded in Admin to live-preview settings
+  // Preview mode detection
   const isPreview = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview') === '1';
 
-  // In preview mode, load from localStorage and live-update on changes via storage events
+  // In preview mode, read sections and active section from localStorage
   useEffect(() => {
     if (!isPreview) return;
     const readPreview = () => {
       try {
-        const cfgRaw = localStorage.getItem('landingPreviewConfig');
-        if (cfgRaw) {
-          const cfg = JSON.parse(cfgRaw);
-          if (cfg?.featuredTitle) setFeaturedTitle(cfg.featuredTitle);
-          if (cfg?.featuredDescription) setFeaturedDescription(cfg.featuredDescription);
-          if (cfg?.featuredBgMode) setFeaturedBgMode(cfg.featuredBgMode);
-          if (typeof cfg?.featuredBgColor === 'string') setFeaturedBgColor(cfg.featuredBgColor);
-          if (typeof cfg?.featuredBgImage !== 'undefined') setFeaturedBgImage(cfg.featuredBgImage || null);
-          if (cfg?.fontHeading) setFontHeading(cfg.fontHeading);
-          if (cfg?.fontBody) setFontBody(cfg.fontBody);
-          if (cfg?.fontHeadingColor) setFontHeadingColor(cfg.fontHeadingColor || '#111111');
-          if (cfg?.fontBodyColor) setFontBodyColor(cfg.fontBodyColor || '#6b7280');
+        const secsRaw = localStorage.getItem('landingPreviewSections');
+        if (secsRaw) {
+          const secs = JSON.parse(secsRaw);
+          if (Array.isArray(secs)) setSections(secs);
         }
         const prodsRaw = localStorage.getItem('landingPreviewProducts');
         if (prodsRaw) {
           const prods = JSON.parse(prodsRaw);
           if (Array.isArray(prods)) setTopProducts(prods.slice(0, 5));
         }
+        const id = localStorage.getItem('landingPreviewActiveSection');
+        if (id) setActiveSectionId(id);
       } catch {}
     };
-    setIsLoading(false);
-    setError(null);
-    readPreview();
+    setIsLoading(false); setError(null); readPreview();
     const onStorage = (e: StorageEvent) => {
-      if (!e.key) return;
-      if (e.key === 'landingPreviewConfig' || e.key === 'landingPreviewProducts') {
-        readPreview();
-      }
+      if (!e.key) return; if (e.key === 'landingPreviewSections' || e.key === 'landingPreviewProducts' || e.key === 'landingPreviewActiveSection') readPreview();
+    };
+    const onMessage = (e: MessageEvent) => {
+      if (e?.data?.type === 'landingPreview:setActiveSection') setActiveSectionId(String(e.data.id || ''));
     };
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    window.addEventListener('message', onMessage);
+    return () => { window.removeEventListener('storage', onStorage); window.removeEventListener('message', onMessage); };
   }, [isPreview]);
 
-  // Fetch landing data (Featured products) - skip when in preview mode
+  // Public mode: fetch landing data
   useEffect(() => {
     if (isPreview) return;
     let alive = true;
@@ -169,15 +93,7 @@ interface LandingResponse {
         const products = Array.isArray(data?.topProducts) ? data.topProducts : [];
         if (alive) {
           setTopProducts(products.length > 0 ? products.slice(0, 5) : []);
-          if (data?.featuredTitle) setFeaturedTitle(data.featuredTitle);
-          if (data?.featuredDescription) setFeaturedDescription(data.featuredDescription);
-          if (data?.featuredBgMode) setFeaturedBgMode(data.featuredBgMode);
-          if (data?.featuredBgColor) setFeaturedBgColor(data.featuredBgColor);
-          if (typeof data?.featuredBgImage !== 'undefined') setFeaturedBgImage(data.featuredBgImage || null);
-          if (data?.fontHeading) setFontHeading(data.fontHeading);
-          if (data?.fontBody) setFontBody(data.fontBody);
-          if (data?.fontHeadingColor) setFontHeadingColor(data.fontHeadingColor);
-          if (data?.fontBodyColor) setFontBodyColor(data.fontBodyColor);
+          if (Array.isArray(data.sections)) setSections(data.sections);
         }
       } catch (err) {
         const message = (err as Error)?.message || 'Failed to load featured products.';
@@ -189,93 +105,28 @@ interface LandingResponse {
     loadLanding();
     return () => { alive = false; };
   }, [isPreview]);
-
-  // Load selected Google Fonts dynamically
+  // Track preview height to let Admin iframe adjust footer correctly
   useEffect(() => {
-    try {
-      loadGoogleFonts([fontHeading, fontBody]);
-    } catch {}
-  }, [fontHeading, fontBody]);
-
-  // Sample testimonials
-  // testimonials removed per request
-
-  // Calculate countdown timer (stable end time)
-  // countdown effect removed per request
-
-  // Remove simulated loader; now tied to API fetch
-
-  // Framer Motion variants
-  const fadeUp = {
-    hidden: { opacity: 0, y: 24 },
-    visible: { 
-      opacity: 1, 
-      y: 0, 
-      transition: { 
-      duration: 0.6, 
-      ease: [0.25, 0.46, 0.45, 0.94] as [number, number, number, number] 
-    } 
-    }
-  };
-
-  const stagger = {
-    hidden: {},
-    visible: { transition: { staggerChildren: 0.12 } }
-  };
-
-  // Scrubbed scroll animation setup
-  // Global page progress for subtle hero parallax + fade
-    const { scrollYProgress } = useScroll();
-  const heroY = useTransform(scrollYProgress, [0, 0.5], ['0%', '-18%']);
-  const heroOpacity = useTransform(scrollYProgress, [0, 0.3], [1, 0.6]);
-  const heroYSpring = useSpring(heroY, { stiffness: 120, damping: 20, mass: 0.3 });
-  const heroOpacitySpring = useSpring(heroOpacity, { stiffness: 120, damping: 20, mass: 0.3 });
-
-  // Section-targeted progress for products grid parallax
-  const productsSectionRef = useRef<HTMLElement | null>(null);
-  const { scrollYProgress: productsProgress } = useScroll({
-    target: productsSectionRef,
-    offset: ['start end', 'end start']
-  });
-  const productsY = useTransform(productsProgress, [0, 1], ['0%', '-8%']);
-  const productsYSpring = useSpring(productsY, { stiffness: 140, damping: 22, mass: 0.35 });
-  
-  // Featured carousel controls (manual scroll only)
-  const productsCarouselRef = useRef<HTMLDivElement | null>(null);
-  // arrow scroll helpers
-  const scrollStep = 340; // amount to scroll per arrow press (matches card width)
-
-
-  const scrollLeft = () => {
-    const el = productsCarouselRef.current;
-    if (!el) return;
-    el.scrollBy({ left: -scrollStep, behavior: 'smooth' });
-  };
-
-  const scrollRight = () => {
-    const el = productsCarouselRef.current;
-    if (!el) return;
-    el.scrollBy({ left: scrollStep, behavior: 'smooth' });
-  };
-
-  // Add-to-cart is handled by navigating to the Shop page with modal query params.
-  // Guest fallback logic lives in the cart context and Shop/ProductModal flows.
-
-  // Toggle mobile menu
-  const toggleMobileMenu = () => {
-    setMobileMenuOpen(!mobileMenuOpen);
-  };
-
-  // Memoize displayProducts and marquee to avoid re-calculation on every render
-  const displayProducts = useMemo(() => (topProducts && topProducts.length > 0 ? topProducts : sampleProducts).slice(0, 5), [topProducts]);
-
-  // cart actions are invoked from Shop/ProductModal instead of directly here
+    if (!isPreview) return;
+    const postHeight = () => {
+      try {
+        const height = document.documentElement.scrollHeight;
+        if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'landingPreview:height', height }, '*');
+      } catch {}
+    };
+    postHeight();
+    const obs = new ResizeObserver(() => postHeight());
+    obs.observe(document.documentElement);
+    window.addEventListener('load', postHeight);
+    window.addEventListener('resize', postHeight);
+    return () => {
+      try { obs.disconnect(); } catch {}
+      window.removeEventListener('load', postHeight);
+      window.removeEventListener('resize', postHeight);
+    };
+  }, [isPreview]);
 
   const [activeProduct, setActiveProduct] = useState<BackendProduct | null>(null);
-  const [ratingProduct, setRatingProduct] = useState<BackendProduct | null>(null);
-  // feature and testimonial modals removed
-  const navigate = useNavigate();
-  const isMobile = useIsMobile();
 
   const getRating = (product: any) => {
     // prefer product.rating numeric if available, else compute from ratings array
@@ -289,16 +140,8 @@ interface LandingResponse {
     return { avg: Number((sum / arr.length).toFixed(1)), count: arr.length };
   };
 
-  const onQuickView = (product: BackendProduct) => {
-    if (isMobile) {
-      navigate(`/product/${product._id}`);
-      return;
-    }
-    setActiveProduct(product);
-  };
-
-  const openRatingModal = (product: BackendProduct) => setRatingProduct(product);
-  const closeRatingModal = () => setRatingProduct(null);
+  const onQuickView = (product: BackendProduct) => setActiveProduct(product);
+  const closeModal = () => setActiveProduct(null);
 
   const formatPrice = (value?: number) => {
     if (typeof value !== 'number' || Number.isNaN(value)) return '₱0.00';
@@ -308,238 +151,142 @@ interface LandingResponse {
       return `₱${value.toFixed(2)}`;
     }
   };
-
-  const closeModal = () => setActiveProduct(null);
-
-  // feature/testimonial modal handlers removed
-
-  
-
-  return (
-    <div className="landing-page gradient-bg">
-      {/* Global Header */}
-      <GlobalHeader onMenuToggle={toggleMobileMenu} />
-
-      {/* Hero Section */}
-      <section className="hero-section">
-        <div className="hero-image-container">
-          <LazyLoadImage
-            src={heroBar}
-            alt="DrinkAll Hero Bar"
-            className="hero-image"
-            effect="blur"
-            loading="eager"
-          />
-          <div className="hero-overlay"></div>
-          {/* Subtle animated gradient orbs */}
-          <motion.div
-            className="orb orb-1"
-            animate={{ x: [0, 40, -20, 0], y: [0, -30, 20, 0] }}
-            transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
-          />
-          <motion.div
-            className="orb orb-2"
-            animate={{ x: [0, -30, 20, 0], y: [0, 25, -15, 0] }}
-            transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
-          />
-        </div>
-        <div className="hero-content-wrapper">
-          <motion.div
-            className="hero-content glass-card"
-            initial="hidden"
-            animate="visible"
-            variants={stagger}
-            style={{ y: heroYSpring, opacity: heroOpacitySpring, willChange: 'transform, opacity' }}
-          >
-            <motion.h1 className="hero-title" variants={fadeUp}>
-             Discover the Perfect Drink for Every Occasion
-            </motion.h1>
-            <motion.p className="hero-subtitle" variants={fadeUp}>
-              Premium spirits, expertly curated for the discerning palate
-            </motion.p>
-            <motion.div className="hero-cta" variants={fadeUp}>
-              <motion.button
-                className="primary-button"
-                aria-label="Shop Now"
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })}
-              >
-                <FiShoppingCart style={{ marginRight: 8 }} /> Shop Now
-              </motion.button>
-              <motion.button
-                className="secondary-button"
-                aria-label="Play Mini Game"
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.98 }}
-              >
-                Play Mini Game
-              </motion.button>
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Featured Products Section */}
-      <section
-        id="products"
-        className="products-section"
-        ref={productsSectionRef}
-        style={featuredBgMode === 'image' && featuredBgImage ? {
-          backgroundImage: `url(${featuredBgImage})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          backgroundRepeat: 'no-repeat',
-          fontFamily: `${fontBody}, var(--font-family, Inter)`,
-          color: fontBodyColor
-        } : { background: featuredBgColor, fontFamily: `${fontBody}, var(--font-family, Inter)`, color: fontBodyColor }}
-      >
-        <div className="container">
-          <motion.div className="section-header" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.h2 className="section-title" variants={fadeUp} style={{ fontFamily: `${fontHeading}, var(--font-family, Inter)`, color: fontHeadingColor }}>{featuredTitle}</motion.h2>
-            <motion.p className="section-description" variants={fadeUp}>{featuredDescription}</motion.p>
-          </motion.div>
-          <div className="products-carousel-wrapper" style={{ position: 'relative' }}>
-            <button aria-label="Scroll left" className="carousel-btn left" onClick={scrollLeft}>
-              <IoIosArrowBack size={20} aria-hidden />
-            </button>
-            <button aria-label="Scroll right" className="carousel-btn right" onClick={scrollRight}>
-              <IoIosArrowForward size={20} aria-hidden />
-            </button>
-            <div
-              className="products-carousel"
-              style={{ willChange: 'transform' }}
-              ref={productsCarouselRef}
-            >
-            {error && (
-              <div className="section-description" role="alert" style={{ color: '#b00020', marginBottom: '16px' }}>
-                {error}
+  // Simple products carousel component (used when a section has a products component)
+  const ProductsRow: React.FC = () => {
+    const items = useMemo(() => (topProducts || []).slice(0, 5), [topProducts]);
+    if (isLoading) {
+      return (
+        <div style={{ display: 'flex', gap: 16, overflowX: 'auto' }}>
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={`sk-${i}`} className="lp-card skeleton-card" style={{ minWidth: 280 }} aria-hidden>
+              <div className="skeleton-image shimmer" />
+              <div className="lp-info">
+                <div className="skeleton-line shimmer" style={{ width: '70%' }} />
+                <div className="skeleton-line shimmer" style={{ width: '90%' }} />
+                <div className="skeleton-button shimmer" />
               </div>
-            )}
-            {isLoading ? (
-              <div style={{ display: 'flex', overflow: 'hidden' }}>
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={`skeleton-${i}`} className="lp-card skeleton-card" aria-hidden="true" style={{ minWidth: 320, marginRight: 24 }}>
-                    <div className="skeleton-image shimmer" />
-                    <div className="lp-info">
-                      <div className="skeleton-line shimmer" style={{ width: '70%' }} />
-                      <div className="skeleton-line shimmer" style={{ width: '90%' }} />
-                      <div className="skeleton-line shimmer" style={{ width: '40%' }} />
-                      <div className="skeleton-button shimmer" />
+            </div>
+          ))}
+        </div>
+      );
+    }
+    if (!items.length) return <p style={{ color: '#666' }}>No featured products yet.</p>;
+    return (
+      <div style={{ display: 'flex', gap: 16, overflowX: 'auto', padding: '8px 0' }}>
+        {items.map((product, idx) => (
+          <div key={`${product._id}-${idx}`} className="lp-card hover-lift" style={{ minWidth: 280, cursor: 'pointer' }} onClick={() => onQuickView(product)}>
+            <div className="lp-image-container">
+              <LazyLoadImage src={(product.image || '').replace(/[`]/g, '').trim() || cocktailImage} alt={product.name} className="lp-image" effect="blur" />
+              <div className="lp-overlay" />
+            </div>
+            <div className="lp-info">
+              <h3 className="lp-name">{product.name}</h3>
+              <p className="lp-desc">{product.description || 'Premium selection curated for you'}</p>
+              <div className="lp-meta">
+                <div className="lp-price">{formatPrice(product.price)}</div>
+                {(() => {
+                  const r = getRating(product as any);
+                  return (
+                    <div className="lp-rating" aria-label={`Rating ${r.avg} out of 5`}>
+                      <div className="stars" aria-hidden>
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <span key={i} style={{ fontSize: 13 }}>{i < Math.round(r.avg) ? '★' : '☆'}</span>
+                        ))}
+                      </div>
+                      <div style={{ fontSize: 12, color: '#666' }}>{r.avg} <span style={{ color: '#999', marginLeft: 6 }}>({r.count})</span></div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })()}
               </div>
-            ) : (
-              (() => {
-                return (
-                  <>
-                    <motion.div
-                      className="lp-carousel-track"
-                      style={{ y: productsYSpring }}
-                    >
-                      {displayProducts.map((product, idx) => (
-                        <div
-                          key={`${product._id}-${idx}`}
-                          className="lp-card hover-lift"
-                          style={{ minWidth: 320, marginRight: 24, cursor: 'pointer' }}
-                          onClick={() => onQuickView(product)}
-                        >
-                          <div className="lp-image-container">
-                            <LazyLoadImage src={(product.image || '').replace(/[`]/g, '').trim() || cocktailImage} alt={product.name} className="lp-image" effect="blur" />
-                            <div className="lp-overlay">
-                              {/* quick view removed from overlay; whole card is clickable now */}
-                            </div>
-                          </div>
-                          <div className="lp-info">
-                            <h3 className="lp-name">{product.name}</h3>
-                            {(() => {
-                              const desc = product.description || 'Premium selection curated for you';
-                              const MAX = 140;
-                              const isLong = typeof desc === 'string' && desc.length > MAX;
-                              return (
-                                <>
-                                  <p className="lp-desc">{isLong ? `${desc.slice(0, MAX).trim()}…` : desc}</p>
-                                  {isLong && (
-                                    <button className="lp-read-more" onClick={(e) => { e.stopPropagation(); onQuickView(product); }} aria-label={`Read more about ${product.name}`}>
-                                      Read more
-                                    </button>
-                                  )}
-                                </>
-                              );
-                            })()}
-                            <div className="lp-meta">
-                              <div className="lp-price">{formatPrice(product.price)}</div>
-                              {/* Ratings display: average + count - clickable to open rating modal */}
-                              {(() => {
-                                const r = getRating(product as any);
-                                return (
-                                  <button className="lp-rating" aria-label={`Rating ${r.avg} out of 5`} onClick={(e) => { e.stopPropagation(); openRatingModal(product); }}>
-                                    <div className="stars" aria-hidden>
-                                      {Array.from({ length: 5 }).map((_, i) => (
-                                        <span key={i} style={{ fontSize: 13 }}>{i < Math.round(r.avg) ? '★' : '☆'}</span>
-                                      ))}
-                                    </div>
-                                    <div style={{ fontSize: 12, color: '#666' }}>{r.avg} <span style={{ color: '#999', marginLeft: 6 }}>({r.count})</span></div>
-                                  </button>
-                                );
-                              })()}
-                            </div>
-                            <div style={{ display: 'flex', gap: 8 }}>
-                              <div className="lp-actions">
-                                <button
-                                  className="lp-add-to-cart"
-                                  aria-label={`Add ${product.name} to cart`}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    // Navigate to Shop and request opening the product modal
-                                    navigate(`/shop?product=${product._id}&modal=1`);
-                                  }}
-                                >
-                                  <FiShoppingCart style={{ marginRight: 6 }} /> Add to Cart
-                                </button>
-                                {/* View button removed - clicking card opens modal */}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </motion.div>
-                  </>
-                );
-              })()
-            )}
             </div>
           </div>
-          <div className="view-all-container">
-            <motion.button
-              className="lp-view-all-button"
-              aria-label="Go to shop"
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={() => navigate('/shop')}
-            >
-              View All Products
-            </motion.button>
-          </div>
+        ))}
+      </div>
+    );
+  };
+
+  // Component renderer stub for upcoming dynamic components
+  const ComponentRenderer: React.FC<{ c: any }> = ({ c }) => {
+    const layout = c?.layout || {};
+    const base: React.CSSProperties = layout?.posMode === 'absolute' ? {
+      position: 'absolute', left: `${layout.x ?? 0}%`, top: `${layout.y ?? 0}%`,
+      transform: layout?.align === 'center' ? 'translate(-50%, 0)' : (layout?.align === 'right' ? 'translate(-100%, 0)' : 'none'),
+      zIndex: layout?.zIndex ?? 1
+    } : {};
+    switch (c?.type) {
+      case 'text': {
+        const v = c.props?.variant || 'p';
+        const style: React.CSSProperties = { color: c.props?.color || '#111', fontSize: c.props?.size || 16, textAlign: c.props?.align || 'left', maxWidth: 960, margin: '8px auto' };
+        if (layout?.posMode === 'absolute') Object.assign(style, base, { maxWidth: undefined, margin: 0 });
+        const text = String(c.props?.text || '').trim() || 'Text';
+        if (v === 'h1') return <h1 style={style}>{text}</h1>;
+        if (v === 'h2') return <h2 style={style}>{text}</h2>;
+        if (v === 'h3') return <h3 style={style}>{text}</h3>;
+        return <p style={style}>{text}</p>;
+      }
+      case 'divider': {
+        const style: React.CSSProperties = { width: c.props?.width || 140, height: c.props?.height || 4, background: c.props?.color || '#111', borderRadius: 2, margin: '12px auto' };
+        if (layout?.posMode === 'absolute') Object.assign(style, base, { margin: 0 });
+        return <div style={style} aria-hidden />;
+      }
+      case 'products':
+      case 'productCarousel': {
+        const style: React.CSSProperties = { maxWidth: 1200, margin: '0 auto' };
+        if (layout?.posMode === 'absolute') Object.assign(style, base, { maxWidth: undefined, width: layout?.width ? `${layout.width}%` : undefined });
+        return <div style={style}><ProductsRow /></div>;
+      }
+      default:
+        return <div style={{ color: '#999', fontSize: 14 }}>Unsupported component: {String(c?.type || 'unknown')}</div>;
+    }
+  };
+
+  return (
+    <div className="landing-page">
+      <GlobalHeader />
+
+      {error && (
+        <div className="container" role="alert" style={{ color: '#b00020', marginTop: 16 }}>
+          {error}
         </div>
-      </section>
-
-      {/* Quick view modal (reused ProductModal from Shop) */}
-      {activeProduct && (
-        <ProductModal product={activeProduct} onClose={closeModal} initialShowReviews={false} />
       )}
 
-      {/* Rating modal - reused ProductModal with reviews open */}
-      {ratingProduct && (
-        <ProductModal product={ratingProduct} onClose={closeRatingModal} initialShowReviews={true} />
+      {/* Sections (dynamic) */}
+      {(isPreview && activeSectionId ? sections.filter((s: any) => String(s.id || s.sectionId) === String(activeSectionId)) : sections).map((s: any, idx: number) => {
+        const id = String(s.id || s.sectionId || idx);
+        const bg = s?.background || {};
+        const style: React.CSSProperties = (bg.mode === 'image' && bg.image) ? {
+          backgroundImage: `url(${bg.image})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat',
+          position: 'relative', minHeight: typeof s.height === 'number' ? s.height : 720, height: isPreview ? (s.height || 720) : undefined
+        } : {
+          background: bg.color || '#f5f5f5', position: 'relative', minHeight: typeof s.height === 'number' ? s.height : 720, height: isPreview ? (s.height || 720) : undefined
+        };
+        const comps = Array.isArray(s?.components) ? s.components : [];
+        return (
+          <section key={id} id={`section-${id}`} className="products-section" style={style}>
+            <div className="container" style={{ position: 'relative', height: '100%' }}>
+              {comps.length === 0 ? (
+                <div style={{ color: '#888', textAlign: 'center', padding: '48px 0' }}>Empty section — no components yet.</div>
+              ) : (
+                comps.map((c: any) => <ComponentRenderer key={String(c.id || c.componentId || Math.random())} c={c} />)
+              )}
+            </div>
+          </section>
+        );
+      })}
+
+      {/* Fallback: if no sections created yet */}
+      {(!sections || sections.length === 0) && (
+        <section className="products-section" style={{ background: '#fafafa', minHeight: 480 }}>
+          <div className="container" style={{ textAlign: 'center', padding: '48px 0' }}>
+            <h2 style={{ marginBottom: 8 }}>Welcome to Drink-All</h2>
+            <p style={{ color: '#666' }}>Create your first section in the Admin to start building the landing page.</p>
+          </div>
+        </section>
       )}
 
-      {/* Feature/testimonial modals removed */}
+      {/* Quick view modal */}
+      {activeProduct && <ProductModal product={activeProduct} onClose={closeModal} initialShowReviews={false} />}
 
-      {/* Sections removed per request: promotions, difference, testimonials, newsletter */}
-
-      {/* Global Footer */}
       <GlobalFooter />
     </div>
   );

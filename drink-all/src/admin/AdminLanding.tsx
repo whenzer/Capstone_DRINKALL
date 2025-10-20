@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import '../styles/admin.css';
-import loadGoogleFonts from '../utils/loadGoogleFonts';
 
 interface Product {
   _id: string;
@@ -18,18 +17,34 @@ const AdminLanding: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [title, setTitle] = useState<string>('Featured Products');
-  const [description, setDescription] = useState<string>("Hand-selected premium spirits from the world's finest distilleries");
-  const [savingText, setSavingText] = useState(false);
-  const [bgMode, setBgMode] = useState<'color' | 'image'>('color');
-  const [bgColor, setBgColor] = useState<string>('#f5f5f5');
-  const [bgImage, setBgImage] = useState<string | null>(null);
-  const [bgUploading, setBgUploading] = useState<boolean>(false);
-  const [fontHeading, setFontHeading] = useState<string>('Inter');
-  const [fontBody, setFontBody] = useState<string>('Inter');
-  const fontOptions = ['Inter', 'Montserrat', 'Playfair Display', 'Poppins', 'Merriweather', 'Lato', 'Nunito', 'Roboto', 'Raleway'];
-  const [fontHeadingColor, setFontHeadingColor] = useState<string>('#111111');
-  const [fontBodyColor, setFontBodyColor] = useState<string>('#6b7280');
+  // Static editing tools removed for renovation
+  // default height is applied inline when creating sections
+  // Live preview device preset
+  const [previewDevice, setPreviewDevice] = useState<'mobile'|'tablet'|'desktop'>('desktop');
+  // New: sections manager (MVP) - dynamic sections
+  const [sections, setSections] = useState<Array<{ id: string }>>([]);
+  const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
+  const moveSection = async (id: string, dir: -1 | 1) => {
+    let next: Array<{ id: string }> = [];
+    setSections((prev) => {
+      const idx = prev.findIndex((s) => s.id === id);
+      if (idx < 0) return prev;
+      const ni = idx + dir;
+      if (ni < 0 || ni >= prev.length) return prev;
+      next = [...prev];
+      const [item] = next.splice(idx, 1);
+      next.splice(ni, 0, item);
+      return next;
+    });
+    try {
+      if (next.length > 0) {
+        await fetchWithRefresh(`${API_BASE_URL}/api/admin/site/config`, {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sectionsOrder: next.map(s => s.id) })
+        });
+      }
+    } catch {}
+  };
 
   useEffect(() => {
     let alive = true;
@@ -64,16 +79,13 @@ const AdminLanding: React.FC = () => {
           const cfgRes = await fetchWithRefresh(`${API_BASE_URL}/api/admin/site/config`, { method: 'GET' });
           const cfgJson = await cfgRes.json();
           const cfg = cfgJson?.config;
-          if (cfg) {
-            if (typeof cfg.featuredTitle === 'string') setTitle(cfg.featuredTitle);
-            if (typeof cfg.featuredDescription === 'string') setDescription(cfg.featuredDescription);
-            if (typeof cfg.featuredBgMode === 'string') setBgMode(cfg.featuredBgMode);
-            if (typeof cfg.featuredBgColor === 'string') setBgColor(cfg.featuredBgColor);
-            if (typeof cfg.featuredBgImage === 'string') setBgImage(cfg.featuredBgImage);
-            if (typeof cfg.fontHeading === 'string') setFontHeading(cfg.fontHeading);
-            if (typeof cfg.fontBody === 'string') setFontBody(cfg.fontBody);
-            if (typeof cfg.fontHeadingColor === 'string') setFontHeadingColor(cfg.fontHeadingColor);
-            if (typeof cfg.fontBodyColor === 'string') setFontBodyColor(cfg.fontBodyColor);
+          if (cfg && Array.isArray(cfg.sections)) {
+            const minimal = cfg.sections.map((s: any, idx: number) => ({ id: String(s.id || s.sectionId || `sec_${idx}`) }));
+            setSections(minimal);
+            setActiveSectionId(minimal[0]?.id || null);
+          } else {
+            setSections([]);
+            setActiveSectionId(null);
           }
         } catch {}
       } catch (err) {
@@ -141,38 +153,17 @@ const AdminLanding: React.FC = () => {
     } finally { setSaving(false); }
   };
 
-  const saveText = async () => {
-    try {
-      setSavingText(true);
-  const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/site/config`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ featuredTitle: title, featuredDescription: description, featuredBgMode: bgMode, featuredBgColor: bgColor, featuredBgImage: bgImage, fontHeading, fontBody, fontHeadingColor, fontBodyColor }) });
-      await res.json();
-    } catch (err) {
-      setError((err as Error)?.message || 'Failed to save text');
-    } finally { setSavingText(false); }
-  };
+  // Removed saveText and static editing; only sections can be added/removed/reordered for now
 
-  // Load fonts for preview in admin
-  useEffect(() => {
-    try { loadGoogleFonts([fontHeading, fontBody]); } catch {}
-  }, [fontHeading, fontBody]);
+  // No more preview config writing; only sections list is shared
 
-  // Write preview data to localStorage so embedded Landing can render live
+  // Share sections with preview (include current defaults so new sections are visible)
   useEffect(() => {
     try {
-      const cfg = {
-        featuredTitle: title,
-        featuredDescription: description,
-        featuredBgMode: bgMode,
-        featuredBgColor: bgColor,
-        featuredBgImage: bgImage,
-        fontHeading,
-        fontBody,
-        fontHeadingColor,
-        fontBodyColor,
-      };
-      localStorage.setItem('landingPreviewConfig', JSON.stringify(cfg));
+      const payload = sections.map((s) => ({ id: s.id }));
+      localStorage.setItem('landingPreviewSections', JSON.stringify(payload));
     } catch {}
-  }, [title, description, bgMode, bgColor, bgImage, fontHeading, fontBody, fontHeadingColor, fontBodyColor]);
+  }, [sections]);
 
   useEffect(() => {
     try {
@@ -187,168 +178,132 @@ const AdminLanding: React.FC = () => {
     } catch {}
   }, [featured]);
 
+  // No more per-element drag syncing from preview
+
   if (loading) return <div className="admin-loading">Loading...</div>;
   if (error) return <div className="admin-loading">Error: {error}</div>;
+  const deviceWidth = previewDevice === 'mobile' ? 390 : previewDevice === 'tablet' ? 768 : (previewDevice === 'desktop' ? 1440 : undefined);
 
   return (
     <div className="admin-panel">
+      {/* Section Manager (MVP) */}
+      <section className="admin-card" style={{ background: '#fff', padding: 12, borderRadius: 12, boxShadow: '0 8px 24px rgba(2,6,23,0.06)', border: '1px solid #eef2f7', marginBottom: 16 }}>
+        <h3>Sections</h3>
+        <div className="admin-sub" style={{ marginBottom: 8 }}>You can only edit one section at a time to avoid conflicts.</div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          {sections.map((s, idx) => (
+            <div key={s.id} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <button className={activeSectionId === s.id ? 'btn-primary' : 'btn-secondary'} onClick={() => {
+                setActiveSectionId(s.id);
+                try {
+                  localStorage.setItem('landingPreviewActiveSection', s.id);
+                  if (window) {
+                    window.postMessage({ type: 'landingPreview:setActiveSection', id: s.id }, '*');
+                  }
+                } catch {}
+              }}>Section</button>
+              <div style={{ display: 'flex', gap: 4 }}>
+                <button className="btn-small" onClick={() => moveSection(s.id, -1)} disabled={idx === 0}>←</button>
+                <button className="btn-small" onClick={() => moveSection(s.id, 1)} disabled={idx === sections.length - 1}>→</button>
+              </div>
+            </div>
+          ))}
+          <button
+            className="btn-secondary"
+            onClick={async () => {
+              const id = `sec_${Date.now()}`;
+              const next = [...sections, { id }];
+              setSections(next);
+              setActiveSectionId(id);
+              try {
+                localStorage.setItem('landingPreviewActiveSection', id);
+                if (window) window.postMessage({ type: 'landingPreview:setActiveSection', id }, '*');
+              } catch {}
+              // Persist immediately so the section exists server-side
+              try {
+                // Send the new section with backend-friendly defaults
+                const minimal = next.map(s => ({ id: s.id, background: { mode: 'color', color: '#f5f5f5', image: null }, height: 720 }));
+                const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/site/config`, {
+                  method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ sections: minimal, sectionsOrder: next.map(s => s.id) })
+                });
+                const saved = await res.json();
+                const cfg = saved?.config;
+                if (cfg && Array.isArray(cfg.sections)) {
+                  setSections(cfg.sections.map((s: any, idx: number) => ({ id: String(s.id || `sec_${idx}`) })));
+                }
+              } catch (e) {
+                setError((e as Error)?.message || 'Failed to add section');
+              }
+            }}
+          >
+            + Add Section
+          </button>
+          {/* Delete active section */}
+          {sections.length > 0 && activeSectionId && (
+            <button
+              className="btn-danger"
+              onClick={async () => {
+                const toDelete = activeSectionId!;
+                // Optimistic local removal
+                setSections((prev) => prev.filter((s) => s.id !== toDelete));
+                const nextActive = (sections.find((s) => s.id !== toDelete)?.id) || null;
+                setActiveSectionId(nextActive);
+                try {
+                  if (nextActive) {
+                    localStorage.setItem('landingPreviewActiveSection', nextActive);
+                    if (window) window.postMessage({ type: 'landingPreview:setActiveSection', id: nextActive }, '*');
+                  } else {
+                    localStorage.removeItem('landingPreviewActiveSection');
+                    if (window) window.postMessage({ type: 'landingPreview:setActiveSection', id: '' }, '*');
+                  }
+                } catch {}
+                try {
+                  const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/site/config`, {
+                    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ deleteSectionIds: [toDelete], sectionsOrder: sections.filter(s => s.id !== toDelete).map(s => s.id) })
+                  });
+                  const saved = await res.json();
+                  const cfg = saved?.config;
+                  if (cfg && Array.isArray(cfg.sections)) {
+                    setSections(cfg.sections.map((s: any, idx: number) => ({ id: String(s.id || s.sectionId || `sec_${idx}`) })));
+                    const first = cfg.sections[0];
+                    setActiveSectionId(first ? String(first.id || first.sectionId) : null);
+                  }
+                } catch {}
+              }}
+            >
+              Delete Active
+            </button>
+          )}
+        </div>
+      </section>
       <div className="admin-panel-header">
         <div>
           <h2>Manage Landing Page</h2>
-          <div className="admin-sub">Choose which products appear on the landing page and set their order. You can also edit the section title and description.</div>
+          <div className="admin-sub">Choose which products appear on the landing page and set their order. Section styling and widgets are being renovated.</div>
         </div>
         <div>
           <button className="btn-primary" disabled={saving} onClick={saveOrder}>{saving ? 'Saving…' : 'Save Order'}</button>
         </div>
       </div>
 
-      <section className="admin-card" style={{ background: '#fff', padding: 12, borderRadius: 12, boxShadow: '0 8px 24px rgba(2,6,23,0.06)', border: '1px solid #eef2f7', marginBottom: 16 }}>
-        <h3>Landing Section Text</h3>
-        <div style={{ display: 'grid', gap: 10, gridTemplateColumns: '1fr' }}>
-          <label>
-            <div className="admin-sub" style={{ marginBottom: 6 }}>Title</div>
-            <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} />
-          </label>
-          <label>
-            <div className="admin-sub" style={{ marginBottom: 6 }}>Description</div>
-            <textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
-          </label>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <label>
-              <div className="admin-sub" style={{ marginBottom: 6 }}>Background Mode</div>
-              <select value={bgMode} onChange={(e) => setBgMode(e.target.value as 'color' | 'image')}>
-                <option value="color">Color</option>
-                <option value="image">Image</option>
-              </select>
-            </label>
-            {bgMode === 'color' && (
-              <label>
-                <div className="admin-sub" style={{ marginBottom: 6 }}>Background Color</div>
-                <input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} />
-              </label>
-            )}
-            {bgMode === 'image' && (
-              <div>
-                <div className="admin-sub" style={{ marginBottom: 6 }}>Background Image</div>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const reader = new FileReader();
-                      reader.onload = async () => {
-                        try {
-                          setBgUploading(true);
-                          const base64 = reader.result as string;
-                          const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/site/upload-bg`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ image: base64 })
-                          });
-                          const data = await res.json();
-                          if (data?.url) setBgImage(data.url);
-                        } catch (err) {
-                          setError((err as Error)?.message || 'Failed to upload image');
-                        } finally {
-                          setBgUploading(false);
-                        }
-                      };
-                      reader.readAsDataURL(file);
-                    }}
-                    disabled={bgUploading}
-                  />
-                  {bgImage && (
-                    <button className="btn-danger" type="button" onClick={() => setBgImage(null)} disabled={bgUploading}>Remove Image</button>
-                  )}
-                  {bgUploading && <span className="muted" aria-live="polite">Uploading…</span>}
-                </div>
-              </div>
-            )}
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <label>
-              <div className="admin-sub" style={{ marginBottom: 6 }}>Heading Color</div>
-              <input type="color" value={fontHeadingColor} onChange={(e) => setFontHeadingColor(e.target.value)} />
-            </label>
-            <label>
-              <div className="admin-sub" style={{ marginBottom: 6 }}>Body Color</div>
-              <input type="color" value={fontBodyColor} onChange={(e) => setFontBodyColor(e.target.value)} />
-            </label>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <label>
-              <div className="admin-sub" style={{ marginBottom: 6 }}>Heading Font</div>
-              <select value={fontHeading} onChange={(e) => setFontHeading(e.target.value)}>
-                {fontOptions.map(f => <option key={f} value={f}>{f}</option>)}
-              </select>
-            </label>
-            <label>
-              <div className="admin-sub" style={{ marginBottom: 6 }}>Body Font</div>
-              <select value={fontBody} onChange={(e) => setFontBody(e.target.value)}>
-                {fontOptions.map(f => <option key={f} value={f}>{f}</option>)}
-              </select>
-            </label>
-          </div>
-          {/* Font preview so we don't change the whole admin page */}
-          <div style={{ marginTop: 8 }}>
-            <div className="admin-sub" style={{ marginBottom: 6 }}>Font Preview</div>
-            <div
-              style={{
-                border: '1px solid #eef2f7',
-                borderRadius: 8,
-                padding: '12px 14px',
-                background: '#fafafa'
-              }}
-            >
-              <div
-                style={{
-                  fontFamily: `'${fontHeading}', system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial`,
-                  color: fontHeadingColor,
-                  fontWeight: 700,
-                  fontSize: 20,
-                  lineHeight: 1.3,
-                  marginBottom: 6
-                }}
-              >
-                Lorem ipsum dolor sit amet
-              </div>
-              <div
-                style={{
-                  fontFamily: `'${fontBody}', system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial`,
-                  color: fontBodyColor,
-                  fontSize: 14,
-                  lineHeight: 1.6
-                }}
-              >
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio. Praesent libero. Sed cursus ante dapibus diam.
-              </div>
-            </div>
-          </div>
-          {bgMode === 'image' && bgImage && (
-            <div style={{ marginTop: 8 }}>
-              <div className="admin-sub" style={{ marginBottom: 6 }}>Preview</div>
-              <img src={bgImage} alt="Background preview" style={{ width: '100%', maxHeight: 200, objectFit: 'cover', borderRadius: 8, border: '1px solid #eef2f7' }} />
-            </div>
-          )}
-          <div>
-            <button className="btn-primary" onClick={saveText} disabled={savingText || bgUploading} aria-busy={savingText || bgUploading}>
-              {bgUploading ? 'Uploading…' : (savingText ? 'Saving…' : 'Save Text')}
-            </button>
-          </div>
-        </div>
-      </section>
+      {/* Static editing tools removed for renovation */}
 
       {/* Live Landing Page Preview (embedded) */}
       <section className="admin-card" style={{ background: '#fff', padding: 12, borderRadius: 12, boxShadow: '0 8px 24px rgba(2,6,23,0.06)', border: '1px solid #eef2f7', marginBottom: 16 }}>
         <h3>Live Preview</h3>
-        <div className="admin-sub" style={{ marginBottom: 8 }}>This is an embedded preview of your Landing Page. Changes above reflect here instantly.</div>
-        <div style={{ border: '1px solid #e5e7eb', borderRadius: 12, overflow: 'hidden' }}>
+        <div className="admin-sub" style={{ marginBottom: 8 }}>This is an embedded preview of your Landing Page. Changes above reflect here instantly. Use the device presets to preview responsiveness.</div>
+        <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+          <button className={previewDevice === 'mobile' ? 'btn-primary' : 'btn-secondary'} onClick={() => setPreviewDevice('mobile')}>Mobile</button>
+          <button className={previewDevice === 'tablet' ? 'btn-primary' : 'btn-secondary'} onClick={() => setPreviewDevice('tablet')}>Tablet</button>
+          <button className={previewDevice === 'desktop' ? 'btn-primary' : 'btn-secondary'} onClick={() => setPreviewDevice('desktop')}>Desktop</button>
+        </div>
+        <div style={{ border: '1px solid #e5e7eb', borderRadius: 12, overflowX: 'auto', overflowY: 'hidden', width: '100%', margin: '0 auto' }}>
           <iframe
             title="Landing Preview"
-            src="/?preview=1"
-            style={{ width: '100%', height: 900, border: '0', background: '#fff' }}
+            src="/?preview=1#products"
+            style={{ width: deviceWidth ? deviceWidth : '100%', height: 900, border: '0', background: '#fff', display: 'block', margin: '0 auto' }}
           />
         </div>
       </section>
