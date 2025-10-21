@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import ColorWithAlpha from './ColorWithAlpha';
 import registry from './registry';
 import './GenericEditor.css';
 import fetchWithRefresh, { API_BASE_URL } from '../../utils/apiService';
@@ -139,11 +140,9 @@ const GenericEditor: React.FC<GenericEditorProps> = ({ type, value, onChange }) 
             )}
 
             {prop.type === 'color' && (
-              <input
-                type="color"
-                id={prop.name}
+              <ColorWithAlpha
                 value={value[prop.name] ?? prop.defaultValue ?? '#000000'}
-                onChange={e => handlePropertyChange(prop.name, e.target.value)}
+                onChange={(v) => handlePropertyChange(prop.name, v)}
               />
             )}
 

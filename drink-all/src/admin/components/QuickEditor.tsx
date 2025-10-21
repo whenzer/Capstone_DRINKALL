@@ -4,6 +4,7 @@ import ComponentChooser from './ComponentChooser';
 import GenericEditor from './GenericEditor';
 import SectionLayoutEditor from './editors/SectionLayoutEditor';
 import registry from './registry';
+import ColorWithAlpha from './ColorWithAlpha';
 import '../../styles/editors.css';
 import '../../styles/component-chooser.css';
 import '../../styles/quick-editor.css';
@@ -548,11 +549,8 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
                 value={comp.props?.boxShadow?.spread ?? 0}
                 onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), boxShadow: { ...(comp.props?.boxShadow || {}), spread: Number(e.target.value) } })}
               />
-              <input
-                type="color"
-                value={comp.props?.boxShadow?.color || '#000000'}
-                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), boxShadow: { ...(comp.props?.boxShadow || {}), color: e.target.value } })}
-              />
+              <ColorWithAlpha value={comp.props?.boxShadow?.color || '#000000'} onChange={(v) => updatePropsById(comp.id, { ...(comp.props || {}), boxShadow: { ...(comp.props?.boxShadow || {}), color: v } })} />
+            <ColorWithAlpha value={comp.props?.border?.color || '#000000'} onChange={(v) => updatePropsById(comp.id, { ...(comp.props || {}), border: { ...(comp.props?.border || {}), color: v } })} />
             </div>
           </div>
 
@@ -633,11 +631,9 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
             </div>
             <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 8, alignItems: 'center', marginTop: 8 }}>
               <label style={{ minWidth: 100 }}>Color</label>
-              <input
-                type="color"
-                value={comp.props?.border?.color || '#000000'}
-                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), border: { ...(comp.props?.border || {}), color: e.target.value } })}
-              />
+              <div>
+                <ColorWithAlpha value={comp.props?.border?.color || '#000000'} onChange={(v) => updatePropsById(comp.id, { ...(comp.props || {}), border: { ...(comp.props?.border || {}), color: v } })} />
+              </div>
             </div>
           </div>
 
@@ -1198,7 +1194,9 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
           </div>
           <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 8, alignItems: 'center', marginTop: 8 }}>
             <label style={{ minWidth: 100 }}>Color</label>
-            <input type="color" value={section?.style?.border?.color || '#000000'} onChange={(e) => onUpdate({ style: { ...(section.style || {}), border: { ...(section.style?.border || {}), color: e.target.value } } })} />
+            <div>
+              <ColorWithAlpha value={section?.style?.border?.color || '#000000'} onChange={(v) => onUpdate({ style: { ...(section.style || {}), border: { ...(section.style?.border || {}), color: v } } })} />
+            </div>
           </div>
         </div>
         {/* Section Box Shadow */}
@@ -1209,7 +1207,7 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
             <input type="number" placeholder="Y" value={section?.boxShadow?.y ?? 0} onChange={(e) => onUpdate({ boxShadow: { ...(section.boxShadow || {}), y: Number(e.target.value) } })} />
             <input type="number" placeholder="Blur" value={section?.boxShadow?.blur ?? 0} onChange={(e) => onUpdate({ boxShadow: { ...(section.boxShadow || {}), blur: Number(e.target.value) } })} />
             <input type="number" placeholder="Spread" value={section?.boxShadow?.spread ?? 0} onChange={(e) => onUpdate({ boxShadow: { ...(section.boxShadow || {}), spread: Number(e.target.value) } })} />
-            <input type="color" value={section?.boxShadow?.color || '#000000'} onChange={(e) => onUpdate({ boxShadow: { ...(section.boxShadow || {}), color: e.target.value } })} />
+            <ColorWithAlpha value={section?.boxShadow?.color || '#000000'} onChange={(v) => onUpdate({ boxShadow: { ...(section.boxShadow || {}), color: v } })} />
           </div>
         </div>
         {/* Section Backdrop Filter */}

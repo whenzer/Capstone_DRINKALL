@@ -1,4 +1,5 @@
 import React from 'react';
+import ColorWithAlpha from './ColorWithAlpha';
 
 export interface SectionConfig {
   name: string;
@@ -86,11 +87,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ section, onUpdate 
         {section.background.mode === 'color' ? (
           <div className="editor-field">
             <label>Background Color</label>
-            <input 
-              type="color" 
-              value={section.background.color}
-              onChange={(e) => handleChange('background.color', e.target.value)}
-            />
+            <ColorWithAlpha value={section.background.color} onChange={(v) => handleChange('background.color', v)} />
           </div>
         ) : (
           <div className="editor-field">

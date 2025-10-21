@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import ColorWithAlpha from '../ColorWithAlpha';
 import { IoMdColorPalette } from 'react-icons/io';
 import { MdOutlineInsertPhoto } from 'react-icons/md';
 import fetchWithRefresh, { API_BASE_URL } from '../../../utils/apiService';
@@ -53,17 +54,7 @@ const BackgroundEditor: React.FC<BackgroundEditorProps> = ({ value, onChange }) 
         <div className="color-picker">
           <label>Background Color</label>
           <div className="color-input">
-            <input
-              type="color"
-              value={value.color || '#ffffff'}
-              onChange={e => updateBackground({ color: e.target.value })}
-            />
-            <input
-              type="text"
-              value={value.color || '#ffffff'}
-              onChange={e => updateBackground({ color: e.target.value })}
-              placeholder="#ffffff"
-            />
+            <ColorWithAlpha value={value.color || '#ffffff'} onChange={(v) => updateBackground({ color: v })} />
           </div>
         </div>
       )}
@@ -171,28 +162,8 @@ const BackgroundEditor: React.FC<BackgroundEditorProps> = ({ value, onChange }) 
               <div className="editor-field">
                 <label>Overlay Color</label>
                 <div className="color-input">
-                  <input
-                    type="color"
-                    value={value.overlay?.color || '#000000'}
-                    onChange={e => updateBackground({
-                      overlay: {
-                        ...value.overlay,
-                        color: e.target.value
-                      }
-                    })}
-                  />
-                  <input
-                    type="text"
-                    value={value.overlay?.color || '#000000'}
-                    onChange={e => updateBackground({
-                      overlay: {
-                        ...value.overlay,
-                        color: e.target.value
-                      }
-                    })}
-                    placeholder="#000000"
-                  />
-                </div>
+                    <ColorWithAlpha value={value.overlay?.color || '#000000'} onChange={(v) => updateBackground({ overlay: { ...value.overlay, color: v } })} />
+                  </div>
               </div>
 
               <div className="editor-field">
