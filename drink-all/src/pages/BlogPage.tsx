@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiHeart, FiMessageCircle, FiShare2, FiPlus, FiImage, FiX, FiThumbsDown, FiUpload, FiCopy, FiCheck } from 'react-icons/fi';
+import { FiMessageCircle, FiShare2, FiPlus, FiX, FiUpload, FiCopy, FiCheck } from 'react-icons/fi';
 import { BiLike, BiDislike } from 'react-icons/bi';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
@@ -44,7 +44,7 @@ const BlogPage: React.FC = () => {
     description: '',
     image: ''
   });
-  const [showCommentInput, setShowCommentInput] = useState<{ [key: string]: boolean }>({});
+  const [showCommentInput] = useState<{ [key: string]: boolean }>({});
   const [newComment, setNewComment] = useState<{ [key: string]: string }>({});
   const [draggedFiles, setDraggedFiles] = useState<File[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -572,7 +572,7 @@ const BlogPage: React.FC = () => {
                 {post.comments.length > 0 && (
                   <div className="comments-preview" onClick={(e) => e.stopPropagation()}>
                     {/* Show only the 2 most recent comments */}
-                    {post.comments.slice(-2).map((comment, index) => (
+                    {post.comments.slice(-2).map((comment) => (
                       <div key={comment.id} className="comment">
                         <img src={comment.authorAvatar} alt={comment.author} className="comment-avatar" />
                         <div className="comment-content">
