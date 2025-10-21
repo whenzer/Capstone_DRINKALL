@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import registry from './registry';
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
         height?: number;
         heightUnit?: 'px' | '%' | 'auto';
         zIndex?: number;
+        // render into a top-level overlay to escape parent stacking contexts
+        portal?: boolean;
     };
     animation?: {
         name?: string;
@@ -41,6 +44,19 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
         });
     }
 
+    // Always apply zIndex if provided (for normal flow as well)
+    if (typeof layout?.zIndex === 'number') {
+        (wrapperStyle as any).zIndex = layout.zIndex;
+    }
+
+    // If zIndex is provided but element is not absolutely positioned, give it a positioning
+    // context so z-index will take effect. Do not override absolute positioning.
+    if (typeof layout?.zIndex === 'number' && layout?.posMode !== 'absolute') {
+        if (!((wrapperStyle as any).position)) {
+            (wrapperStyle as any).position = 'relative';
+        }
+    }
+
     // Apply width/height
     if (layout?.widthUnit === 'auto') {
         wrapperStyle.width = 'auto';
@@ -60,6 +76,8 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
 
     // Apply base animation styles; actual triggering is managed with hooks for triggers
     const compRef = useRef<HTMLDivElement | null>(null);
+    // Portal root for overlay rendering (shared across components)
+    const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null);
     // Spacing: margin & padding
     const margin = (props as any)?.margin;
     if (margin && typeof margin === 'object') {
@@ -202,6 +220,25 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
         play();
     }, [animation?.name, (animation as any)?.trigger, (animation as any)?.threshold, (animation as any)?.once, (animation as any)?.hoverReset]);
 
+    // Create / reuse a top-level overlay root when layout.portal is enabled
+    useEffect(() => {
+        if (!layout?.portal) return;
+        let root = document.getElementById('landing-overlay-root') as HTMLElement | null;
+        if (!root) {
+            root = document.createElement('div');
+            root.id = 'landing-overlay-root';
+            // Ensure it's on top by default
+            root.style.position = 'relative';
+            root.style.pointerEvents = 'none';
+            document.body.appendChild(root);
+        }
+        setPortalRoot(root);
+        return () => {
+            // don't remove the root — shared across components
+            setPortalRoot(null);
+        };
+    }, [layout?.portal]);
+
     // Apply opacity: optionally isolate so children keep full opacity
     const isolateOpacity = !!(props as any)?.isolateOpacity;
     const ownOpacity = (props as any)?.opacity;
@@ -253,7 +290,7 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
     const extraClass = (props as any)?.className || (props as any)?.classNames || '';
     const classNameAttr = extraClass ? String(extraClass) : undefined;
 
-    return (
+    const content = (
         <div ref={compRef} style={wrapperStyle} onClick={onClick} className={classNameAttr} data-component-type={type}>
             {overlayNeeded && (
                 <div style={{ position: 'absolute', inset: 0, background: '#000', opacity: Math.max(0, Math.min(1, 1 - ownOpacity)), pointerEvents: 'none' }} />
@@ -261,6 +298,30 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
             {rendered}
         </div>
     );
+
+    // If portal rendering is requested and a portal root exists, render into it
+    if (layout?.portal && typeof document !== 'undefined') {
+        let root = document.getElementById('landing-overlay-root');
+        if (!root) {
+            root = document.createElement('div');
+            root.id = 'landing-overlay-root';
+            // place it fixed to cover the viewport and allow highest z stacking
+            root.style.position = 'fixed';
+            root.style.inset = '0';
+            root.style.pointerEvents = 'none';
+            root.style.zIndex = '2147483000';
+            document.body.appendChild(root);
+        }
+        // Ensure the content can still receive pointer events if needed
+        return createPortal(
+            <div style={{ pointerEvents: 'auto' }}>
+                {content}
+            </div>,
+            root
+        );
+    }
+
+    return content;
 };
 
 export default DynamicComponent;

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import BackgroundEditor from './editors/BackgroundEditor';
 import ComponentChooser from './ComponentChooser';
 import GenericEditor from './GenericEditor';
@@ -190,14 +190,48 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
           {isOpen ? '▾' : '▸'}
         </button>
         <div style={{ flex: 1, paddingLeft: 8, fontWeight: 600 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div>{comp.type}</div>
-            {comp.props?.className ? (
-              <div style={{ fontSize: 12, color: '#6b7280', background: '#f3f4f6', padding: '2px 6px', borderRadius: 6 }}>
-                {comp.props.className}
+          {/** Header badges: className, margin, padding, boxShadow, z-index */}
+          {(() => {
+            const badges: React.ReactNode[] = [];
+            // class name
+            if (comp.props?.className) {
+              badges.push(
+                <div key="cls" style={{ fontSize: 12, color: '#6b7280', background: '#f3f4f6', padding: '2px 6px', borderRadius: 6 }}>
+                  {comp.props.className}
+                </div>
+              );
+            }
+            // margin
+            const m = comp.props?.margin || {};
+            if (m && (m.top || m.right || m.bottom || m.left)) {
+              const mt = m.top ?? 0; const mr = m.right ?? 0; const mb = m.bottom ?? 0; const ml = m.left ?? 0;
+              badges.push(<div key="m" style={{ fontSize: 12, color: '#374151', background: '#eef2ff', padding: '2px 6px', borderRadius: 6 }}>m:{mt} {mr} {mb} {ml}</div>);
+            }
+            // padding
+            const p = comp.props?.padding || {};
+            if (p && (p.top || p.right || p.bottom || p.left)) {
+              const pt = p.top ?? 0; const pr = p.right ?? 0; const pb = p.bottom ?? 0; const pl = p.left ?? 0;
+              badges.push(<div key="p" style={{ fontSize: 12, color: '#374151', background: '#f0fdf4', padding: '2px 6px', borderRadius: 6 }}>p:{pt} {pr} {pb} {pl}</div>);
+            }
+            // box shadow
+            const bs = comp.props?.boxShadow || {};
+            if (bs && ((bs.x && bs.x !== 0) || (bs.y && bs.y !== 0) || (bs.blur && bs.blur !== 0) || (bs.spread && bs.spread !== 0))) {
+              const bx = bs.x ?? 0; const by = bs.y ?? 0; const bblur = bs.blur ?? 0; const bsp = bs.spread ?? 0;
+              badges.push(<div key="bs" style={{ fontSize: 12, color: '#374151', background: '#fff7ed', padding: '2px 6px', borderRadius: 6 }}>bs:{bx} {by} {bblur} {bsp}</div>);
+            }
+            // z-index (from layout)
+            const z = comp.layout?.zIndex;
+            if (typeof z === 'number') {
+              badges.push(<div key="z" style={{ fontSize: 12, color: '#374151', background: '#f8fafc', padding: '2px 6px', borderRadius: 6 }}>z:{z}</div>);
+            }
+
+            return (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div>{comp.type}</div>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>{badges}</div>
               </div>
-            ) : null}
-          </div>
+            );
+          })()}
         </div>
         <div className="component-actions" style={{ display: 'flex', gap: 6 }}>
           <button className="btn-icon" draggable={false} title="Move up" onClick={() => reorderById(comp.id, -1)}>↑</button>
@@ -284,6 +318,60 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
               />
               <div style={{ fontSize: 12, color: '#6b7280', marginLeft: 8 }}>Space-separated</div>
             </div>
+
+            {/* z-index */}
+            <div className="editor-row" style={{ alignItems: 'center', gap: 8, marginTop: 8 }}>
+              <label style={{ minWidth: 100 }}>z-index</label>
+              <input
+                type="number"
+                value={typeof comp.layout?.zIndex === 'number' ? comp.layout.zIndex : 0}
+                onChange={(e) => {
+                  const v = Number(e.target.value) || 0;
+                  updateComponentById(comp.id, (c) => ({ ...c, layout: { ...(c.layout || {}), zIndex: v } }));
+                }}
+                style={{ width: 120 }}
+              />
+              <div style={{ fontSize: 12, color: '#6b7280', marginLeft: 8 }}>Higher = on top</div>
+            </div>
+
+            {/* Position mode (normal vs absolute) to help z-index take effect */}
+            <div className="editor-row" style={{ alignItems: 'center', gap: 8, marginTop: 8 }}>
+              <label style={{ minWidth: 100 }}>Position</label>
+              <select
+                value={(comp.layout?.posMode as any) || 'normal'}
+                onChange={(e) => updateComponentById(comp.id, (c) => ({ ...c, layout: { ...(c.layout || {}), posMode: e.target.value } }))}
+                style={{ width: 160 }}
+              >
+                <option value="normal">Normal</option>
+                <option value="absolute">Absolute</option>
+              </select>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 8 }}>
+                <div style={{ fontSize: 12, color: '#6b7280' }}>Absolute lets z-index stack over siblings</div>
+                <div title="Why doesn't z-index work? If a parent has transform, filter, or opacity it creates a new stacking context. Use Absolute positioning to reliably layer over siblings or move decorative transforms to inner elements." style={{ fontSize: 12, color: '#9ca3af', cursor: 'help' }}>❔</div>
+              </div>
+            </div>
+
+            {/* Overlay / Portal option to render this component into a top-level overlay to escape stacking contexts */}
+            <div className="editor-row" style={{ alignItems: 'center', gap: 8, marginTop: 8 }}>
+              <label style={{ minWidth: 100 }}>Overlay</label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <input
+                  type="checkbox"
+                  checked={!!comp.layout?.portal}
+                  onChange={(e) => updateComponentById(comp.id, (c) => ({ ...c, layout: { ...(c.layout || {}), portal: e.target.checked } }))}
+                />
+                Render in top-level overlay (escapes parent stacking contexts)
+              </label>
+            </div>
+
+            {/* Absolute position coordinates */}
+            {comp.layout?.posMode === 'absolute' && (
+              <div className="editor-row" style={{ alignItems: 'center', gap: 8, marginTop: 8 }}>
+                <label style={{ minWidth: 100 }}>X / Y (%)</label>
+                <input type="number" value={typeof comp.layout?.x === 'number' ? comp.layout.x : 0} onChange={(e) => updateComponentById(comp.id, (c) => ({ ...c, layout: { ...(c.layout || {}), x: Number(e.target.value) } }))} style={{ width: 80 }} />
+                <input type="number" value={typeof comp.layout?.y === 'number' ? comp.layout.y : 0} onChange={(e) => updateComponentById(comp.id, (c) => ({ ...c, layout: { ...(c.layout || {}), y: Number(e.target.value) } }))} style={{ width: 80 }} />
+              </div>
+            )}
 
             {/* Animation */}
             <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8, alignItems: 'center' }}>
@@ -438,57 +526,81 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
             <h5 style={{ margin: '6px 0 8px' }}>Spacing</h5>
             <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'auto repeat(4, 1fr)', alignItems: 'center', gap: 8 }}>
               <label style={{ minWidth: 100 }}>Margin</label>
-              <input
-                type="number"
-                placeholder="Top"
-                value={comp.props?.margin?.top ?? 0}
-                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), margin: { ...(comp.props?.margin || {}), top: Number(e.target.value) } })}
-              />
-              <input
-                type="number"
-                placeholder="Right"
-                value={comp.props?.margin?.right ?? 0}
-                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), margin: { ...(comp.props?.margin || {}), right: Number(e.target.value) } })}
-              />
-              <input
-                type="number"
-                placeholder="Bottom"
-                value={comp.props?.margin?.bottom ?? 0}
-                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), margin: { ...(comp.props?.margin || {}), bottom: Number(e.target.value) } })}
-              />
-              <input
-                type="number"
-                placeholder="Left"
-                value={comp.props?.margin?.left ?? 0}
-                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), margin: { ...(comp.props?.margin || {}), left: Number(e.target.value) } })}
-              />
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <small>Top</small>
+                <input
+                  type="number"
+                  placeholder="Top"
+                  value={comp.props?.margin?.top ?? 0}
+                  onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), margin: { ...(comp.props?.margin || {}), top: Number(e.target.value) } })}
+                />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <small>Right</small>
+                <input
+                  type="number"
+                  placeholder="Right"
+                  value={comp.props?.margin?.right ?? 0}
+                  onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), margin: { ...(comp.props?.margin || {}), right: Number(e.target.value) } })}
+                />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <small>Bottom</small>
+                <input
+                  type="number"
+                  placeholder="Bottom"
+                  value={comp.props?.margin?.bottom ?? 0}
+                  onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), margin: { ...(comp.props?.margin || {}), bottom: Number(e.target.value) } })}
+                />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <small>Left</small>
+                <input
+                  type="number"
+                  placeholder="Left"
+                  value={comp.props?.margin?.left ?? 0}
+                  onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), margin: { ...(comp.props?.margin || {}), left: Number(e.target.value) } })}
+                />
+              </div>
             </div>
             <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'auto repeat(4, 1fr)', alignItems: 'center', gap: 8, marginTop: 8 }}>
               <label style={{ minWidth: 100 }}>Padding</label>
-              <input
-                type="number"
-                placeholder="Top"
-                value={comp.props?.padding?.top ?? 0}
-                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), padding: { ...(comp.props?.padding || {}), top: Number(e.target.value) } })}
-              />
-              <input
-                type="number"
-                placeholder="Right"
-                value={comp.props?.padding?.right ?? 0}
-                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), padding: { ...(comp.props?.padding || {}), right: Number(e.target.value) } })}
-              />
-              <input
-                type="number"
-                placeholder="Bottom"
-                value={comp.props?.padding?.bottom ?? 0}
-                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), padding: { ...(comp.props?.padding || {}), bottom: Number(e.target.value) } })}
-              />
-              <input
-                type="number"
-                placeholder="Left"
-                value={comp.props?.padding?.left ?? 0}
-                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), padding: { ...(comp.props?.padding || {}), left: Number(e.target.value) } })}
-              />
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <small>Top</small>
+                <input
+                  type="number"
+                  placeholder="Top"
+                  value={comp.props?.padding?.top ?? 0}
+                  onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), padding: { ...(comp.props?.padding || {}), top: Number(e.target.value) } })}
+                />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <small>Right</small>
+                <input
+                  type="number"
+                  placeholder="Right"
+                  value={comp.props?.padding?.right ?? 0}
+                  onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), padding: { ...(comp.props?.padding || {}), right: Number(e.target.value) } })}
+                />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <small>Bottom</small>
+                <input
+                  type="number"
+                  placeholder="Bottom"
+                  value={comp.props?.padding?.bottom ?? 0}
+                  onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), padding: { ...(comp.props?.padding || {}), bottom: Number(e.target.value) } })}
+                />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <small>Left</small>
+                <input
+                  type="number"
+                  placeholder="Left"
+                  value={comp.props?.padding?.left ?? 0}
+                  onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), padding: { ...(comp.props?.padding || {}), left: Number(e.target.value) } })}
+                />
+              </div>
             </div>
           </div>
 
@@ -542,35 +654,49 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
           )}
 
           {/* Box Shadow */}
-          <div className="editor-group" style={{ marginTop: 10 }}>
+            <div className="editor-group" style={{ marginTop: 10 }}>
             <h5 style={{ margin: '6px 0 8px' }}>Box Shadow</h5>
             <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, alignItems: 'center' }}>
-              <input
-                type="number"
-                placeholder="X"
-                value={comp.props?.boxShadow?.x ?? 0}
-                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), boxShadow: { ...(comp.props?.boxShadow || {}), x: Number(e.target.value) } })}
-              />
-              <input
-                type="number"
-                placeholder="Y"
-                value={comp.props?.boxShadow?.y ?? 0}
-                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), boxShadow: { ...(comp.props?.boxShadow || {}), y: Number(e.target.value) } })}
-              />
-              <input
-                type="number"
-                placeholder="Blur"
-                value={comp.props?.boxShadow?.blur ?? 0}
-                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), boxShadow: { ...(comp.props?.boxShadow || {}), blur: Number(e.target.value) } })}
-              />
-              <input
-                type="number"
-                placeholder="Spread"
-                value={comp.props?.boxShadow?.spread ?? 0}
-                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), boxShadow: { ...(comp.props?.boxShadow || {}), spread: Number(e.target.value) } })}
-              />
-              <ColorWithAlpha value={comp.props?.boxShadow?.color || '#000000'} onChange={(v) => updatePropsById(comp.id, { ...(comp.props || {}), boxShadow: { ...(comp.props?.boxShadow || {}), color: v } })} />
-            <ColorWithAlpha value={comp.props?.border?.color || '#000000'} onChange={(v) => updatePropsById(comp.id, { ...(comp.props || {}), border: { ...(comp.props?.border || {}), color: v } })} />
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <small>X</small>
+                <input
+                  type="number"
+                  placeholder="X"
+                  value={comp.props?.boxShadow?.x ?? 0}
+                  onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), boxShadow: { ...(comp.props?.boxShadow || {}), x: Number(e.target.value) } })}
+                />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <small>Y</small>
+                <input
+                  type="number"
+                  placeholder="Y"
+                  value={comp.props?.boxShadow?.y ?? 0}
+                  onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), boxShadow: { ...(comp.props?.boxShadow || {}), y: Number(e.target.value) } })}
+                />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <small>Blur</small>
+                <input
+                  type="number"
+                  placeholder="Blur"
+                  value={comp.props?.boxShadow?.blur ?? 0}
+                  onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), boxShadow: { ...(comp.props?.boxShadow || {}), blur: Number(e.target.value) } })}
+                />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <small>Spread</small>
+                <input
+                  type="number"
+                  placeholder="Spread"
+                  value={comp.props?.boxShadow?.spread ?? 0}
+                  onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), boxShadow: { ...(comp.props?.boxShadow || {}), spread: Number(e.target.value) } })}
+                />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <small>Color</small>
+                <ColorWithAlpha value={comp.props?.boxShadow?.color || '#000000'} onChange={(v) => updatePropsById(comp.id, { ...(comp.props || {}), boxShadow: { ...(comp.props?.boxShadow || {}), color: v } })} />
+              </div>
             </div>
           </div>
 
@@ -1194,10 +1320,22 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
         {/* Section Margin */}
         <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'auto repeat(4, 1fr)', alignItems: 'center', gap: 8 }}>
           <label style={{ minWidth: 100 }}>Margin</label>
-          <input type="number" placeholder="Top" value={section?.margin?.top ?? 0} onChange={(e) => onUpdate({ margin: { ...(section.margin || {}), top: Number(e.target.value) } })} />
-          <input type="number" placeholder="Right" value={section?.margin?.right ?? 0} onChange={(e) => onUpdate({ margin: { ...(section.margin || {}), right: Number(e.target.value) } })} />
-          <input type="number" placeholder="Bottom" value={section?.margin?.bottom ?? 0} onChange={(e) => onUpdate({ margin: { ...(section.margin || {}), bottom: Number(e.target.value) } })} />
-          <input type="number" placeholder="Left" value={section?.margin?.left ?? 0} onChange={(e) => onUpdate({ margin: { ...(section.margin || {}), left: Number(e.target.value) } })} />
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <small>Top</small>
+            <input type="number" placeholder="Top" value={section?.margin?.top ?? 0} onChange={(e) => onUpdate({ margin: { ...(section.margin || {}), top: Number(e.target.value) } })} />
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <small>Right</small>
+            <input type="number" placeholder="Right" value={section?.margin?.right ?? 0} onChange={(e) => onUpdate({ margin: { ...(section.margin || {}), right: Number(e.target.value) } })} />
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <small>Bottom</small>
+            <input type="number" placeholder="Bottom" value={section?.margin?.bottom ?? 0} onChange={(e) => onUpdate({ margin: { ...(section.margin || {}), bottom: Number(e.target.value) } })} />
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <small>Left</small>
+            <input type="number" placeholder="Left" value={section?.margin?.left ?? 0} onChange={(e) => onUpdate({ margin: { ...(section.margin || {}), left: Number(e.target.value) } })} />
+          </div>
         </div>
         {/* Section Border */}
         <div className="editor-group" style={{ marginTop: 10 }}>

@@ -362,7 +362,6 @@ registry.register({
     const bgLayer: React.CSSProperties = {
       position: 'absolute',
       inset: 0,
-      zIndex: 0,
       pointerEvents: 'none',
       background: !isImg ? (props?.background?.color || 'transparent') : undefined,
       backgroundImage: isImg ? `url(${props.background.image})` : undefined,
@@ -454,7 +453,6 @@ registry.register({
     const bgLayer: React.CSSProperties = {
       position: 'absolute',
       inset: 0,
-      zIndex: 0,
       pointerEvents: 'none',
       background: !isImg ? (props?.background?.color || 'transparent') : undefined,
       backgroundImage: isImg ? `url(${props.background.image})` : undefined,
