@@ -249,8 +249,12 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
 
     // When isolateOpacity is enabled and opacity < 1, render overlay sibling
     const overlayNeeded = isolateOpacity && typeof ownOpacity === 'number' && ownOpacity < 1;
+    // Support applying custom class names provided in props (space-separated)
+    const extraClass = (props as any)?.className || (props as any)?.classNames || '';
+    const classNameAttr = extraClass ? String(extraClass) : undefined;
+
     return (
-        <div ref={compRef} style={wrapperStyle} onClick={onClick}>
+        <div ref={compRef} style={wrapperStyle} onClick={onClick} className={classNameAttr} data-component-type={type}>
             {overlayNeeded && (
                 <div style={{ position: 'absolute', inset: 0, background: '#000', opacity: Math.max(0, Math.min(1, 1 - ownOpacity)), pointerEvents: 'none' }} />
             )}

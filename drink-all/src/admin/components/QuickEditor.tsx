@@ -190,7 +190,14 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
           {isOpen ? '▾' : '▸'}
         </button>
         <div style={{ flex: 1, paddingLeft: 8, fontWeight: 600 }}>
-          {comp.type}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div>{comp.type}</div>
+            {comp.props?.className ? (
+              <div style={{ fontSize: 12, color: '#6b7280', background: '#f3f4f6', padding: '2px 6px', borderRadius: 6 }}>
+                {comp.props.className}
+              </div>
+            ) : null}
+          </div>
         </div>
         <div className="component-actions" style={{ display: 'flex', gap: 6 }}>
           <button className="btn-icon" draggable={false} title="Move up" onClick={() => reorderById(comp.id, -1)}>↑</button>
@@ -263,6 +270,19 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
                 />
                 Don’t affect children
               </label>
+            </div>
+
+            {/* Class names: allow adding space-separated CSS classes for any component */}
+            <div className="editor-row" style={{ alignItems: 'center', gap: 8, marginTop: 8 }}>
+              <label style={{ minWidth: 100 }}>Class names</label>
+              <input
+                type="text"
+                placeholder="e.g. hero large center"
+                value={comp.props?.className ?? ''}
+                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), className: e.target.value })}
+                style={{ flex: 1 }}
+              />
+              <div style={{ fontSize: 12, color: '#6b7280', marginLeft: 8 }}>Space-separated</div>
             </div>
 
             {/* Animation */}
@@ -876,6 +896,7 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
       type,
       props: {
         ...defaultProps,
+        className: '',
         // common default for all components
         opacity: 1,
         onClickUrl: '',
