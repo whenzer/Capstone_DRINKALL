@@ -1,0 +1,134 @@
+/* Section container */
+.dynamic-section {
+  width: 100%;
+  position: relative;
+  min-height: inherit;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Base container styles */
+.dynamic-section-container {
+  width: 100%;
+  min-height: inherit;
+  position: relative;
+  margin: 0 auto;
+}
+
+/* Section-specific container - use data-section-id for scoping */
+[data-section-id] .dynamic-section-container {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Container width variants */
+.dynamic-section-container.container-narrow {
+  max-width: 800px;
+}
+
+.dynamic-section-container.container-contained {
+  max-width: 1200px;
+}
+
+.dynamic-section-container.container-full {
+  max-width: 100%;
+}
+
+/* Layout types */
+.dynamic-section-container.layout-flex {
+  display: flex;
+}
+
+.dynamic-section-container.layout-grid {
+  display: grid;
+}
+
+/* Flex direction */
+.dynamic-section-container.direction-vertical {
+  flex-direction: column;
+}
+
+.dynamic-section-container.direction-horizontal {
+  flex-direction: row;
+}
+
+/* Alignment classes */
+/* Vertical alignment (align-items for row, justify-content for column) */
+.dynamic-section-container.align-start {
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.dynamic-section-container.align-center {
+  align-items: center;
+  justify-content: center;
+}
+
+.dynamic-section-container.align-end {
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+
+/* Horizontal alignment (justify-content for row, align-items for column) */
+.dynamic-section-container.justify-start {
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+
+.dynamic-section-container.justify-center {
+  justify-content: center;
+  align-items: center;
+}
+
+.dynamic-section-container.justify-end {
+  justify-content: flex-end;
+  align-items: flex-end;
+}
+
+/* Direction-specific alignments */
+.dynamic-section-container.direction-horizontal.align-center {
+  align-items: center;
+}
+
+.dynamic-section-container.direction-horizontal.justify-center {
+  justify-content: center;
+}
+
+.dynamic-section-container.direction-vertical.align-center {
+  align-items: center;
+}
+
+.dynamic-section-container.direction-vertical.justify-center {
+  justify-content: center;
+}
+
+/* Grid layout */
+.dynamic-section-container.layout-grid {
+  grid-template-columns: var(--grid-columns, repeat(3, 1fr));
+  grid-template-rows: var(--grid-rows, auto);
+  grid-gap: var(--grid-gap, 16px);
+}
+
+/* Grid alignment */
+.dynamic-section-container.layout-grid.align-center {
+  align-items: center;
+  align-content: center;
+}
+
+.dynamic-section-container.layout-grid.justify-center {
+  justify-items: center;
+  justify-content: center;
+}
+
+/* Full center for grid */
+.dynamic-section-container.layout-grid.align-center.justify-center {
+  place-items: center;
+  place-content: center;
+}
+
+/* Force override any container class styles */
+.dynamic-section .container {
+  width: 100%;
+  position: relative;
+  height: 100%;
+}

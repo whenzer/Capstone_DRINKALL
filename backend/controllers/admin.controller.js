@@ -222,6 +222,16 @@ const mapSectionOut = (s) => {
     return {
       id: String(cc.componentId || cc.id || ''),
       type: cc.type,
+      properties: Array.isArray(cc.properties) ? cc.properties.map(p => ({
+        name: p.name,
+        type: p.type,
+        label: p.label,
+        defaultValue: p.defaultValue,
+        options: Array.isArray(p.options) ? p.options : undefined,
+        min: typeof p.min === 'number' ? p.min : undefined,
+        max: typeof p.max === 'number' ? p.max : undefined,
+        step: typeof p.step === 'number' ? p.step : undefined
+      })) : [],
       props: (cc.props && typeof cc.props === 'object') ? cc.props : {},
       layout: {
         posMode: ['normal','absolute'].includes(cc?.layout?.posMode) ? cc.layout.posMode : 'normal',
@@ -231,15 +241,20 @@ const mapSectionOut = (s) => {
         width: typeof cc?.layout?.width === 'number' ? cc.layout.width : 0,
         height: typeof cc?.layout?.height === 'number' ? cc.layout.height : 0,
         zIndex: typeof cc?.layout?.zIndex === 'number' ? cc.layout.zIndex : 0,
-        widthUnit: ['%','px'].includes(cc?.layout?.widthUnit) ? cc.layout.widthUnit : '%',
-        heightUnit: ['px','auto'].includes(cc?.layout?.heightUnit) ? cc.layout.heightUnit : 'px',
+  widthUnit: ['%','px','auto'].includes(cc?.layout?.widthUnit) ? cc.layout.widthUnit : '%',
+  heightUnit: ['px','%','auto'].includes(cc?.layout?.heightUnit) ? cc.layout.heightUnit : 'px',
       },
       animation: (cc.animation && typeof cc.animation === 'object') ? {
         name: String(cc.animation.name || ''),
         duration: typeof cc.animation.duration === 'number' ? cc.animation.duration : 0.6,
         delay: typeof cc.animation.delay === 'number' ? cc.animation.delay : 0,
-        iteration: typeof cc.animation.iteration === 'number' ? cc.animation.iteration : 1,
-      } : { name: '', duration: 0.6, delay: 0, iteration: 1 },
+        iteration: (typeof cc.animation.iteration === 'number' || String(cc.animation.iteration).toLowerCase() === 'infinite')
+          ? cc.animation.iteration : 1,
+        trigger: ['none','immediate','on-scroll-into-view','once-on-visible','hover'].includes(cc.animation.trigger) ? cc.animation.trigger : 'immediate',
+        threshold: typeof cc.animation.threshold === 'number' ? cc.animation.threshold : 0.2,
+        once: typeof cc.animation.once === 'boolean' ? cc.animation.once : true,
+        hoverReset: typeof cc.animation.hoverReset === 'boolean' ? cc.animation.hoverReset : false,
+      } : { name: '', duration: 0.6, delay: 0, iteration: 1, trigger: 'immediate', threshold: 0.2, once: true, hoverReset: false },
       locked: typeof cc.locked === 'boolean' ? cc.locked : false,
       children: Array.isArray(cc.children) ? cc.children.map(mapComponent) : [],
     };
@@ -254,7 +269,59 @@ const mapSectionOut = (s) => {
       color: obj.bgColor || '#f5f5f5',
       image: (typeof obj.bgImage === 'string' ? obj.bgImage : (obj.bgImage ?? null)),
     },
+    style: (obj.style && typeof obj.style === 'object') ? obj.style : undefined,
+    margin: (obj.margin && typeof obj.margin === 'object') ? obj.margin : undefined,
+    boxShadow: (obj.boxShadow && typeof obj.boxShadow === 'object') ? obj.boxShadow : undefined,
+    backdrop: (obj.backdrop && typeof obj.backdrop === 'object') ? obj.backdrop : undefined,
+    layout: (obj.layout && typeof obj.layout === 'object') ? {
+      type: ['flex', 'grid', 'absolute'].includes(obj.layout.type) ? obj.layout.type : 'flex',
+      direction: ['horizontal', 'vertical'].includes(obj.layout.direction) ? obj.layout.direction : 'vertical',
+      justifyContent: ['start', 'center', 'end', 'space-between', 'space-around', 'space-evenly'].includes(obj.layout.justifyContent) 
+          ? obj.layout.justifyContent : 'start',
+      alignItems: ['start', 'center', 'end', 'stretch'].includes(obj.layout.alignItems) 
+          ? obj.layout.alignItems : 'start',
+      gap: typeof obj.layout.gap === 'number' ? obj.layout.gap : 16,
+      padding: {
+        top: typeof obj.layout.padding?.top === 'number' ? obj.layout.padding.top : 0,
+        right: typeof obj.layout.padding?.right === 'number' ? obj.layout.padding.right : 0,
+        bottom: typeof obj.layout.padding?.bottom === 'number' ? obj.layout.padding.bottom : 0,
+        left: typeof obj.layout.padding?.left === 'number' ? obj.layout.padding.left : 0
+      },
+      gridColumns: typeof obj.layout.gridColumns === 'number' ? Math.min(12, Math.max(1, obj.layout.gridColumns)) : 3,
+      gridRows: typeof obj.layout.gridRows === 'number' ? Math.min(12, Math.max(1, obj.layout.gridRows)) : 1,
+      containerWidth: ['full', 'contained', 'narrow'].includes(obj.layout.containerWidth) 
+          ? obj.layout.containerWidth : 'contained',
+      verticalAlignment: ['top', 'center', 'bottom'].includes(obj.layout.verticalAlignment) 
+          ? obj.layout.verticalAlignment : 'top',
+      horizontalAlignment: ['left', 'center', 'right'].includes(obj.layout.horizontalAlignment) 
+          ? obj.layout.horizontalAlignment : 'left'
+    } : {
+      type: 'flex',
+      direction: 'vertical',
+      justifyContent: 'start',
+      alignItems: 'start',
+      gap: 16,
+      padding: { top: 0, right: 0, bottom: 0, left: 0 },
+      gridColumns: 3,
+      gridRows: 1,
+      containerWidth: 'contained',
+      verticalAlignment: 'top',
+      horizontalAlignment: 'left'
+    },
     height: (typeof obj.height === 'number') ? obj.height : (typeof obj.sectionHeight === 'number' ? obj.sectionHeight : 720),
+    animation: (obj.animation && typeof obj.animation === 'object') ? {
+      name: String(obj.animation.name || ''),
+      duration: typeof obj.animation.duration === 'number' ? obj.animation.duration : 0.6,
+      delay: typeof obj.animation.delay === 'number' ? obj.animation.delay : 0,
+      iteration: (typeof obj.animation.iteration === 'number' || String(obj.animation.iteration).toLowerCase() === 'infinite')
+        ? obj.animation.iteration : 1,
+      trigger: ['none','immediate','on-scroll-into-view','once-on-visible','hover'].includes(obj.animation.trigger) ? obj.animation.trigger : 'immediate',
+      threshold: typeof obj.animation.threshold === 'number' ? obj.animation.threshold : 0.2,
+      once: typeof obj.animation.once === 'boolean' ? obj.animation.once : true,
+      hoverReset: typeof obj.animation.hoverReset === 'boolean' ? obj.animation.hoverReset : false,
+    } : {
+      name: '', duration: 0.6, delay: 0, iteration: 1, trigger: 'immediate', threshold: 0.2, once: true, hoverReset: false
+    },
     components,
   };
 };
@@ -291,11 +358,88 @@ export const updateSiteConfig = async (req, res) => {
             color: typeof bg.color === 'string' ? bg.color : '#f5f5f5',
             image: (typeof bg.image === 'string' || bg.image === null) ? bg.image : null,
           },
+          style: (s.style && typeof s.style === 'object') ? s.style : {},
+          margin: (s.margin && typeof s.margin === 'object') ? {
+            top: typeof s.margin.top === 'number' ? s.margin.top : 0,
+            right: typeof s.margin.right === 'number' ? s.margin.right : 0,
+            bottom: typeof s.margin.bottom === 'number' ? s.margin.bottom : 0,
+            left: typeof s.margin.left === 'number' ? s.margin.left : 0,
+          } : { top: 0, right: 0, bottom: 0, left: 0 },
+          boxShadow: (s.boxShadow && typeof s.boxShadow === 'object') ? {
+            x: typeof s.boxShadow.x === 'number' ? s.boxShadow.x : 0,
+            y: typeof s.boxShadow.y === 'number' ? s.boxShadow.y : 0,
+            blur: typeof s.boxShadow.blur === 'number' ? s.boxShadow.blur : 0,
+            spread: typeof s.boxShadow.spread === 'number' ? s.boxShadow.spread : 0,
+            color: typeof s.boxShadow.color === 'string' ? s.boxShadow.color : 'rgba(0,0,0,0.2)'
+          } : { x: 0, y: 0, blur: 0, spread: 0, color: 'rgba(0,0,0,0.2)' },
+          backdrop: (s.backdrop && typeof s.backdrop === 'object') ? {
+            enabled: !!s.backdrop.enabled,
+            blur: typeof s.backdrop.blur === 'number' ? s.backdrop.blur : 0,
+            brightness: typeof s.backdrop.brightness === 'number' ? s.backdrop.brightness : 100,
+            contrast: typeof s.backdrop.contrast === 'number' ? s.backdrop.contrast : 100,
+            saturate: typeof s.backdrop.saturate === 'number' ? s.backdrop.saturate : 100,
+          } : { enabled: false, blur: 0, brightness: 100, contrast: 100, saturate: 100 },
+          layout: (s.layout && typeof s.layout === 'object') ? {
+            type: ['flex', 'grid', 'absolute'].includes(s.layout.type) ? s.layout.type : 'flex',
+            direction: ['horizontal', 'vertical'].includes(s.layout.direction) ? s.layout.direction : 'vertical',
+            justifyContent: ['start', 'center', 'end', 'space-between', 'space-around', 'space-evenly'].includes(s.layout.justifyContent) 
+                ? s.layout.justifyContent : 'start',
+            alignItems: ['start', 'center', 'end', 'stretch'].includes(s.layout.alignItems) 
+                ? s.layout.alignItems : 'start',
+            gap: typeof s.layout.gap === 'number' ? s.layout.gap : 16,
+            padding: {
+              top: typeof s.layout.padding?.top === 'number' ? s.layout.padding.top : 0,
+              right: typeof s.layout.padding?.right === 'number' ? s.layout.padding.right : 0,
+              bottom: typeof s.layout.padding?.bottom === 'number' ? s.layout.padding.bottom : 0,
+              left: typeof s.layout.padding?.left === 'number' ? s.layout.padding.left : 0
+            },
+            gridColumns: typeof s.layout.gridColumns === 'number' ? Math.min(12, Math.max(1, s.layout.gridColumns)) : 3,
+            gridRows: typeof s.layout.gridRows === 'number' ? Math.min(12, Math.max(1, s.layout.gridRows)) : 1,
+            containerWidth: ['full', 'contained', 'narrow'].includes(s.layout.containerWidth) 
+                ? s.layout.containerWidth : 'contained',
+            verticalAlignment: ['top', 'center', 'bottom'].includes(s.layout.verticalAlignment) 
+                ? s.layout.verticalAlignment : 'top',
+            horizontalAlignment: ['left', 'center', 'right'].includes(s.layout.horizontalAlignment) 
+                ? s.layout.horizontalAlignment : 'left'
+          } : {
+            type: 'flex',
+            direction: 'vertical',
+            justifyContent: 'start',
+            alignItems: 'start',
+            gap: 16,
+            padding: { top: 0, right: 0, bottom: 0, left: 0 },
+            gridColumns: 3,
+            gridRows: 1,
+            containerWidth: 'contained',
+            verticalAlignment: 'top',
+            horizontalAlignment: 'left'
+          },
           height: (typeof s.height === 'number') ? s.height : (typeof s.sectionHeight === 'number' ? s.sectionHeight : 720),
+          animation: (s.animation && typeof s.animation === 'object') ? {
+            name: String(s.animation.name || ''),
+            duration: typeof s.animation.duration === 'number' ? s.animation.duration : 0.6,
+            delay: typeof s.animation.delay === 'number' ? s.animation.delay : 0,
+            iteration: (typeof s.animation.iteration === 'number' || String(s.animation.iteration).toLowerCase() === 'infinite')
+              ? s.animation.iteration : 1,
+            trigger: ['none','immediate','on-scroll-into-view','once-on-visible','hover'].includes(s.animation.trigger) ? s.animation.trigger : 'immediate',
+            threshold: typeof s.animation.threshold === 'number' ? s.animation.threshold : 0.2,
+            once: typeof s.animation.once === 'boolean' ? s.animation.once : true,
+            hoverReset: typeof s.animation.hoverReset === 'boolean' ? s.animation.hoverReset : false,
+          } : undefined,
           components: Array.isArray(s.components) ? (function mapIn(list, parentIdx = 0) {
             return list.map((c, cidx) => ({
               componentId: String(c?.componentId || c?.id || `cmp_${sectionId}_${parentIdx}_${cidx}`),
               type: String(c?.type || 'text'),
+              properties: Array.isArray(c?.properties) ? c.properties.map(p => ({
+                name: p.name,
+                type: p.type,
+                label: p.label,
+                defaultValue: p.defaultValue,
+                options: Array.isArray(p.options) ? p.options : undefined,
+                min: typeof p.min === 'number' ? p.min : undefined,
+                max: typeof p.max === 'number' ? p.max : undefined,
+                step: typeof p.step === 'number' ? p.step : undefined
+              })) : [],
               props: (c?.props && typeof c.props === 'object') ? c.props : {},
               layout: {
                 posMode: ['normal','absolute'].includes(c?.layout?.posMode) ? c.layout.posMode : 'normal',
@@ -305,15 +449,20 @@ export const updateSiteConfig = async (req, res) => {
                 width: typeof c?.layout?.width === 'number' ? c.layout.width : 0,
                 height: typeof c?.layout?.height === 'number' ? c.layout.height : 0,
                 zIndex: typeof c?.layout?.zIndex === 'number' ? c.layout.zIndex : 0,
-                widthUnit: ['%','px'].includes(c?.layout?.widthUnit) ? c.layout.widthUnit : '%',
-                heightUnit: ['px','auto'].includes(c?.layout?.heightUnit) ? c.layout.heightUnit : 'px',
+                widthUnit: ['%','px','auto'].includes(c?.layout?.widthUnit) ? c.layout.widthUnit : '%',
+                heightUnit: ['px','%','auto'].includes(c?.layout?.heightUnit) ? c.layout.heightUnit : 'px',
               },
               animation: (c?.animation && typeof c.animation === 'object') ? {
                 name: String(c.animation.name || ''),
                 duration: typeof c.animation.duration === 'number' ? c.animation.duration : 0.6,
                 delay: typeof c.animation.delay === 'number' ? c.animation.delay : 0,
-                iteration: typeof c.animation.iteration === 'number' ? c.animation.iteration : 1,
-              } : { name: '', duration: 0.6, delay: 0, iteration: 1 },
+                iteration: (typeof c.animation.iteration === 'number' || String(c.animation.iteration).toLowerCase() === 'infinite')
+                  ? c.animation.iteration : 1,
+                trigger: ['none','immediate','on-scroll-into-view','once-on-visible','hover'].includes(c.animation.trigger) ? c.animation.trigger : 'immediate',
+                threshold: typeof c.animation.threshold === 'number' ? c.animation.threshold : 0.2,
+                once: typeof c.animation.once === 'boolean' ? c.animation.once : true,
+                hoverReset: typeof c.animation.hoverReset === 'boolean' ? c.animation.hoverReset : false,
+              } : { name: '', duration: 0.6, delay: 0, iteration: 1, trigger: 'immediate', threshold: 0.2, once: true, hoverReset: false },
               locked: typeof c?.locked === 'boolean' ? c.locked : false,
               children: Array.isArray(c?.children) ? mapIn(c.children, cidx) : [],
             }));
