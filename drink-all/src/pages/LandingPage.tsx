@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import 'react-lazy-load-image-component/src/effects/blur.css';
-import { FiShoppingCart, FiSend, FiTruck, FiAward, FiShield, FiHeadphones } from 'react-icons/fi';
-import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
+// import { useNavigate } from 'react-router-dom';
 import '../styles/landingPage.css';
 import '../styles/dynamic-section.css';
 import '../styles/animations.css';
@@ -116,8 +115,9 @@ const LandingPage: React.FC = () => {
     return () => { window.removeEventListener('storage', onStorage); window.removeEventListener('message', onMessage); };
   }, [isPreview]);
 
-  // Fetch landing data (Featured products)
+  // Public mode: fetch landing data
   useEffect(() => {
+    if (isPreview) return;
     let alive = true;
     const loadLanding = async () => {
       setIsLoading(true);
@@ -161,34 +161,8 @@ const LandingPage: React.FC = () => {
     };
     loadLanding();
     return () => { alive = false; };
-  }, []);
-
-  // Sample testimonials
-  const testimonials: Testimonial[] = [
-    {
-      id: 1,
-      name: 'Sarah Johnson',
-      role: 'Spirits Collector',
-      content: 'DrinkAll has transformed my collection with their exceptional curation. Every bottle tells a story of craftsmanship and heritage.',
-      avatar: 'https://randomuser.me/api/portraits/women/44.jpg'
-    },
-    {
-      id: 2,
-      name: 'Michael Chen',
-      role: 'Master Sommelier',
-      content: 'The expertise and attention to detail at DrinkAll is unparalleled. They understand the nuances that make each spirit special.',
-      avatar: 'https://randomuser.me/api/portraits/men/32.jpg'
-    },
-    {
-      id: 3,
-      name: 'Emily Rodriguez',
-      role: 'Luxury Hospitality',
-      content: 'Our guests consistently praise the quality and presentation. DrinkAll has elevated our service to new heights.',
-      avatar: 'https://randomuser.me/api/portraits/women/68.jpg'
-    }
-  ];
-
-  // Calculate countdown timer (stable end time)
+  }, [isPreview]);
+  // Track preview height to let Admin iframe adjust footer correctly
   useEffect(() => {
     if (!isPreview) return;
     const postHeight = () => {
@@ -232,11 +206,6 @@ const LandingPage: React.FC = () => {
   }, [sections]);
 
   const [activeProduct, setActiveProduct] = useState<BackendProduct | null>(null);
-  const [ratingProduct, setRatingProduct] = useState<BackendProduct | null>(null);
-  const [featureModal, setFeatureModal] = useState<{ title: string; content: string; icon?: React.ReactNode } | null>(null);
-  const [activeTestimonial, setActiveTestimonial] = useState<Testimonial | null>(null);
-  const navigate = useNavigate();
-  const isMobile = useIsMobile();
 
   const closeModal = () => setActiveProduct(null);
 
