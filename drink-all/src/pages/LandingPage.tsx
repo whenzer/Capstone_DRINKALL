@@ -32,6 +32,13 @@ interface LandingResponse {
     background?: { mode?: 'color'|'image'; color?: string; image?: string|null };
     height?: number;
     components?: Array<any>;
+    style?: {
+      borderRadius?: { topLeft?: number; topRight?: number; bottomRight?: number; bottomLeft?: number };
+      border?: { width?: number; style?: string; color?: string };
+    };
+    margin?: { top?: number; right?: number; bottom?: number; left?: number };
+    boxShadow?: { x?: number; y?: number; blur?: number; spread?: number; color?: string };
+    backdrop?: { enabled?: boolean; blur?: number; brightness?: number; contrast?: number; saturate?: number };
     layout?: {
       type?: 'flex' | 'grid' | 'absolute';
       direction?: 'vertical' | 'horizontal';
@@ -135,6 +142,10 @@ const LandingPage: React.FC = () => {
               background: s.background && typeof s.background === 'object' ? s.background : { mode: 'color', color: '#f5f5f5', image: null },
               height: typeof s.height === 'number' ? s.height : 720,
               components: Array.isArray(s.components) ? s.components : [],
+              style: s.style && typeof s.style === 'object' ? s.style : {},
+              margin: s.margin && typeof s.margin === 'object' ? s.margin : undefined,
+              boxShadow: s.boxShadow && typeof s.boxShadow === 'object' ? s.boxShadow : undefined,
+              backdrop: s.backdrop && typeof s.backdrop === 'object' ? s.backdrop : undefined,
               layout: { ...DEFAULT_LAYOUT, ...(s.layout || {}) },
               animation: s.animation && typeof s.animation === 'object' ? s.animation : undefined
             }));
@@ -254,12 +265,46 @@ const LandingPage: React.FC = () => {
     } : {
       background: bg.color || '#f5f5f5', position: 'relative', height: sectionHeight
     };
+    // Section-level common styling: border radius, border, margin, box shadow, backdrop filter
     if (s?.style?.borderRadius) {
       const br = s.style.borderRadius;
       (style as any).borderTopLeftRadius = (typeof br.topLeft === 'number' ? `${br.topLeft}px` : undefined);
       (style as any).borderTopRightRadius = (typeof br.topRight === 'number' ? `${br.topRight}px` : undefined);
       (style as any).borderBottomRightRadius = (typeof br.bottomRight === 'number' ? `${br.bottomRight}px` : undefined);
       (style as any).borderBottomLeftRadius = (typeof br.bottomLeft === 'number' ? `${br.bottomLeft}px` : undefined);
+    }
+    if (s?.style?.border && (typeof s.style.border.width === 'number' || s.style.border.color || s.style.border.style)) {
+      const bw = typeof s.style.border.width === 'number' ? `${s.style.border.width}px` : '0px';
+      const bs = s.style.border.style || 'solid';
+      const bc = s.style.border.color || 'rgba(0,0,0,0.2)';
+      (style as any).border = `${bw} ${bs} ${bc}`;
+    }
+    if (s?.margin) {
+      const m = s.margin;
+      (style as any).marginTop = typeof m.top === 'number' ? `${m.top}px` : undefined;
+      (style as any).marginRight = typeof m.right === 'number' ? `${m.right}px` : undefined;
+      (style as any).marginBottom = typeof m.bottom === 'number' ? `${m.bottom}px` : undefined;
+      (style as any).marginLeft = typeof m.left === 'number' ? `${m.left}px` : undefined;
+    }
+    if (s?.boxShadow) {
+      const sh = s.boxShadow;
+      const sx = typeof sh.x === 'number' ? `${sh.x}px` : '0px';
+      const sy = typeof sh.y === 'number' ? `${sh.y}px` : '0px';
+      const sb = typeof sh.blur === 'number' ? `${sh.blur}px` : '0px';
+      const ss = typeof sh.spread === 'number' ? `${sh.spread}px` : '0px';
+      const sc = sh.color || 'rgba(0,0,0,0.2)';
+      (style as any).boxShadow = `${sx} ${sy} ${sb} ${ss} ${sc}`;
+    }
+    // Prepare backdrop overlay (inside section) to blur the section background reliably
+    let overlayFilterStr: string | null = null;
+    if (s?.backdrop?.enabled) {
+      const bd = s.backdrop;
+      const filters: string[] = [];
+      if (typeof bd.blur === 'number' && bd.blur > 0) filters.push(`blur(${bd.blur}px)`);
+      if (typeof bd.brightness === 'number' && bd.brightness > 0) filters.push(`brightness(${bd.brightness})`);
+      if (typeof bd.contrast === 'number' && bd.contrast > 0) filters.push(`contrast(${bd.contrast})`);
+      if (typeof bd.saturate === 'number' && bd.saturate > 0) filters.push(`saturate(${bd.saturate})`);
+      overlayFilterStr = filters.length ? filters.join(' ') : null;
     }
     const comps = Array.isArray(s?.components) ? s.components : [];
     const layout = { ...DEFAULT_LAYOUT, ...(s?.layout || {}) };
@@ -321,27 +366,33 @@ const LandingPage: React.FC = () => {
       const el = sectionRef.current;
       if (!el || !hasAnim) return;
 
+      const threshold = (typeof secAnim.threshold === 'number' && secAnim.threshold >= 0 && secAnim.threshold <= 1) ? secAnim.threshold : 0.2;
+      const once = typeof secAnim.once === 'boolean' ? secAnim.once : true;
+      const hoverReset = !!secAnim.hoverReset;
+      let played = false;
+
+      const play = () => {
+        el.style.animationName = '';
+        void el.offsetWidth;
+        el.style.animationName = animName;
+      };
+
       if (trigger === 'hover') {
         const onEnter = () => {
-          el.style.animationName = '';
-          void el.offsetWidth;
-          el.style.animationName = animName;
+          if (once && played) return;
+          play();
+          played = true;
         };
         el.addEventListener('mouseenter', onEnter);
         return () => el.removeEventListener('mouseenter', onEnter);
       }
 
       if (trigger === 'on-scroll-into-view' || trigger === 'once-on-visible') {
-        const threshold = (typeof secAnim.threshold === 'number' && secAnim.threshold >= 0 && secAnim.threshold <= 1) ? secAnim.threshold : 0.2;
-        const once = typeof secAnim.once === 'boolean' ? secAnim.once : true;
-        let played = false;
         const io = new IntersectionObserver((entries) => {
           entries.forEach((en) => {
             if (en.isIntersecting && en.intersectionRatio >= threshold) {
               if (once && played) return;
-              el.style.animationName = '';
-              void el.offsetWidth;
-              el.style.animationName = animName;
+              play();
               played = true;
             } else if (!once && trigger === 'on-scroll-into-view') {
               el.style.animationName = '';
@@ -349,15 +400,29 @@ const LandingPage: React.FC = () => {
           });
         }, { threshold: [threshold] });
         io.observe(el);
-        return () => io.disconnect();
+        // Optional: allow restart on hover
+        let hoverAdded = false;
+        const onEnter = () => play();
+        if (hoverReset) {
+          hoverAdded = true;
+          el.addEventListener('mouseenter', onEnter);
+        }
+        return () => {
+          io.disconnect();
+          if (hoverAdded) el.removeEventListener('mouseenter', onEnter);
+        };
       }
 
       if (trigger === 'immediate') {
-        el.style.animationName = '';
-        void el.offsetWidth;
-        el.style.animationName = animName;
+        play();
+        // Optional: allow restart on hover
+        if (hoverReset) {
+          const onEnter = () => play();
+          el.addEventListener('mouseenter', onEnter);
+          return () => el.removeEventListener('mouseenter', onEnter);
+        }
       }
-    }, [hasAnim, animName, animDelay, animDuration, animIteration, trigger, s?.id]);
+    }, [hasAnim, animName, animDelay, animDuration, animIteration, trigger, s?.id, secAnim?.threshold, secAnim?.once, secAnim?.hoverReset]);
 
     return (
       <section
@@ -366,6 +431,27 @@ const LandingPage: React.FC = () => {
         ref={sectionRef as any}
         className={classNames.join(' ')}
         style={{ ...style, ...inlineAnimStyle }}>
+        {/* Backdrop overlay (frosted glass) - sits above background, below content */}
+        {overlayFilterStr && (
+          <div
+            className="dynamic-section-backdrop"
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              zIndex: 1,
+              // Tiny alpha ensures consistent rendering in some browsers
+              backgroundColor: 'rgba(255,255,255,0.06)',
+              backdropFilter: overlayFilterStr,
+              WebkitBackdropFilter: overlayFilterStr as any,
+              pointerEvents: 'none',
+              borderTopLeftRadius: (s?.style?.borderRadius?.topLeft ?? undefined) !== undefined ? `${s.style.borderRadius.topLeft}px` : undefined,
+              borderTopRightRadius: (s?.style?.borderRadius?.topRight ?? undefined) !== undefined ? `${s.style.borderRadius.topRight}px` : undefined,
+              borderBottomRightRadius: (s?.style?.borderRadius?.bottomRight ?? undefined) !== undefined ? `${s.style.borderRadius.bottomRight}px` : undefined,
+              borderBottomLeftRadius: (s?.style?.borderRadius?.bottomLeft ?? undefined) !== undefined ? `${s.style.borderRadius.bottomLeft}px` : undefined,
+            }}
+          />
+        )}
         <div
           className="dynamic-section-container"
           data-section-id={id}
@@ -374,7 +460,7 @@ const LandingPage: React.FC = () => {
           data-direction={layout.direction}
           data-align={layout.verticalAlignment || 'start'}
           data-justify={layout.horizontalAlignment || 'start'}
-          style={containerStyle}>
+          style={{ ...containerStyle, position: 'relative', zIndex: 2 }}>
           {comps.length === 0 ? (
             <div style={{ color: '#888', textAlign: 'center', padding: '48px 0' }}>Empty section — no components yet.</div>
           ) : (

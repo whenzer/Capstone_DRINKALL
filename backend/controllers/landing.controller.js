@@ -56,6 +56,10 @@ const mapSectionOut = (s) => {
                 color: obj.bgColor || '#f5f5f5',
                 image: (typeof obj.bgImage === 'string' ? obj.bgImage : (obj.bgImage ?? null)),
             },
+            style: (obj.style && typeof obj.style === 'object') ? obj.style : undefined,
+            margin: (obj.margin && typeof obj.margin === 'object') ? obj.margin : undefined,
+            boxShadow: (obj.boxShadow && typeof obj.boxShadow === 'object') ? obj.boxShadow : undefined,
+            backdrop: (obj.backdrop && typeof obj.backdrop === 'object') ? obj.backdrop : undefined,
             layout: (obj.layout && typeof obj.layout === 'object') ? {
                 type: ['flex', 'grid', 'absolute'].includes(obj.layout.type) ? obj.layout.type : 'flex',
                 direction: ['horizontal', 'vertical'].includes(obj.layout.direction) ? obj.layout.direction : 'vertical',

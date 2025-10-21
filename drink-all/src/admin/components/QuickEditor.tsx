@@ -105,6 +105,18 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
               />
               <div style={{ width: 42, textAlign: 'right', color: '#555' }}>{Math.round(((comp.props?.opacity ?? 1) as number) * 100)}%</div>
             </div>
+            {/* Isolate opacity (don’t affect children) */}
+            <div className="editor-row" style={{ alignItems: 'center', gap: 8, marginTop: 8 }}>
+              <label style={{ minWidth: 100 }}>Isolate opacity</label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <input
+                  type="checkbox"
+                  checked={!!comp.props?.isolateOpacity}
+                  onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), isolateOpacity: e.target.checked })}
+                />
+                Don’t affect children
+              </label>
+            </div>
 
             {/* Animation */}
             <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8, alignItems: 'center' }}>
@@ -251,6 +263,235 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
                   Restart on hover
                 </label>
               </div>
+            </div>
+          </div>
+
+          {/* Spacing: Margin & Padding */}
+          <div className="editor-group" style={{ marginTop: 10 }}>
+            <h5 style={{ margin: '6px 0 8px' }}>Spacing</h5>
+            <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'auto repeat(4, 1fr)', alignItems: 'center', gap: 8 }}>
+              <label style={{ minWidth: 100 }}>Margin</label>
+              <input
+                type="number"
+                placeholder="Top"
+                value={comp.props?.margin?.top ?? 0}
+                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), margin: { ...(comp.props?.margin || {}), top: Number(e.target.value) } })}
+              />
+              <input
+                type="number"
+                placeholder="Right"
+                value={comp.props?.margin?.right ?? 0}
+                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), margin: { ...(comp.props?.margin || {}), right: Number(e.target.value) } })}
+              />
+              <input
+                type="number"
+                placeholder="Bottom"
+                value={comp.props?.margin?.bottom ?? 0}
+                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), margin: { ...(comp.props?.margin || {}), bottom: Number(e.target.value) } })}
+              />
+              <input
+                type="number"
+                placeholder="Left"
+                value={comp.props?.margin?.left ?? 0}
+                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), margin: { ...(comp.props?.margin || {}), left: Number(e.target.value) } })}
+              />
+            </div>
+            <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'auto repeat(4, 1fr)', alignItems: 'center', gap: 8, marginTop: 8 }}>
+              <label style={{ minWidth: 100 }}>Padding</label>
+              <input
+                type="number"
+                placeholder="Top"
+                value={comp.props?.padding?.top ?? 0}
+                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), padding: { ...(comp.props?.padding || {}), top: Number(e.target.value) } })}
+              />
+              <input
+                type="number"
+                placeholder="Right"
+                value={comp.props?.padding?.right ?? 0}
+                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), padding: { ...(comp.props?.padding || {}), right: Number(e.target.value) } })}
+              />
+              <input
+                type="number"
+                placeholder="Bottom"
+                value={comp.props?.padding?.bottom ?? 0}
+                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), padding: { ...(comp.props?.padding || {}), bottom: Number(e.target.value) } })}
+              />
+              <input
+                type="number"
+                placeholder="Left"
+                value={comp.props?.padding?.left ?? 0}
+                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), padding: { ...(comp.props?.padding || {}), left: Number(e.target.value) } })}
+              />
+            </div>
+          </div>
+
+          {/* Corner Radius (skip here for container to avoid duplication with container background editor) */}
+          {comp.type !== 'container' && (
+            <div className="editor-group" style={{ marginTop: 10 }}>
+              <h5 style={{ margin: '6px 0 8px' }}>Corner Radius</h5>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+                <div>
+                  <small>Top Left</small>
+                  <input
+                    type="number"
+                    min={0}
+                    max={128}
+                    value={comp.props?.style?.borderRadius?.topLeft ?? 0}
+                    onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), style: { ...(comp.props?.style || {}), borderRadius: { ...(comp.props?.style?.borderRadius || {}), topLeft: Number(e.target.value) } } })}
+                  />
+                </div>
+                <div>
+                  <small>Top Right</small>
+                  <input
+                    type="number"
+                    min={0}
+                    max={128}
+                    value={comp.props?.style?.borderRadius?.topRight ?? 0}
+                    onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), style: { ...(comp.props?.style || {}), borderRadius: { ...(comp.props?.style?.borderRadius || {}), topRight: Number(e.target.value) } } })}
+                  />
+                </div>
+                <div>
+                  <small>Bottom Right</small>
+                  <input
+                    type="number"
+                    min={0}
+                    max={128}
+                    value={comp.props?.style?.borderRadius?.bottomRight ?? 0}
+                    onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), style: { ...(comp.props?.style || {}), borderRadius: { ...(comp.props?.style?.borderRadius || {}), bottomRight: Number(e.target.value) } } })}
+                  />
+                </div>
+                <div>
+                  <small>Bottom Left</small>
+                  <input
+                    type="number"
+                    min={0}
+                    max={128}
+                    value={comp.props?.style?.borderRadius?.bottomLeft ?? 0}
+                    onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), style: { ...(comp.props?.style || {}), borderRadius: { ...(comp.props?.style?.borderRadius || {}), bottomLeft: Number(e.target.value) } } })}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Box Shadow */}
+          <div className="editor-group" style={{ marginTop: 10 }}>
+            <h5 style={{ margin: '6px 0 8px' }}>Box Shadow</h5>
+            <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, alignItems: 'center' }}>
+              <input
+                type="number"
+                placeholder="X"
+                value={comp.props?.boxShadow?.x ?? 0}
+                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), boxShadow: { ...(comp.props?.boxShadow || {}), x: Number(e.target.value) } })}
+              />
+              <input
+                type="number"
+                placeholder="Y"
+                value={comp.props?.boxShadow?.y ?? 0}
+                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), boxShadow: { ...(comp.props?.boxShadow || {}), y: Number(e.target.value) } })}
+              />
+              <input
+                type="number"
+                placeholder="Blur"
+                value={comp.props?.boxShadow?.blur ?? 0}
+                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), boxShadow: { ...(comp.props?.boxShadow || {}), blur: Number(e.target.value) } })}
+              />
+              <input
+                type="number"
+                placeholder="Spread"
+                value={comp.props?.boxShadow?.spread ?? 0}
+                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), boxShadow: { ...(comp.props?.boxShadow || {}), spread: Number(e.target.value) } })}
+              />
+              <input
+                type="color"
+                value={comp.props?.boxShadow?.color || '#000000'}
+                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), boxShadow: { ...(comp.props?.boxShadow || {}), color: e.target.value } })}
+              />
+            </div>
+          </div>
+
+          {/* Backdrop Filter */}
+          <div className="editor-group" style={{ marginTop: 10 }}>
+            <h5 style={{ margin: '6px 0 8px' }}>Backdrop Filter</h5>
+            <div className="editor-row" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <input
+                  type="checkbox"
+                  checked={!!comp.props?.backdrop?.enabled}
+                  onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), backdrop: { ...(comp.props?.backdrop || {}), enabled: e.target.checked } })}
+                />
+                Enable
+              </label>
+            </div>
+            <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginTop: 8 }}>
+              <div>
+                <label>Blur (px)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={comp.props?.backdrop?.blur ?? 0}
+                  onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), backdrop: { ...(comp.props?.backdrop || {}), blur: Number(e.target.value) } })}
+                />
+              </div>
+              <div>
+                <label>Brightness (%)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={comp.props?.backdrop?.brightness ?? 100}
+                  onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), backdrop: { ...(comp.props?.backdrop || {}), brightness: Number(e.target.value) } })}
+                />
+              </div>
+              <div>
+                <label>Contrast (%)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={comp.props?.backdrop?.contrast ?? 100}
+                  onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), backdrop: { ...(comp.props?.backdrop || {}), contrast: Number(e.target.value) } })}
+                />
+              </div>
+              <div>
+                <label>Saturate (%)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={comp.props?.backdrop?.saturate ?? 100}
+                  onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), backdrop: { ...(comp.props?.backdrop || {}), saturate: Number(e.target.value) } })}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Border */}
+          <div className="editor-group" style={{ marginTop: 10 }}>
+            <h5 style={{ margin: '6px 0 8px' }}>Border</h5>
+            <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr 1fr', gap: 8, alignItems: 'center' }}>
+              <label style={{ minWidth: 100 }}>Width (px)</label>
+              <input
+                type="number"
+                min={0}
+                value={comp.props?.border?.width ?? 0}
+                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), border: { ...(comp.props?.border || {}), width: Number(e.target.value) } })}
+              />
+              <select
+                value={comp.props?.border?.style || 'solid'}
+                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), border: { ...(comp.props?.border || {}), style: e.target.value } })}
+              >
+                <option value="none">none</option>
+                <option value="solid">solid</option>
+                <option value="dashed">dashed</option>
+                <option value="dotted">dotted</option>
+                <option value="double">double</option>
+              </select>
+            </div>
+            <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 8, alignItems: 'center', marginTop: 8 }}>
+              <label style={{ minWidth: 100 }}>Color</label>
+              <input
+                type="color"
+                value={comp.props?.border?.color || '#000000'}
+                onChange={(e) => updatePropsById(comp.id, { ...(comp.props || {}), border: { ...(comp.props?.border || {}), color: e.target.value } })}
+              />
             </div>
           </div>
 
@@ -414,6 +655,13 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
         opacity: 1,
         onClickUrl: '',
         onClickNewTab: false,
+        isolateOpacity: false,
+        margin: { top: 0, right: 0, bottom: 0, left: 0 },
+        padding: { top: 0, right: 0, bottom: 0, left: 0 },
+  boxShadow: { x: 0, y: 0, blur: 0, spread: 0, color: 'rgba(0,0,0,0.2)' },
+  border: { width: 0, color: '#000000', style: 'solid' },
+        backdrop: { enabled: false, blur: 0, brightness: 100, contrast: 100, saturate: 100 },
+        style: { ...(defaultProps?.style || {}), borderRadius: { topLeft: 0, topRight: 0, bottomRight: 0, bottomLeft: 0 } },
         ...(variant ? { variant } : {})
       },
       layout: {
@@ -573,22 +821,36 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
           </div>
           <div>
             <label>Duration (s)</label>
-            <input type="number" min={0} step={0.1} value={typeof section?.animation?.duration === 'number' ? section.animation.duration : 0.6}
-              onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), duration: Number(e.target.value) } })} />
+            <input
+              type="number"
+              min={0}
+              step={0.1}
+              value={typeof section?.animation?.duration === 'number' ? section.animation.duration : 0.6}
+              onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), duration: Number(e.target.value) } })}
+            />
           </div>
           <div>
             <label>Delay (s)</label>
-            <input type="number" min={0} step={0.1} value={typeof section?.animation?.delay === 'number' ? section.animation.delay : 0}
-              onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), delay: Number(e.target.value) } })} />
+            <input
+              type="number"
+              min={0}
+              step={0.1}
+              value={typeof section?.animation?.delay === 'number' ? section.animation.delay : 0}
+              onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), delay: Number(e.target.value) } })}
+            />
           </div>
           <div>
             <label>Iterations</label>
-            <input type="text" placeholder="1 or infinite" value={String(section?.animation?.iteration ?? 1)}
+            <input
+              type="text"
+              placeholder="1 or infinite"
+              value={String(section?.animation?.iteration ?? 1)}
               onChange={(e) => {
                 const raw = e.target.value.trim();
                 const iter = raw.toLowerCase() === 'infinite' ? 'infinite' : (Number.isFinite(Number(raw)) ? Number(raw) : 1);
                 onUpdate({ animation: { ...(section.animation || {}), iteration: iter } });
-              }} />
+              }}
+            />
           </div>
         </div>
 
@@ -678,6 +940,77 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
           value={section.background || {}}
           onChange={(background) => onUpdate({ background })}
         />
+      </div>
+
+      {/* Section Common Styling */}
+      <div className="editor-group">
+        <h4>Section Styling</h4>
+        {/* Section Margin */}
+        <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'auto repeat(4, 1fr)', alignItems: 'center', gap: 8 }}>
+          <label style={{ minWidth: 100 }}>Margin</label>
+          <input type="number" placeholder="Top" value={section?.margin?.top ?? 0} onChange={(e) => onUpdate({ margin: { ...(section.margin || {}), top: Number(e.target.value) } })} />
+          <input type="number" placeholder="Right" value={section?.margin?.right ?? 0} onChange={(e) => onUpdate({ margin: { ...(section.margin || {}), right: Number(e.target.value) } })} />
+          <input type="number" placeholder="Bottom" value={section?.margin?.bottom ?? 0} onChange={(e) => onUpdate({ margin: { ...(section.margin || {}), bottom: Number(e.target.value) } })} />
+          <input type="number" placeholder="Left" value={section?.margin?.left ?? 0} onChange={(e) => onUpdate({ margin: { ...(section.margin || {}), left: Number(e.target.value) } })} />
+        </div>
+        {/* Section Border */}
+        <div className="editor-group" style={{ marginTop: 10 }}>
+          <h5 style={{ margin: '6px 0 8px' }}>Border</h5>
+          <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr 1fr', gap: 8, alignItems: 'center' }}>
+            <label style={{ minWidth: 100 }}>Width (px)</label>
+            <input type="number" min={0} value={section?.style?.border?.width ?? 0} onChange={(e) => onUpdate({ style: { ...(section.style || {}), border: { ...(section.style?.border || {}), width: Number(e.target.value) } } })} />
+            <select value={section?.style?.border?.style || 'solid'} onChange={(e) => onUpdate({ style: { ...(section.style || {}), border: { ...(section.style?.border || {}), style: e.target.value } } })}>
+              <option value="none">none</option>
+              <option value="solid">solid</option>
+              <option value="dashed">dashed</option>
+              <option value="dotted">dotted</option>
+              <option value="double">double</option>
+            </select>
+          </div>
+          <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 8, alignItems: 'center', marginTop: 8 }}>
+            <label style={{ minWidth: 100 }}>Color</label>
+            <input type="color" value={section?.style?.border?.color || '#000000'} onChange={(e) => onUpdate({ style: { ...(section.style || {}), border: { ...(section.style?.border || {}), color: e.target.value } } })} />
+          </div>
+        </div>
+        {/* Section Box Shadow */}
+        <div className="editor-group" style={{ marginTop: 10 }}>
+          <h5 style={{ margin: '6px 0 8px' }}>Box Shadow</h5>
+          <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, alignItems: 'center' }}>
+            <input type="number" placeholder="X" value={section?.boxShadow?.x ?? 0} onChange={(e) => onUpdate({ boxShadow: { ...(section.boxShadow || {}), x: Number(e.target.value) } })} />
+            <input type="number" placeholder="Y" value={section?.boxShadow?.y ?? 0} onChange={(e) => onUpdate({ boxShadow: { ...(section.boxShadow || {}), y: Number(e.target.value) } })} />
+            <input type="number" placeholder="Blur" value={section?.boxShadow?.blur ?? 0} onChange={(e) => onUpdate({ boxShadow: { ...(section.boxShadow || {}), blur: Number(e.target.value) } })} />
+            <input type="number" placeholder="Spread" value={section?.boxShadow?.spread ?? 0} onChange={(e) => onUpdate({ boxShadow: { ...(section.boxShadow || {}), spread: Number(e.target.value) } })} />
+            <input type="color" value={section?.boxShadow?.color || '#000000'} onChange={(e) => onUpdate({ boxShadow: { ...(section.boxShadow || {}), color: e.target.value } })} />
+          </div>
+        </div>
+        {/* Section Backdrop Filter */}
+        <div className="editor-group" style={{ marginTop: 10 }}>
+          <h5 style={{ margin: '6px 0 8px' }}>Backdrop Filter</h5>
+          <div className="editor-row" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <input type="checkbox" checked={!!section?.backdrop?.enabled} onChange={(e) => onUpdate({ backdrop: { ...(section.backdrop || {}), enabled: e.target.checked } })} />
+              Enable
+            </label>
+          </div>
+          <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginTop: 8 }}>
+            <div>
+              <label>Blur (px)</label>
+              <input type="number" min={0} value={section?.backdrop?.blur ?? 0} onChange={(e) => onUpdate({ backdrop: { ...(section.backdrop || {}), blur: Number(e.target.value) } })} />
+            </div>
+            <div>
+              <label>Brightness (%)</label>
+              <input type="number" min={0} value={section?.backdrop?.brightness ?? 100} onChange={(e) => onUpdate({ backdrop: { ...(section.backdrop || {}), brightness: Number(e.target.value) } })} />
+            </div>
+            <div>
+              <label>Contrast (%)</label>
+              <input type="number" min={0} value={section?.backdrop?.contrast ?? 100} onChange={(e) => onUpdate({ backdrop: { ...(section.backdrop || {}), contrast: Number(e.target.value) } })} />
+            </div>
+            <div>
+              <label>Saturate (%)</label>
+              <input type="number" min={0} value={section?.backdrop?.saturate ?? 100} onChange={(e) => onUpdate({ backdrop: { ...(section.backdrop || {}), saturate: Number(e.target.value) } })} />
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Components */}

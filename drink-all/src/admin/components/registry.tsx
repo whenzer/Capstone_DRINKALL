@@ -325,14 +325,6 @@ registry.register({
     };
 
     const isImg = props?.background?.mode === 'image' && props?.background?.image;
-    const bgStyle: React.CSSProperties = isImg ? {
-      backgroundImage: `url(${props.background.image})`,
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-      backgroundRepeat: 'no-repeat'
-    } : {
-      background: props?.background?.color || 'transparent'
-    };
 
     const style: React.CSSProperties = {
       width: '100%',
@@ -352,8 +344,6 @@ registry.register({
       maxWidth: layout.containerWidth === 'narrow' ? '800px' : (layout.containerWidth === 'contained' ? '1200px' : '100%'),
       margin: '0 auto',
       position: 'relative',
-      opacity: (props as any)?.opacity ?? 1,
-      ...bgStyle
     };
 
     // Per-corner radii via style.borderRadius
@@ -366,8 +356,30 @@ registry.register({
       (style as any).overflow = 'hidden';
     }
 
+    // Background layer behind content; avoids opacity cascading to children
+    const isolate = !!(props as any)?.isolateOpacity;
+    const ownOpacity = typeof (props as any)?.opacity === 'number' ? (props as any).opacity : 1;
+    const bgLayer: React.CSSProperties = {
+      position: 'absolute',
+      inset: 0,
+      zIndex: 0,
+      pointerEvents: 'none',
+      background: !isImg ? (props?.background?.color || 'transparent') : undefined,
+      backgroundImage: isImg ? `url(${props.background.image})` : undefined,
+      backgroundSize: isImg ? 'cover' : undefined,
+      backgroundPosition: isImg ? 'center' : undefined,
+      backgroundRepeat: isImg ? 'no-repeat' : undefined,
+      opacity: isolate ? ownOpacity : 1,
+    };
+
     // Show placeholder for children
+    // If not isolating, apply opacity to wrapper to also affect children
+    if (!isolate && ownOpacity < 1) {
+      (style as any).opacity = ownOpacity;
+    }
+
     return React.createElement('div', { style }, [
+      React.createElement('div', { key: 'bg', style: bgLayer }),
       React.createElement('div', { 
         key: 'placeholder',
         style: { 
@@ -407,14 +419,6 @@ registry.register({
     };
 
     const isImg = props?.background?.mode === 'image' && props?.background?.image;
-    const bgStyle: React.CSSProperties = isImg ? {
-      backgroundImage: `url(${props.background.image})`,
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-      backgroundRepeat: 'no-repeat'
-    } : {
-      background: props?.background?.color || 'transparent'
-    };
 
     const style: React.CSSProperties = {
       width: '100%',
@@ -433,8 +437,6 @@ registry.register({
       maxWidth: layout.containerWidth === 'narrow' ? '800px' : (layout.containerWidth === 'contained' ? '1200px' : '100%'),
       margin: '0 auto',
       position: 'relative',
-      opacity: (props as any)?.opacity ?? 1,
-      ...bgStyle
     };
 
     const br = props?.style?.borderRadius || {};
@@ -446,11 +448,35 @@ registry.register({
       (style as any).overflow = 'hidden';
     }
 
+    // Background layer behind content; avoids opacity cascading to children
+    const isolate = !!(props as any)?.isolateOpacity;
+    const ownOpacity = typeof (props as any)?.opacity === 'number' ? (props as any).opacity : 1;
+    const bgLayer: React.CSSProperties = {
+      position: 'absolute',
+      inset: 0,
+      zIndex: 0,
+      pointerEvents: 'none',
+      background: !isImg ? (props?.background?.color || 'transparent') : undefined,
+      backgroundImage: isImg ? `url(${props.background.image})` : undefined,
+      backgroundSize: isImg ? 'cover' : undefined,
+      backgroundPosition: isImg ? 'center' : undefined,
+      backgroundRepeat: isImg ? 'no-repeat' : undefined,
+      opacity: isolate ? ownOpacity : 1,
+    };
+
+    // If not isolating, apply opacity to wrapper to also affect children
+    if (!isolate && ownOpacity < 1) {
+      (style as any).opacity = ownOpacity;
+    }
+
     return React.createElement('div', { 
       style,
       className: 'container-component',
       'data-type': 'container'
-    }, props.children);
+    }, [
+      React.createElement('div', { key: 'bg', style: bgLayer }),
+      ...(Array.isArray(props.children) ? props.children : [props.children])
+    ]);
   }
 });
 

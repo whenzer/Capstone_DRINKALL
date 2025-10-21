@@ -63,6 +63,31 @@ const sectionSchema = new mongoose.Schema({
     color: { type: String, default: '#f5f5f5' },
     image: { type: String, default: null },
   },
+  // Section-level style (e.g., borderRadius, border)
+  style: { type: mongoose.Schema.Types.Mixed, default: {} },
+  // Section-level margin (outside spacing)
+  margin: {
+    top: { type: Number, default: 0 },
+    right: { type: Number, default: 0 },
+    bottom: { type: Number, default: 0 },
+    left: { type: Number, default: 0 }
+  },
+  // Section-level box shadow
+  boxShadow: {
+    x: { type: Number, default: 0 },
+    y: { type: Number, default: 0 },
+    blur: { type: Number, default: 0 },
+    spread: { type: Number, default: 0 },
+    color: { type: String, default: 'rgba(0,0,0,0.2)' }
+  },
+  // Section-level backdrop filter
+  backdrop: {
+    enabled: { type: Boolean, default: false },
+    blur: { type: Number, default: 0 },
+    brightness: { type: Number, default: 100 },
+    contrast: { type: Number, default: 100 },
+    saturate: { type: Number, default: 100 }
+  },
   layout: {
     type: { type: String, enum: ['flex', 'grid', 'absolute'], default: 'flex' },
     direction: { type: String, enum: ['horizontal', 'vertical'], default: 'vertical' },

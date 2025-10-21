@@ -269,6 +269,10 @@ const mapSectionOut = (s) => {
       color: obj.bgColor || '#f5f5f5',
       image: (typeof obj.bgImage === 'string' ? obj.bgImage : (obj.bgImage ?? null)),
     },
+    style: (obj.style && typeof obj.style === 'object') ? obj.style : undefined,
+    margin: (obj.margin && typeof obj.margin === 'object') ? obj.margin : undefined,
+    boxShadow: (obj.boxShadow && typeof obj.boxShadow === 'object') ? obj.boxShadow : undefined,
+    backdrop: (obj.backdrop && typeof obj.backdrop === 'object') ? obj.backdrop : undefined,
     layout: (obj.layout && typeof obj.layout === 'object') ? {
       type: ['flex', 'grid', 'absolute'].includes(obj.layout.type) ? obj.layout.type : 'flex',
       direction: ['horizontal', 'vertical'].includes(obj.layout.direction) ? obj.layout.direction : 'vertical',
@@ -354,6 +358,27 @@ export const updateSiteConfig = async (req, res) => {
             color: typeof bg.color === 'string' ? bg.color : '#f5f5f5',
             image: (typeof bg.image === 'string' || bg.image === null) ? bg.image : null,
           },
+          style: (s.style && typeof s.style === 'object') ? s.style : {},
+          margin: (s.margin && typeof s.margin === 'object') ? {
+            top: typeof s.margin.top === 'number' ? s.margin.top : 0,
+            right: typeof s.margin.right === 'number' ? s.margin.right : 0,
+            bottom: typeof s.margin.bottom === 'number' ? s.margin.bottom : 0,
+            left: typeof s.margin.left === 'number' ? s.margin.left : 0,
+          } : { top: 0, right: 0, bottom: 0, left: 0 },
+          boxShadow: (s.boxShadow && typeof s.boxShadow === 'object') ? {
+            x: typeof s.boxShadow.x === 'number' ? s.boxShadow.x : 0,
+            y: typeof s.boxShadow.y === 'number' ? s.boxShadow.y : 0,
+            blur: typeof s.boxShadow.blur === 'number' ? s.boxShadow.blur : 0,
+            spread: typeof s.boxShadow.spread === 'number' ? s.boxShadow.spread : 0,
+            color: typeof s.boxShadow.color === 'string' ? s.boxShadow.color : 'rgba(0,0,0,0.2)'
+          } : { x: 0, y: 0, blur: 0, spread: 0, color: 'rgba(0,0,0,0.2)' },
+          backdrop: (s.backdrop && typeof s.backdrop === 'object') ? {
+            enabled: !!s.backdrop.enabled,
+            blur: typeof s.backdrop.blur === 'number' ? s.backdrop.blur : 0,
+            brightness: typeof s.backdrop.brightness === 'number' ? s.backdrop.brightness : 100,
+            contrast: typeof s.backdrop.contrast === 'number' ? s.backdrop.contrast : 100,
+            saturate: typeof s.backdrop.saturate === 'number' ? s.backdrop.saturate : 100,
+          } : { enabled: false, blur: 0, brightness: 100, contrast: 100, saturate: 100 },
           layout: (s.layout && typeof s.layout === 'object') ? {
             type: ['flex', 'grid', 'absolute'].includes(s.layout.type) ? s.layout.type : 'flex',
             direction: ['horizontal', 'vertical'].includes(s.layout.direction) ? s.layout.direction : 'vertical',

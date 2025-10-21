@@ -60,6 +60,69 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
 
     // Apply base animation styles; actual triggering is managed with hooks for triggers
     const compRef = useRef<HTMLDivElement | null>(null);
+    // Spacing: margin & padding
+    const margin = (props as any)?.margin;
+    if (margin && typeof margin === 'object') {
+        const { top = 0, right = 0, bottom = 0, left = 0 } = margin;
+        (wrapperStyle as any).marginTop = top;
+        (wrapperStyle as any).marginRight = right;
+        (wrapperStyle as any).marginBottom = bottom;
+        (wrapperStyle as any).marginLeft = left;
+    }
+    const padding = (props as any)?.padding;
+    if (padding && typeof padding === 'object') {
+        const { top = 0, right = 0, bottom = 0, left = 0 } = padding;
+        (wrapperStyle as any).paddingTop = top;
+        (wrapperStyle as any).paddingRight = right;
+        (wrapperStyle as any).paddingBottom = bottom;
+        (wrapperStyle as any).paddingLeft = left;
+    }
+
+    // Corner radius (per-corner via props.style.borderRadius)
+    const br = (props as any)?.style?.borderRadius || {};
+    if (br) {
+        (wrapperStyle as any).borderTopLeftRadius = typeof br.topLeft === 'number' ? `${br.topLeft}px` : undefined;
+        (wrapperStyle as any).borderTopRightRadius = typeof br.topRight === 'number' ? `${br.topRight}px` : undefined;
+        (wrapperStyle as any).borderBottomRightRadius = typeof br.bottomRight === 'number' ? `${br.bottomRight}px` : undefined;
+        (wrapperStyle as any).borderBottomLeftRadius = typeof br.bottomLeft === 'number' ? `${br.bottomLeft}px` : undefined;
+        // ensure clipping of child content where needed
+        if (br.topLeft || br.topRight || br.bottomRight || br.bottomLeft) {
+            (wrapperStyle as any).overflow = (wrapperStyle as any).overflow || 'hidden';
+        }
+    }
+
+    // Box shadow
+    const boxShadow = (props as any)?.boxShadow;
+    if (boxShadow && typeof boxShadow === 'object') {
+        const { x = 0, y = 0, blur = 0, spread = 0, color = 'rgba(0,0,0,0.2)' } = boxShadow;
+        (wrapperStyle as any).boxShadow = `${x}px ${y}px ${blur}px ${spread}px ${color}`;
+    }
+
+    // Border
+    const border = (props as any)?.border;
+    if (border && typeof border === 'object') {
+        const width = Number(border.width) || 0;
+        const style = String(border.style || 'solid');
+        const color = String(border.color || '#000000');
+        (wrapperStyle as any).border = width > 0 && style !== 'none' ? `${width}px ${style} ${color}` : 'none';
+    }
+
+    // Backdrop filter
+    const backdrop = (props as any)?.backdrop;
+    if (backdrop?.enabled) {
+        const filters: string[] = [];
+        const blur = Number(backdrop.blur) || 0;
+        const brightness = Number(backdrop.brightness) || 100;
+        const contrast = Number(backdrop.contrast) || 100;
+        const saturate = Number(backdrop.saturate) || 100;
+        if (blur > 0) filters.push(`blur(${blur}px)`);
+        if (brightness !== 100) filters.push(`brightness(${brightness}%)`);
+        if (contrast !== 100) filters.push(`contrast(${contrast}%)`);
+        if (saturate !== 100) filters.push(`saturate(${saturate}%)`);
+        if (filters.length) (wrapperStyle as any).backdropFilter = filters.join(' ');
+        (wrapperStyle as any).WebkitBackdropFilter = (wrapperStyle as any).backdropFilter; // Safari
+        (wrapperStyle as any).backgroundClip = (wrapperStyle as any).backgroundClip || 'padding-box';
+    }
     if (animation?.name) {
         const duration = typeof animation.duration === 'number' ? animation.duration : 0.6;
         const delay = typeof animation.delay === 'number' ? animation.delay : 0;
@@ -81,6 +144,11 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
         if (!el || !animation?.name) return;
         const animName = String(animation.name);
         const trigger = (animation as any).trigger || 'immediate';
+        const threshold = (typeof (animation as any).threshold === 'number' && (animation as any).threshold >= 0 && (animation as any).threshold <= 1)
+            ? (animation as any).threshold : 0.2;
+        const once = typeof (animation as any).once === 'boolean' ? (animation as any).once : true;
+        const hoverReset = !!(animation as any).hoverReset;
+        let played = false;
 
         const play = () => {
             el.style.animationName = '';
@@ -89,15 +157,15 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
         };
 
         if (trigger === 'hover') {
-            const onEnter = () => play();
+            const onEnter = () => {
+                if (once && played) return;
+                play();
+                played = true;
+            };
             el.addEventListener('mouseenter', onEnter);
             return () => el.removeEventListener('mouseenter', onEnter);
         }
         if (trigger === 'on-scroll-into-view' || trigger === 'once-on-visible') {
-            const threshold = (typeof (animation as any).threshold === 'number' && (animation as any).threshold >= 0 && (animation as any).threshold <= 1)
-                ? (animation as any).threshold : 0.2;
-            const once = typeof (animation as any).once === 'boolean' ? (animation as any).once : true;
-            let played = false;
             const io = new IntersectionObserver((entries) => {
                 entries.forEach((en) => {
                     if (en.isIntersecting && en.intersectionRatio >= threshold) {
@@ -110,15 +178,41 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
                 });
             }, { threshold: [threshold] });
             io.observe(el);
-            return () => io.disconnect();
+            let hoverAdded = false;
+            const onEnter = () => play();
+            if (hoverReset) {
+                hoverAdded = true;
+                el.addEventListener('mouseenter', onEnter);
+            }
+            return () => {
+                io.disconnect();
+                if (hoverAdded) el.removeEventListener('mouseenter', onEnter);
+            };
         }
         if (trigger === 'immediate' || trigger === 'none') {
             if (trigger === 'immediate') play();
+            if (hoverReset) {
+                const onEnter = () => play();
+                el.addEventListener('mouseenter', onEnter);
+                return () => el.removeEventListener('mouseenter', onEnter);
+            }
             return;
         }
         // Fallback
         play();
-    }, [animation?.name, (animation as any)?.trigger, (animation as any)?.threshold, (animation as any)?.once]);
+    }, [animation?.name, (animation as any)?.trigger, (animation as any)?.threshold, (animation as any)?.once, (animation as any)?.hoverReset]);
+
+    // Apply opacity: optionally isolate so children keep full opacity
+    const isolateOpacity = !!(props as any)?.isolateOpacity;
+    const ownOpacity = (props as any)?.opacity;
+    if (typeof ownOpacity === 'number') {
+        if (!isolateOpacity) {
+            (wrapperStyle as any).opacity = ownOpacity;
+        } else if (ownOpacity < 1) {
+            // Use overlay approach to visually dim without affecting children
+            (wrapperStyle as any).position = (wrapperStyle as any).position || 'relative';
+        }
+    }
 
     // Click-through if onClickUrl is provided
     let onClick: React.MouseEventHandler<HTMLDivElement> | undefined;
@@ -153,7 +247,16 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
         ))
     });
 
-    return <div ref={compRef} style={wrapperStyle} onClick={onClick}>{rendered}</div>;
+    // When isolateOpacity is enabled and opacity < 1, render overlay sibling
+    const overlayNeeded = isolateOpacity && typeof ownOpacity === 'number' && ownOpacity < 1;
+    return (
+        <div ref={compRef} style={wrapperStyle} onClick={onClick}>
+            {overlayNeeded && (
+                <div style={{ position: 'absolute', inset: 0, background: '#000', opacity: Math.max(0, Math.min(1, 1 - ownOpacity)), pointerEvents: 'none' }} />
+            )}
+            {rendered}
+        </div>
+    );
 };
 
 export default DynamicComponent;
