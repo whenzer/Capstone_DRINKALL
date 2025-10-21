@@ -84,6 +84,90 @@
 				"cd E:\\Capstone_DRINKALL\\drink-all; npm run -s build"
 			],
 			"group": "build"
+		},
+		{
+			"label": "build-frontend",
+			"type": "shell",
+			"command": "powershell",
+			"args": [
+				"-NoLogo",
+				"-NoProfile",
+				"-Command",
+				"cd E:\\Capstone_DRINKALL\\drink-all; npm run -s build"
+			],
+			"group": "build"
+		},
+		{
+			"label": "build-frontend",
+			"type": "shell",
+			"command": "powershell",
+			"args": [
+				"-NoLogo",
+				"-NoProfile",
+				"-Command",
+				"cd E:\\Capstone_DRINKALL\\drink-all; npm run -s build"
+			],
+			"group": "build"
+		},
+		{
+			"label": "build-frontend",
+			"type": "shell",
+			"command": "powershell",
+			"args": [
+				"-NoLogo",
+				"-NoProfile",
+				"-Command",
+				"cd E:\\Capstone_DRINKALL\\drink-all; npm run -s build"
+			],
+			"group": "build"
+		},
+		{
+			"label": "build-frontend",
+			"type": "shell",
+			"command": "powershell",
+			"args": [
+				"-NoLogo",
+				"-NoProfile",
+				"-Command",
+				"cd E:\\Capstone_DRINKALL\\drink-all; npm run -s build"
+			],
+			"group": "build"
+		},
+		{
+			"label": "build-frontend",
+			"type": "shell",
+			"command": "powershell",
+			"args": [
+				"-NoLogo",
+				"-NoProfile",
+				"-Command",
+				"cd E:\\Capstone_DRINKALL\\drink-all; npm run -s build"
+			],
+			"group": "build"
+		},
+		{
+			"label": "build-frontend",
+			"type": "shell",
+			"command": "powershell",
+			"args": [
+				"-NoLogo",
+				"-NoProfile",
+				"-Command",
+				"cd E:\\Capstone_DRINKALL\\drink-all; npm run -s build"
+			],
+			"group": "build"
+		},
+		{
+			"label": "build-frontend",
+			"type": "shell",
+			"command": "powershell",
+			"args": [
+				"-NoLogo",
+				"-NoProfile",
+				"-Command",
+				"cd E:\\Capstone_DRINKALL\\drink-all; npm run -s build"
+			],
+			"group": "build"
 		}
 	]
 }

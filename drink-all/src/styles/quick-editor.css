@@ -215,3 +215,19 @@
 .component-body {
   background: #fff;
 }
+
+/* Drag handle styling */
+.drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  background: transparent;
+  border: 1px dashed transparent;
+}
+.drag-handle:hover {
+  background: #f1f5f9;
+  border-color: #e6eefc;
+}

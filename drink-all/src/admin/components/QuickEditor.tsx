@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import BackgroundEditor from './editors/BackgroundEditor';
 import ComponentChooser from './ComponentChooser';
 import GenericEditor from './GenericEditor';
@@ -29,6 +29,11 @@ interface ComponentEditorProps {
   updatePropsById: (id: string, newProps: Record<string, any>) => void;
   updateComponentById: (id: string, updater: (c: any) => any) => void;
   setChildChooserFor: (id: string) => void;
+  // DnD
+  draggingId: string | null;
+  onDragStartComp: (id: string) => void;
+  onDragEndComp: () => void;
+  onDropIntoComp: (sourceId: string, targetId: string) => void;
 }
 
 const ComponentEditor: React.FC<ComponentEditorProps> = ({
@@ -42,12 +47,141 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
   updatePropsById,
   updateComponentById,
   setChildChooserFor,
+  draggingId,
+  onDragStartComp,
+  onDragEndComp,
+  onDropIntoComp,
 }) => {
+  const isContainer = comp.type === 'container';
+  const isDragging = draggingId === comp.id;
+  // Treat any component that already has a children array as a container
+  const canAcceptDrop = isContainer || Array.isArray(comp.children);
+  const pointerRef = useRef<any>({ active: false, started: false, startX: 0, startY: 0, ghost: null });
   return (
-    <div className="component-wrapper" style={{ border: '1px solid #eee', borderRadius: 8, marginBottom: 10 }}>
-      <div className="component-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', background: '#f9fafb', borderBottom: '1px solid #eee', borderTopLeftRadius: 8, borderTopRightRadius: 8 }}>
+      <div
+      data-component-id={comp.id}
+      className="component-wrapper"
+      onDragOver={(e) => {
+        if (canAcceptDrop) {
+          e.preventDefault();
+          try { (e.dataTransfer as any).dropEffect = 'move'; } catch {}
+        }
+      }}
+      onDrop={(e) => {
+        if (!canAcceptDrop) return;
+        e.preventDefault();
+        try {
+          const sid = e.dataTransfer.getData('application/x-component-id') || e.dataTransfer.getData('text/plain');
+          if (sid && sid !== comp.id) onDropIntoComp(sid, comp.id);
+        } catch {
+          // ignore
+        }
+      }}
+    >
+      <div
+        className="component-header"
+        draggable
+        onDragStart={(e) => {
+          try {
+            e.dataTransfer.setData('application/x-component-id', comp.id);
+            e.dataTransfer.setData('text/plain', comp.id);
+            (e.dataTransfer as any).effectAllowed = 'move';
+            const img = new Image();
+            img.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P8//8/AwAI/AL+uR8F9QAAAABJRU5ErkJggg==';
+            e.dataTransfer.setDragImage(img, 0, 0);
+          } catch {}
+          onDragStartComp(comp.id);
+        }}
+        onDragEnd={() => onDragEndComp()}
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          const p = pointerRef.current;
+          p.active = true;
+          p.started = false;
+          p.startX = e.clientX;
+          p.startY = e.clientY;
+          const onMove = (ev: PointerEvent) => {
+            if (!p.active) return;
+            const dx = ev.clientX - p.startX;
+            const dy = ev.clientY - p.startY;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (!p.started && dist > 6) {
+              p.started = true;
+              onDragStartComp(comp.id);
+              const ghost = document.createElement('div');
+              ghost.className = 'drag-ghost';
+              ghost.textContent = comp.type || '';
+              Object.assign(ghost.style, {
+                position: 'fixed',
+                left: ev.clientX + 'px',
+                top: ev.clientY + 'px',
+                transform: 'translate(8px,8px)',
+                pointerEvents: 'none',
+                zIndex: '9999',
+                padding: '6px 10px',
+                background: '#0ea5e9',
+                color: '#fff',
+                borderRadius: '6px',
+                boxShadow: '0 4px 12px rgba(2,6,23,0.2)'
+              });
+              document.body.appendChild(ghost);
+              p.ghost = ghost;
+            }
+            if (p.started && p.ghost) {
+              p.ghost.style.left = ev.clientX + 'px';
+              p.ghost.style.top = ev.clientY + 'px';
+            }
+          };
+          const onUp = (ev: PointerEvent) => {
+            if (!p.active) return;
+            if (p.started) {
+              let el = document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null;
+              let targetId: string | null = null;
+              while (el) {
+                if (el.dataset && (el as any).dataset.componentId) { targetId = (el as any).dataset.componentId; break; }
+                el = el.parentElement;
+              }
+              if (targetId && targetId !== comp.id) {
+                onDropIntoComp(comp.id, targetId);
+              } else {
+                onDropIntoComp(comp.id, '__root');
+              }
+              if (p.ghost) { p.ghost.remove(); p.ghost = null; }
+              onDragEndComp();
+            }
+            p.active = false; p.started = false;
+            document.removeEventListener('pointermove', onMove);
+            document.removeEventListener('pointerup', onUp);
+          };
+          document.addEventListener('pointermove', onMove);
+          document.addEventListener('pointerup', onUp);
+          try { (e.target as Element).setPointerCapture?.(e.pointerId); } catch {}
+        }}
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', background: isDragging ? '#eef6ff' : '#f9fafb', borderBottom: '1px solid #eee', borderTopLeftRadius: 8, borderTopRightRadius: 8, cursor: 'grab', userSelect: 'none' }}
+      >
+        <span className="drag-handle"
+          role="button"
+          aria-label="Drag to move"
+          title="Drag to move"
+          draggable={false}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: 36,
+            height: 36,
+            borderRadius: 6,
+            marginRight: 8,
+            color: '#6b7280',
+            cursor: 'grab',
+            userSelect: 'none',
+          }}
+        >
+          ⋮⋮
+        </span>
         <button
           className="btn-icon"
+          draggable={false}
           onClick={() => setOpen(comp.id, !isOpen)}
           title={isOpen ? 'Collapse' : 'Expand'}
           aria-label={isOpen ? 'Collapse component editor' : 'Expand component editor'}
@@ -58,13 +192,25 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
           {comp.type}
         </div>
         <div className="component-actions" style={{ display: 'flex', gap: 6 }}>
-          <button className="btn-icon" title="Move up" onClick={() => reorderById(comp.id, -1)}>↑</button>
-          <button className="btn-icon" title="Move down" onClick={() => reorderById(comp.id, 1)}>↓</button>
-          <button className="btn-icon" onClick={() => removeById(comp.id)} title="Delete component">×</button>
+          <button className="btn-icon" draggable={false} title="Move up" onClick={() => reorderById(comp.id, -1)}>↑</button>
+          <button className="btn-icon" draggable={false} title="Move down" onClick={() => reorderById(comp.id, 1)}>↓</button>
+          <button className="btn-icon" draggable={false} onClick={() => removeById(comp.id)} title="Delete component">×</button>
         </div>
       </div>
-      {isOpen && (
-        <div className="component-body" style={{ padding: 12 }}>
+       {isOpen && (
+        <div className="component-body" style={{ padding: 12, position: 'relative' }}>
+          {canAcceptDrop && draggingId && draggingId !== comp.id && (
+            <div
+              onDragOver={(e) => { e.preventDefault(); try { (e.dataTransfer as any).dropEffect = 'move'; } catch {} }}
+              onDrop={(e) => { e.preventDefault(); let sid = draggingId as string; try { sid = e.dataTransfer.getData('application/x-component-id') || e.dataTransfer.getData('text/plain') || draggingId as string; } catch {}; if (sid && sid !== comp.id) onDropIntoComp(sid, comp.id); }}
+              style={{ position: 'absolute', inset: 0, zIndex: 1, border: '2px dashed #93c5fd', borderRadius: 8, background: 'rgba(239,246,255,0.6)' }}
+            />
+          )}
+          {canAcceptDrop && draggingId && draggingId !== comp.id && (
+            <div style={{ marginBottom: 8, padding: '6px 8px', background: '#eff6ff', color: '#1d4ed8', border: '1px dashed #93c5fd', borderRadius: 6 }}>
+              Drop here to make dragged component a child
+            </div>
+          )}
           {/* Common properties for all components */}
           <div className="editor-group" style={{ marginBottom: 12 }}>
             <h5 style={{ margin: '6px 0 8px' }}>Common</h5>
@@ -602,8 +748,22 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
                     updatePropsById={updatePropsById}
                     updateComponentById={updateComponentById}
                     setChildChooserFor={setChildChooserFor}
+                    draggingId={draggingId}
+                    onDragStartComp={onDragStartComp}
+                    onDragEndComp={onDragEndComp}
+                    onDropIntoComp={onDropIntoComp}
                   />
                 ))}
+                {/* Optional explicit drop area at end of children list */}
+                {canAcceptDrop && draggingId && draggingId !== comp.id && (
+                  <div
+                    onDragOver={(e) => { e.preventDefault(); try { (e.dataTransfer as any).dropEffect = 'move'; } catch {} }}
+                    onDrop={(e) => { e.preventDefault(); let sid = draggingId as string; try { sid = e.dataTransfer.getData('application/x-component-id') || e.dataTransfer.getData('text/plain') || draggingId as string; } catch {}; if (sid && sid !== comp.id) onDropIntoComp(sid, comp.id); }}
+                    style={{ marginTop: 6, padding: '10px', border: '2px dashed #93c5fd', borderRadius: 6, textAlign: 'center', color: '#1d4ed8' }}
+                  >
+                    Drop to add as last child
+                  </div>
+                )}
                 <button
                   className="btn-secondary"
                   style={{ width: '100%', marginTop: 8 }}
@@ -633,6 +793,75 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
   const [saveStatus, setSaveStatus] = useState<null | { kind: 'success' | 'error'; message?: string }>(null);
   const [openComponents, setOpenComponents] = useState<Record<string, boolean>>({});
   const [childChooserFor, setChildChooserFor] = useState<string | null>(null);
+  // Drag state
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+
+  // Helpers for tree operations
+  const isAncestor = (list: any[], ancestorId: string, nodeId: string): boolean => {
+    const walk = (arr: any[], parentFound: boolean): boolean => {
+      for (const c of arr || []) {
+        if (c.id === nodeId && parentFound) return true;
+        const foundParent = parentFound || c.id === ancestorId;
+        if (Array.isArray(c.children) && c.children.length) {
+          if (walk(c.children, foundParent)) return true;
+        }
+      }
+      return false;
+    };
+    return walk(list || [], false);
+  };
+
+  const extractById = (list: any[], targetId: string): { list: any[]; node: any | null } => {
+    let extracted: any | null = null;
+    const recur = (arr: any[]): any[] => {
+      const next: any[] = [];
+      for (const c of arr || []) {
+        if (c.id === targetId) {
+          extracted = c;
+          continue;
+        }
+        if (Array.isArray(c.children) && c.children.length) {
+          const res = recur(c.children);
+          next.push({ ...c, children: res });
+        } else {
+          next.push(c);
+        }
+      }
+      return next;
+    };
+    const newList = recur(list || []);
+    return { list: newList, node: extracted };
+  };
+
+  const insertAsChild = (list: any[], parentId: string, child: any): any[] => {
+    return (list || []).map((c: any) => {
+      if (c.id === parentId) {
+        const children = Array.isArray(c.children) ? c.children : [];
+        return { ...c, children: [...children, child] };
+      }
+      if (Array.isArray(c.children) && c.children.length) {
+        return { ...c, children: insertAsChild(c.children, parentId, child) };
+      }
+      return c;
+    });
+  };
+
+  const moveAsChild = (childId: string, newParentId: string) => {
+    if (!childId || !newParentId || childId === newParentId) return;
+    // prevent cycles: can't move a node into its own descendant
+    if (isAncestor(section.components || [], childId, newParentId)) return;
+    const { list: withoutChild, node } = extractById(section.components || [], childId);
+    if (!node) return;
+    const withInserted = insertAsChild(withoutChild, newParentId, node);
+    onUpdate({ components: withInserted });
+  };
+
+  const moveToRoot = (childId: string) => {
+    if (!childId) return;
+    const { list: withoutChild, node } = extractById(section.components || [], childId);
+    if (!node) return;
+    onUpdate({ components: [...(withoutChild || []), node] });
+  };
 
   const addComponent = (type: string, variant?: string, parentId?: string | null) => {
     // Get component definition from registry
@@ -1016,6 +1245,16 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
       {/* Components */}
       <div className="editor-group">
         <h4>Components</h4>
+        {/* Root drop zone for moving a component back to top level */}
+        {draggingId && (
+          <div
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => { e.preventDefault(); moveToRoot(draggingId); setDraggingId(null); }}
+            style={{ padding: '10px', border: '2px dashed #60a5fa', borderRadius: 6, color: '#1d4ed8', textAlign: 'center', marginBottom: 8 }}
+          >
+            Drop here to move to top level
+          </div>
+        )}
         {/** helper ensures future components are collapsible by default (first open) */}
         {/** if a component has no explicit state yet, default to false except first one */}
         {/** consumers will use getIsOpen(id) */}
@@ -1034,6 +1273,10 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
             updatePropsById={updatePropsById}
             updateComponentById={updateComponentById}
             setChildChooserFor={(id) => setChildChooserFor(id)}
+            draggingId={draggingId}
+            onDragStartComp={(id) => setDraggingId(id)}
+            onDragEndComp={() => setDraggingId(null)}
+            onDropIntoComp={(sourceId, targetId) => { if (!sourceId) return; if (targetId === '__root') { moveToRoot(sourceId); } else { moveAsChild(sourceId, targetId); } setDraggingId(null); }}
           />
         ))}
       </div>
