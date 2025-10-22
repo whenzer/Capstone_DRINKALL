@@ -14,6 +14,7 @@ import getReviewerName from '../utils/getReviewerName';
 import parseMeasurementToMl from '../utils/volume';
 import { API_BASE_URL } from '../utils/apiService';
 import { getMaybeStale, setCached } from '../utils/cache';
+import { useProducts } from '../utils/productContext';
 import { useCart } from '../utils/cartContext';
 import '../styles/shop.css';
 // Reuse product card visuals/animations from landing page for consistency
@@ -36,7 +37,8 @@ interface Product {
 type SortOption = 'relevance' | 'price_asc' | 'price_desc' | 'rating_desc' | 'name_asc' | 'name_desc';
 
 const ShopPage: React.FC = () => {
-  const [products, setProducts] = useState<Product[]>([]);
+  const { products: ctxProducts } = useProducts() || { products: [] };
+  const [products, setProducts] = useState<Product[]>(() => (ctxProducts && ctxProducts.length > 0 ? (ctxProducts as Product[]) : []));
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
@@ -92,11 +94,19 @@ const ShopPage: React.FC = () => {
   useEffect(() => {
     let alive = true;
 
-    const SHOP_CACHE_KEY = 'shop_products_v1';
+  const SHOP_CACHE_KEY = 'shop_products_v1';
     const SHOP_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
     const load = async () => {
       const { data: cached } = getMaybeStale<Product[]>(SHOP_CACHE_KEY);
+      if (ctxProducts && ctxProducts.length > 0) {
+        // ProductProvider already populated products
+        if (alive) {
+          setProducts(ctxProducts as Product[]);
+          setIsLoading(false);
+        }
+        return;
+      }
       if (cached && alive) {
         setProducts(cached);
         setIsLoading(false); // Instant display from cache

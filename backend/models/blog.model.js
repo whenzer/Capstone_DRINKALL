@@ -19,6 +19,24 @@ const blogSchema = new mongoose.Schema({
             type: String
         }
     ],
+    postType: {
+        type: String,
+        enum: ['Review', 'Recipe', 'Other'],
+        default: 'Other'
+    },
+    product: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Product'
+    },
+    otherProductName: {
+        type: String
+    },
+    ingredients: [
+        {
+            name: { type: String },
+            measure: { type: String }
+        }
+    ],
     author: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',

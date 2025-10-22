@@ -1,8 +1,10 @@
-
+import Blog from '../models/blog.model.js';
+import User from '../models/user.model.js';
+import cloudinary from '../config/cloudinary.js';
 
 export const getAllBlogs = async (req, res) => {
     try {
-        const blogs = await Blog.find().populate('author', 'firstname lastname');
+        const blogs = await Blog.find().populate('author', 'firstname lastname').populate('product', 'name image price');
         res.status(200).json({ success: true, data: blogs });
     }
     catch (error) {
@@ -13,7 +15,7 @@ export const getAllBlogs = async (req, res) => {
 export const getBlogById = async (req, res) => {
     const { id } = req.params;
     try {
-        const blog = await Blog.findById(id).populate('author', 'firstname lastname');
+        const blog = await Blog.findById(id).populate('author', 'firstname lastname').populate('product', 'name image price');
         if (!blog) {
             return res.status(404).json({ success: false, message: "Blog not found" });
         }
@@ -25,20 +27,67 @@ export const getBlogById = async (req, res) => {
 }
 
 export const createBlog = async (req, res) => {
-    const blog = req.body;
+    const { title, content, postType, images, product, otherProductName, ingredients } = req.body;
     try {
-        if (!blog.title || !blog.content || !blog.author) {
-            return res.status(400).json({ success: false, message: "Title, content, and author are required" });
+        // Ensure auth middleware set req.user
+        const user = req.user;
+        if (!user || !user.id) return res.status(401).json({ success: false, message: 'Unauthorized' });
+        if (!title || !content) {
+            return res.status(400).json({ success: false, message: "Title and content are required" });
         }
-        const authorExists = await User.findById(blog.author);
+
+        const authorExists = await User.findById(user.id);
         if (!authorExists) {
             return res.status(404).json({ success: false, message: "Author not found" });
         }
-        const newBlog = new Blog(blog);
+
+        const payload = {
+            title,
+            content,
+            postType: postType || 'Other',
+            images: Array.isArray(images) ? images : [],
+            author: authorExists._id,
+            product: product || undefined,
+            otherProductName: otherProductName || undefined,
+            ingredients: Array.isArray(ingredients) ? ingredients : []
+        };
+
+        const newBlog = new Blog(payload);
         await newBlog.save();
         res.status(201).json({ success: true, message: "Blog created successfully", blog: newBlog });
     } catch (error) {
         res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
+    }
+}
+
+export const uploadImages = async (req, res) => {
+    try {
+        // multer will have placed files on req.files
+        const files = req.files || [];
+    const urls = [];
+        for (const file of files) {
+            // file.path will be available if using diskStorage; if buffer is provided, use cloudinary.uploader.upload_stream
+            if (file.path) {
+                const result = await cloudinary.uploader.upload(file.path, { folder: 'blog' });
+                urls.push(result.secure_url);
+            } else if (file.buffer) {
+                // upload from buffer
+                const streamifier = (await import('streamifier')).default;
+                const uploadFromBuffer = () => new Promise((resolve, reject) => {
+                    const stream = cloudinary.uploader.upload_stream({ folder: 'blog' }, (error, result) => {
+                        if (error) return reject(error);
+                        resolve(result);
+                    });
+                    streamifier.createReadStream(file.buffer).pipe(stream);
+                });
+                const result = await uploadFromBuffer();
+                urls.push(result.secure_url);
+            }
+        }
+        res.json({ success: true, urls });
+    } catch (error) {
+        console.error('Upload error', error);
+        res.status(500).json({ success: false, message: 'Upload failed', error: error.message });
     }
 }
 

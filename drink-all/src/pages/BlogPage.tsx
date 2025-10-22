@@ -4,7 +4,14 @@ import { FiMessageCircle, FiShare2, FiPlus, FiX, FiUpload, FiCopy, FiCheck } fro
 import { BiLike, BiDislike } from 'react-icons/bi';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
+import ProductModal from '../components/ProductModal';
+import { useNavigate } from 'react-router-dom';
 import '../styles/blog.css';
+import 'react-quill/dist/quill.snow.css';
+import ReactQuill from 'react-quill';
+import { useProducts } from '../utils/productContext';
+import SafeContent from '../components/SafeContent';
+import fetchWithRefresh from '../utils/apiService';
 
 interface BlogPost {
   id: string;
@@ -12,11 +19,16 @@ interface BlogPost {
   description: string;
   image: string;
   author: string;
+  authorId?: string;
   authorAvatar: string;
   timestamp: string;
   likes: number;
   dislikes: number;
   comments: Comment[];
+  postType?: 'Review' | 'Recipe' | 'Other';
+  images?: string[];
+  product?: any;
+  ingredients?: Array<{ name: string; measure?: string }>;
   userReaction?: 'like' | 'dislike' | null;
 }
 
@@ -42,14 +54,25 @@ const BlogPage: React.FC = () => {
   const [newPost, setNewPost] = useState({
     title: '',
     description: '',
-    image: ''
+    image: '',
+    postType: 'Review',
+    product: '',
+    otherProductName: '',
+    ingredients: [] as Array<{ name: string; measure: string }> ,
+    contentHtml: '' as string,
+    images: [] as string[]
   });
+  const { products: allProducts, productMap } = useProducts() || { products: [], productMap: {} };
+  const [activeProduct, setActiveProduct] = useState<any | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
   const [showCommentInput] = useState<{ [key: string]: boolean }>({});
   const [newComment, setNewComment] = useState<{ [key: string]: string }>({});
   const [draggedFiles, setDraggedFiles] = useState<File[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dropZoneRef = useRef<HTMLDivElement>(null);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [currentUserRole, setCurrentUserRole] = useState<string | null>(null);
 
   // Function to generate initials avatar
   const generateInitialsAvatar = (name: string): string => {
@@ -72,72 +95,6 @@ const BlogPage: React.FC = () => {
     return `data:image/svg+xml;base64,${btoa(svg)}`;
   };
 
-  // Mock data for demonstration
-  const mockPosts: BlogPost[] = [
-    {
-      id: '1',
-      title: 'The Art of Craft Cocktails: A Journey Through Premium Spirits',
-      description: 'Discover the intricate world of craft cocktails and learn how premium spirits can elevate your drinking experience. From the perfect Old Fashioned to innovative modern mixology, explore the techniques that make each sip memorable.',
-      image: 'https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=800&h=600&fit=crop',
-      author: 'Sarah Mitchell',
-      authorAvatar: 'https://images.unsplash.com/photo-1494790108755-2616b612b786?w=50&h=50&fit=crop&crop=face',
-      timestamp: '2 hours ago',
-      likes: 24,
-      dislikes: 2,
-      comments: [
-        {
-          id: 'c1',
-          author: 'John Doe',
-          authorAvatar: currentUserAvatar || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=50&h=50&fit=crop&crop=face',
-          content: 'Great article! I tried the Old Fashioned recipe and it was amazing.',
-          timestamp: '1 hour ago'
-        }
-      ],
-      userReaction: null
-    },
-    {
-      id: '2',
-      title: 'Wine Pairing Secrets: Elevating Your Dining Experience',
-      description: 'Master the art of wine pairing with our comprehensive guide. Learn which wines complement different cuisines and discover how to create the perfect harmony between food and wine for any occasion.',
-      image: 'https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?w=800&h=600&fit=crop',
-      author: 'Michael Chen',
-      authorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=50&h=50&fit=crop&crop=face',
-      timestamp: '5 hours ago',
-      likes: 18,
-      dislikes: 1,
-      comments: [],
-      userReaction: null
-    },
-    {
-      id: '3',
-      title: 'Whiskey Tasting 101: Understanding the Nuances of Fine Spirits',
-      description: 'Embark on a sensory journey through the world of whiskey. Learn to identify different flavor profiles, understand the impact of aging, and develop your palate to appreciate the subtle complexities of premium whiskeys.',
-      image: 'https://images.unsplash.com/photo-1527281400683-1aae777175f8?w=800&h=600&fit=crop',
-      author: 'Emma Rodriguez',
-      authorAvatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=50&h=50&fit=crop&crop=face',
-      timestamp: '1 day ago',
-      likes: 32,
-      dislikes: 3,
-      comments: [
-        {
-          id: 'c2',
-          author: 'David Wilson',
-          authorAvatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=50&h=50&fit=crop&crop=face',
-          content: 'This really helped me understand the difference between bourbon and scotch!',
-          timestamp: '12 hours ago'
-        },
-        {
-          id: 'c3',
-          author: 'Lisa Thompson',
-          authorAvatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=50&h=50&fit=crop&crop=face',
-          content: 'The tasting notes section was particularly helpful. Thank you!',
-          timestamp: '8 hours ago'
-        }
-      ],
-      userReaction: null
-    }
-  ];
-
   useEffect(() => {
     // Check if user is logged in
     const token = localStorage.getItem('accessToken');
@@ -150,11 +107,17 @@ const BlogPage: React.FC = () => {
       if (userDataRaw) {
         const userData = JSON.parse(userDataRaw);
         userName = userData.firstname || userData.firstName || userData.name || 'Guest User';
+        // capture id and role for permissions
+        const uid = userData._id || userData.id || null;
+        setCurrentUserId(uid);
+        setCurrentUserRole(userData.role || null);
       } else if (token) {
         const [, payload] = token.split('.');
         if (payload) {
           const json = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
           userName = json.firstname || json.firstName || json.name || 'Guest User';
+          setCurrentUserId((json && (json.id || json._id)) || null);
+          setCurrentUserRole((json && (json.role)) || null);
         }
       }
     } catch (error) {
@@ -166,9 +129,77 @@ const BlogPage: React.FC = () => {
     const avatar = generateInitialsAvatar(userName);
     setCurrentUserAvatar(avatar);
     
-    // Initialize posts
-    setPosts(mockPosts);
+    // Initialize posts by fetching from backend
+    const loadPosts = async () => {
+      try {
+        const response = await fetchWithRefresh('/api/blog', { method: 'GET' });
+        const json = await response.json();
+        if (json && json.success && Array.isArray(json.data)) {
+          const mapped = json.data.map((b: any) => ({
+            id: b._id,
+            title: b.title,
+            description: b.content || '',
+            image: (b.images && b.images[0]) || (b.product && b.product.image) || '',
+            author: b.author ? ((b.author.firstname ? `${b.author.firstname} ${b.author.lastname || ''}` : b.author.name) || 'Unknown') : 'Unknown',
+            authorId: b.author && (b.author._id || b.author.id) ? String(b.author._id || b.author.id) : undefined,
+            authorAvatar: (b.author && b.author.avatar) || '',
+            timestamp: b.createdAt ? new Date(b.createdAt).toLocaleString() : '',
+            likes: Array.isArray(b.likes) ? b.likes.length : 0,
+            dislikes: Array.isArray(b.dislikes) ? b.dislikes.length : 0,
+            comments: Array.isArray(b.comments) ? b.comments.map((c: any, i: number) => ({ id: c._id || `c${i}`, author: (c.user && (c.user.firstname || c.user.name)) || 'User', authorAvatar: '', content: c.comment || '', timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : '' })) : [],
+            postType: b.postType,
+            images: b.images || [],
+            product: b.product,
+            ingredients: b.ingredients || []
+          } as BlogPost));
+          setPosts(mapped);
+        }
+      } catch (err) {
+        console.error('Failed to load posts', err);
+      }
+    };
+
+    loadPosts();
   }, []);
+
+  // Listen for product-open events dispatched by SafeContent inline links
+  useEffect(() => {
+    const handler = (e: any) => {
+      try {
+        const pid = e?.detail?.productId;
+        if (pid) openProductFromPost(pid);
+      } catch (err) {
+        // ignore
+      }
+    };
+    window.addEventListener('openProductModal', handler as EventListener);
+    return () => window.removeEventListener('openProductModal', handler as EventListener);
+  }, [productMap]);
+
+  const canDeletePost = (post: BlogPost) => {
+    if (!isLoggedIn) return false;
+    if (currentUserRole === 'admin') return true;
+    if (currentUserId && post.authorId) return currentUserId === post.authorId;
+    return false;
+  };
+
+  const deletePost = async (postId: string) => {
+    if (!postId) return;
+    if (!confirm('Delete this post? This action cannot be undone.')) return;
+    try {
+      const res = await fetchWithRefresh(`/protected/blog/${encodeURIComponent(postId)}`, { method: 'DELETE' });
+      const json = await res.json();
+      if (json && json.success) {
+        setPosts(prev => prev.filter(p => p.id !== postId));
+        if (selectedPost && selectedPost.id === postId) setSelectedPost(null);
+      } else {
+        console.error('Delete failed', json);
+      }
+    } catch (err) {
+      console.error('Error deleting post', err);
+      alert('Failed to delete post');
+    }
+  };
 
   const handleReaction = (postId: string, reaction: 'like' | 'dislike') => {
     if (!isLoggedIn) return;
@@ -241,27 +272,89 @@ const BlogPage: React.FC = () => {
     setNewComment(prev => ({ ...prev, [postId]: '' }));
   };
 
-  const handleCreatePost = () => {
-    if (!isLoggedIn || !newPost.title.trim() || !newPost.description.trim()) return;
+  const handleCreatePost = async () => {
+    if (!isLoggedIn || !newPost.title.trim() || !newPost.contentHtml.trim()) return;
 
-    const post: BlogPost = {
-      id: `p${Date.now()}`,
-      title: newPost.title.trim(),
-      description: newPost.description.trim(),
-      image: newPost.image || (draggedFiles.length > 0 ? URL.createObjectURL(draggedFiles[0]) : 'https://images.unsplash.com/photo-1551024506-0bccd828d307?w=800&h=600&fit=crop'),
-      author: currentUser,
-      authorAvatar: currentUserAvatar || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=50&h=50&fit=crop&crop=face',
-      timestamp: 'Just now',
-      likes: 0,
-      dislikes: 0,
-      comments: [],
-      userReaction: null
-    };
+  try {
+      // Upload images first (if any)
+      const uploadedImageUrls: string[] = [];
+      if (draggedFiles.length > 0) {
+        // upload with progress using XMLHttpRequest per-file
+        for (let i = 0; i < draggedFiles.length; i++) {
+          const file = draggedFiles[i];
+          const form = new FormData();
+          form.append('images', file);
+          const url = `https://capstone-drinkall.onrender.com/blog/upload-images`;
+          const xhr = new XMLHttpRequest();
+          const uploadPromise = new Promise((resolve, reject) => {
+            xhr.open('POST', url);
+            xhr.withCredentials = true;
+            xhr.upload.onprogress = (e) => {
+              if (e.lengthComputable) {
+                const pct = Math.round((e.loaded / e.total) * 100);
+                setUploadProgress((prev) => ({ ...prev, [file.name]: pct }));
+              }
+            };
+            xhr.onload = () => {
+              if (xhr.status >= 200 && xhr.status < 300) {
+                try { const resJson = JSON.parse(xhr.responseText); resolve(resJson); } catch (e) { resolve({ success: false }); }
+              } else reject(new Error('Upload failed'));
+            };
+            xhr.onerror = () => reject(new Error('Upload failed'));
+            xhr.send(form);
+          });
+                try {
+                  const resp = await uploadPromise;
+                  const parsed: any = resp && typeof resp === 'object' ? resp : {};
+                  if (parsed && parsed.success && Array.isArray(parsed.urls)) uploadedImageUrls.push(...parsed.urls);
+                } catch (e) { console.error('upload error', e); }
+        }
+      }
 
-    setPosts(prevPosts => [post, ...prevPosts]);
-    setNewPost({ title: '', description: '', image: '' });
-    setDraggedFiles([]);
-    setShowCreatePost(false);
+      const payload = {
+        title: newPost.title.trim(),
+        postType: newPost.postType,
+        content: newPost.contentHtml,
+        images: uploadedImageUrls,
+        product: newPost.postType === 'Review' && newPost.product ? newPost.product : undefined,
+        otherProductName: newPost.postType === 'Review' && newPost.product === 'other' ? newPost.otherProductName : undefined,
+        ingredients: newPost.postType === 'Recipe' ? newPost.ingredients : undefined
+      };
+
+      const res2 = await fetch(`https://capstone-drinkall.onrender.com/blog`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload)
+      });
+      const result = await res2.json();
+      if (result.success) {
+        // prepend new post locally (basic shape)
+        const post: BlogPost = {
+          id: result.blog._id || `p${Date.now()}`,
+          title: result.blog.title,
+          description: '',
+          image: result.blog.images && result.blog.images[0] ? result.blog.images[0] : '',
+          author: currentUser,
+          authorAvatar: currentUserAvatar || '',
+          timestamp: 'Just now',
+          likes: 0,
+          dislikes: 0,
+          comments: [],
+          userReaction: null
+        };
+  setPosts(prevPosts => [post, ...prevPosts]);
+  // reset form
+  setNewPost({ title: '', description: '', image: '', postType: 'Review', product: '', otherProductName: '', ingredients: [], contentHtml: '', images: [] });
+  setDraggedFiles([]);
+  setUploadProgress({});
+  setShowCreatePost(false);
+      } else {
+        console.error('Failed to create blog', result);
+      }
+    } catch (err) {
+      console.error('Error creating post', err);
+    }
   };
 
   // Drag and drop handlers
@@ -311,6 +404,44 @@ const BlogPage: React.FC = () => {
   const openPostModal = (post: BlogPost) => {
     setSelectedPost(post);
   };
+
+  const navigate = useNavigate();
+
+  const openProductFromPost = (productRef?: any) => {
+    if (!productRef) return;
+    // productRef may be an id string or a populated object
+    let id: string | undefined;
+    let productObj: any | undefined;
+    if (typeof productRef === 'string') id = productRef;
+    else if (productRef && typeof productRef === 'object') {
+      productObj = productRef;
+      id = productRef._id || productRef.id;
+    }
+
+    // Try productMap first (populated by ProductProvider)
+    const map = productMap || {};
+    if (productObj) {
+      setActiveProduct(productObj);
+      return;
+    }
+    const mapped = id ? map[id] : undefined;
+    if (mapped) {
+      setActiveProduct(mapped);
+      return;
+    }
+
+    // fallback to navigate to shop page with query so ShopPage can open modal
+  if (id) navigate(`/shop?product=${encodeURIComponent(id)}&modal=1`);
+  };
+
+  const closeActiveProduct = () => setActiveProduct(null);
+
+  const ingredientClick = (name: string) => {
+    // Try to search/navigate to shop and prefill search filter
+    navigate(`/shop?search=${encodeURIComponent(name)}`);
+  };
+
+  // SafeContent component handles sanitized HTML rendering and inlines product links
 
   const closePostModal = () => {
     setSelectedPost(null);
@@ -413,22 +544,34 @@ const BlogPage: React.FC = () => {
                         onClick={() => fileInputRef.current?.click()}
                       >
                         {draggedFiles.length > 0 || newPost.image ? (
-                          <div className="image-preview">
-                            <img 
-                              src={newPost.image} 
-                              alt="Preview" 
-                              className="preview-image"
-                            />
-                            <button 
-                              type="button"
-                              className="remove-image-btn"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                removeImage();
-                              }}
-                            >
-                              <FiX />
-                            </button>
+                          <div className="image-preview-multi">
+                            {draggedFiles.length > 0 ? (
+                              draggedFiles.map((f, idx) => (
+                                <div key={f.name + idx} className="thumb-item">
+                                  <img src={URL.createObjectURL(f)} alt={f.name} className="preview-image" />
+                                  <button type="button" className="remove-image-btn" onClick={(e) => { e.stopPropagation(); setDraggedFiles(prev => prev.filter((_, i) => i !== idx)); }}><FiX /></button>
+                                  {uploadProgress[f.name] ? (<div className="upload-progress"><div className="upload-bar" style={{ width: `${uploadProgress[f.name]}%` }}></div><span>{uploadProgress[f.name]}%</span></div>) : null}
+                                </div>
+                              ))
+                            ) : (
+                              <div className="image-preview">
+                                <img 
+                                  src={newPost.image} 
+                                  alt="Preview" 
+                                  className="preview-image"
+                                />
+                                <button 
+                                  type="button"
+                                  className="remove-image-btn"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    removeImage();
+                                  }}
+                                >
+                                  <FiX />
+                                </button>
+                              </div>
+                            )}
                           </div>
                         ) : (
                           <div className="drop-zone-content">
@@ -448,13 +591,51 @@ const BlogPage: React.FC = () => {
                     </div>
                     
                     <div className="form-group">
-                      <label>Description</label>
-                      <textarea
-                        placeholder="Share your thoughts, experiences, or tips..."
-                        value={newPost.description}
-                        onChange={(e) => setNewPost(prev => ({ ...prev, description: e.target.value }))}
-                        rows={4}
-                      />
+                      <label>Post Type</label>
+                      <div className="post-type-row">
+                        <label><input type="radio" name="postType" value="Review" checked={newPost.postType === 'Review'} onChange={(e) => setNewPost(prev => ({ ...prev, postType: e.target.value }))} /> Review</label>
+                        <label><input type="radio" name="postType" value="Recipe" checked={newPost.postType === 'Recipe'} onChange={(e) => setNewPost(prev => ({ ...prev, postType: e.target.value }))} /> Recipe</label>
+                        <label><input type="radio" name="postType" value="Other" checked={newPost.postType === 'Other'} onChange={(e) => setNewPost(prev => ({ ...prev, postType: e.target.value }))} /> Other</label>
+                      </div>
+
+                      {newPost.postType === 'Review' && (
+                        <div className="form-row product-select-row">
+                          <label>Product</label>
+                          <select value={newPost.product} onChange={(e) => setNewPost(prev => ({ ...prev, product: e.target.value }))}>
+                            <option value="">-- Select product --</option>
+                            {allProducts.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                            <option value="other">Other (enter product name)</option>
+                          </select>
+                          {newPost.product === 'other' && (
+                            <input type="text" placeholder="Enter product name" value={newPost.otherProductName} onChange={(e) => setNewPost(prev => ({ ...prev, otherProductName: e.target.value }))} />
+                          )}
+                        </div>
+                      )}
+
+                      {newPost.postType === 'Recipe' && (
+                        <div className="form-row ingredients-row">
+                          <label>Ingredients</label>
+                          <div className="ingredients-list">
+                            {newPost.ingredients.map((ing, idx) => (
+                              <div key={idx} className="ingredient-item">
+                                <input type="text" placeholder="Ingredient" value={ing.name} onChange={(e) => {
+                                  const next = [...newPost.ingredients]; next[idx].name = e.target.value; setNewPost(prev => ({ ...prev, ingredients: next }));
+                                }} />
+                                <input type="text" placeholder="Measurement" value={ing.measure} onChange={(e) => {
+                                  const next = [...newPost.ingredients]; next[idx].measure = e.target.value; setNewPost(prev => ({ ...prev, ingredients: next }));
+                                }} />
+                                <button type="button" onClick={() => {
+                                  const next = newPost.ingredients.filter((_, i) => i !== idx); setNewPost(prev => ({ ...prev, ingredients: next }));
+                                }}>Remove</button>
+                              </div>
+                            ))}
+                            <button type="button" onClick={() => setNewPost(prev => ({ ...prev, ingredients: [...prev.ingredients, { name: '', measure: '' }] }))}>Add Ingredient</button>
+                          </div>
+                        </div>
+                      )}
+
+                      <label>Content</label>
+                      <ReactQuill theme="snow" value={newPost.contentHtml} onChange={(val: string) => setNewPost(prev => ({ ...prev, contentHtml: val }))} modules={{ toolbar: [[{'font': []}, {'size': []}], ['bold','italic','underline','strike'], [{'color': []}, {'background': []}], [{'align': []}], ['link','image'], ['clean']] }} formats={[ 'font','size','bold','italic','underline','strike','color','background','align','link','image' ]} />
                     </div>
                   </div>
                   
@@ -500,7 +681,12 @@ const BlogPage: React.FC = () => {
                       <img src={post.image} alt={post.title} />
                     </div>
                   )}
-                  <p className="post-description">{post.description.length > 150 ? `${post.description.substring(0, 150)}...` : post.description}</p>
+                  <SafeContent html={post.description || post.title || ''} />
+                  {post.postType === 'Review' && (post as any).product && (
+                    <div style={{ marginTop: 8 }}>
+                      <button className="btn-secondary small" onClick={(e) => { e.stopPropagation(); openProductFromPost((post as any).product._id || (post as any).product); }}>View Product</button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="post-actions" onClick={(e) => e.stopPropagation()}>
@@ -543,6 +729,19 @@ const BlogPage: React.FC = () => {
                     >
                       <FiShare2 />
                     </button>
+                    {canDeletePost(post) && (
+                      <button
+                        className="reaction-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deletePost(post.id);
+                        }}
+                        title="Delete post"
+                        style={{ color: 'crimson' }}
+                      >
+                        Delete
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -642,7 +841,30 @@ const BlogPage: React.FC = () => {
                       <img src={selectedPost.image} alt={selectedPost.title} />
                     </div>
                   )}
-                  <p className="post-description">{selectedPost.description}</p>
+                  <SafeContent html={selectedPost.description || ''} />
+                  {selectedPost.postType === 'Review' && (selectedPost as any).product && (
+                    <div style={{ marginTop: 12 }}>
+                      <button className="btn-primary" onClick={() => openProductFromPost((selectedPost as any).product._id || (selectedPost as any).product)}>
+                        View Product
+                      </button>
+                    </div>
+                  )}
+
+                  {selectedPost.postType === 'Recipe' && selectedPost.ingredients && Array.isArray((selectedPost as any).ingredients) && (
+                    <div className="recipe-ingredients">
+                      <h4>Ingredients</h4>
+                      <ul>
+                        {selectedPost.ingredients.map((ing: any, idx: number) => (
+                          <li key={idx}>
+                            {ing.name ? (
+                              <button className="link-like" onClick={() => ingredientClick(ing.name)}>{ing.name}</button>
+                            ) : null}
+                            {ing.measure ? ` — ${ing.measure}` : ''}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
 
                 <div className="post-actions">
@@ -676,6 +898,9 @@ const BlogPage: React.FC = () => {
                     >
                       <FiShare2 />
                     </button>
+                    {selectedPost && canDeletePost(selectedPost) && (
+                      <button className="reaction-btn" onClick={() => deletePost(selectedPost.id)} style={{ color: 'crimson' }}>Delete</button>
+                    )}
                   </div>
                 </div>
 
@@ -791,6 +1016,9 @@ const BlogPage: React.FC = () => {
       </AnimatePresence>
 
       <GlobalFooter />
+      {activeProduct && (
+        <ProductModal product={activeProduct} onClose={closeActiveProduct} />
+      )}
     </div>
   );
 };
