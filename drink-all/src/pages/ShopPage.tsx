@@ -46,7 +46,6 @@ const ShopPage: React.FC = () => {
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [showModalReviews, setShowModalReviews] = useState(false);
   const { addToCart: addToCartApi } = useCart();
-  const [cartNotice, setCartNotice] = useState<string | null>(null);
   const [cartError, setCartError] = useState<string | null>(null);
   const [guestCartItem, setGuestCartItem] = useState<Product | null>(null);
   const navigate = useNavigate();
@@ -307,7 +306,6 @@ const ShopPage: React.FC = () => {
   const addToCart = async (product: Product, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     setCartError(null);
-    setCartNotice(null);
     // If not authenticated, store a guest cart locally and show a banner
     const token = !!localStorage.getItem('accessToken');
     if (!token) {
