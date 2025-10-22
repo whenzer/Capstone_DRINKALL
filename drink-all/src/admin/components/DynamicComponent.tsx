@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import registry from './registry';
 
@@ -76,8 +76,6 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
 
     // Apply base animation styles; actual triggering is managed with hooks for triggers
     const compRef = useRef<HTMLDivElement | null>(null);
-    // Portal root for overlay rendering (shared across components)
-    const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null);
     // Spacing: margin & padding
     const margin = (props as any)?.margin;
     if (margin && typeof margin === 'object') {
@@ -232,10 +230,8 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
             root.style.pointerEvents = 'none';
             document.body.appendChild(root);
         }
-        setPortalRoot(root);
         return () => {
             // don't remove the root — shared across components
-            setPortalRoot(null);
         };
     }, [layout?.portal]);
 

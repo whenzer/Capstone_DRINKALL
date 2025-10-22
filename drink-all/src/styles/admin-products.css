@@ -5,14 +5,117 @@
 .adpr-sub { color: var(--muted); font-size: .92rem; }
 .adpr-actions { display:flex; gap:8px; align-items:center; }
 
-.adpr-btn-small { padding:6px 8px; border-radius:8px; border:1px solid #e6eef8; background:#fff; cursor:pointer; transition:background .12s ease; display:inline-flex; align-items:center; gap:6px; }
-.adpr-btn-small:hover { background:#f8fafc; }
-.adpr-btn-small.active { background:#f1f5f9; border-color:#dbeafe; }
+/* Enhanced button styles with proper icon alignment and spacing */
+.adpr-btn-small { 
+  padding: 8px 12px; 
+  border-radius: 8px; 
+  border: 1px solid #e6eef8; 
+  background: #fff; 
+  cursor: pointer; 
+  transition: all 0.2s ease; 
+  display: inline-flex; 
+  align-items: center; 
+  justify-content: center;
+  gap: 8px; 
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  min-height: 36px;
+}
 
-.adpr-btn-primary { background: var(--accent); border:none; padding:8px 12px; border-radius:8px; color:#111; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,0.06); display:inline-flex; align-items:center; gap:6px; }
-.adpr-btn-primary:hover { filter:brightness(1.02); }
+.adpr-btn-small:hover { 
+  background: #f8fafc; 
+  border-color: #cbd5e1;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
 
-.adpr-btn-danger { background:#ef4444; border:none; padding:6px 8px; border-radius:8px; color:#fff; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+.adpr-btn-small:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+
+.adpr-btn-small.active { 
+  background: #f1f5f9; 
+  border-color: #dbeafe; 
+  color: #1e40af;
+}
+
+.adpr-btn-primary { 
+  background: var(--accent); 
+  border: none; 
+  padding: 10px 16px; 
+  border-radius: 8px; 
+  color: #111; 
+  cursor: pointer; 
+  box-shadow: 0 6px 18px rgba(0,0,0,0.06); 
+  display: inline-flex; 
+  align-items: center; 
+  justify-content: center;
+  gap: 8px; 
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  min-height: 40px;
+  transition: all 0.2s ease;
+}
+
+.adpr-btn-primary:hover { 
+  filter: brightness(1.05); 
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+}
+
+.adpr-btn-primary:active {
+  transform: translateY(0);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+.adpr-btn-danger { 
+  background: #ef4444; 
+  border: none; 
+  padding: 8px 12px; 
+  border-radius: 8px; 
+  color: #fff; 
+  cursor: pointer; 
+  display: inline-flex; 
+  align-items: center; 
+  justify-content: center;
+  gap: 8px; 
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  min-height: 36px;
+  transition: all 0.2s ease;
+}
+
+.adpr-btn-danger:hover {
+  background: #dc2626;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+}
+
+.adpr-btn-danger:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(239, 68, 68, 0.2);
+}
+
+/* Icon alignment within buttons */
+.adpr-btn-small svg,
+.adpr-btn-primary svg,
+.adpr-btn-danger svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+/* Ensure consistent spacing for buttons without text */
+.adpr-btn-small:has(svg):not(:has(span)),
+.adpr-btn-primary:has(svg):not(:has(span)),
+.adpr-btn-danger:has(svg):not(:has(span)) {
+  gap: 0;
+  padding: 8px;
+}
 
 .adpr-loading { padding:40px; text-align:center; display:flex; align-items:center; justify-content:center; min-height:48vh; }
 .adpr-error { color:#ef4444; margin-top:8px; }

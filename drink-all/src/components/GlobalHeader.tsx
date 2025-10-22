@@ -1,16 +1,17 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { FiMenu, FiUser, FiMail, FiLock, FiPhone } from 'react-icons/fi';
+import { FiMenu, FiUser, FiMail, FiLock, FiPhone, FiShoppingBag, FiBook, FiSettings, FiStar } from 'react-icons/fi';
 import { BiLogOut, BiPurchaseTagAlt } from 'react-icons/bi';
 import { IoIosClose, IoMdArrowRoundBack } from 'react-icons/io';
 import { IoCartOutline } from 'react-icons/io5';
+import { MdOutlineInventory2 } from 'react-icons/md';
 import { useCart } from '../utils/cartContext';
 import { BiHide, BiShow } from 'react-icons/bi';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import zxcvbn from 'zxcvbn';
-import logo from '../assets/images/DrinkAllLogo.png';
+import logo from '../assets/images/Drink-all-Yellow.png';
 import yellowLogo from '../assets/images/Drink-all-Yellow.png';
 import { GrUserAdmin } from 'react-icons/gr';
 
@@ -435,130 +436,239 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
 
   return (
     <>
-    <motion.header
-      className={`global-header ${isScrolled ? 'scrolled' : ''}`}
-      initial={{ opacity: 0, y: -20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: 'easeOut' }}
-    >
-      <div className="container">
-        <div className="header-content">
-          <a href="/" className="header-logo-link" aria-label="Go to home">
-            <LazyLoadImage src={logo} alt="DrinkAll Logo" className="header-logo" effect="blur" />
-          </a>
+      <motion.header
+        className={`global-header ${isScrolled ? 'scrolled' : ''}`}
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: 'easeOut' }}
+      >
+        <div className="header-container">
+          <div className="header-content">
+            {/* Logo and Brand */}
+            <div className="header-brand">
+              <a href="/" className="header-logo-link" aria-label="Go to home">
+                <LazyLoadImage 
+                  src={logo} 
+                  alt="DrinkAll Logo" 
+                  className="header-logo" 
+                  effect="blur" 
+                />
+              </a>
+              <div className="brand-text">
+                <span className="brand-name">DrinkAll</span>
+                <span className="brand-subtitle">Premium Liquors</span>
+              </div>
+            </div>
 
-          <nav className={`header-nav ${navOpen ? 'open' : ''}`}>
+            {/* Desktop Navigation */}
+            <nav className="header-nav desktop-nav" role="navigation" aria-label="Main navigation">
               <ul className="nav-links">
                 <li>
                   <a
                     href="/shop"
                     className={`nav-link ${pathname === '/shop' ? 'active' : ''}`}
-                    onClick={() => setNavOpen(false)}
+                    aria-current={pathname === '/shop' ? 'page' : undefined}
                   >
-                    Products
+                    <MdOutlineInventory2 size={16} />
+                    <span className="nav-text">Products</span>
                   </a>
                 </li>
-                {/* Ensure section links navigate to the Landing page and anchor */}
                 <li>
                   <a
                     href="/shop"
                     className={`nav-link ${pathname === '/shop' ? 'active' : ''}`}
-                    onClick={() => setNavOpen(false)}
+                    aria-current={pathname === '/shop' ? 'page' : undefined}
                   >
-                    Shop
+                    <FiShoppingBag size={16} />
+                    <span className="nav-text">Shop</span>
                   </a>
                 </li>
                 <li>
                   <a
                     href="/blogs"
                     className={`nav-link ${pathname === '/blogs' ? 'active' : ''}`}
-                    onClick={() => setNavOpen(false)}
+                    aria-current={pathname === '/blogs' ? 'page' : undefined}
                   >
-                    Blogs
+                    <FiBook size={16} />
+                    <span className="nav-text">Blogs</span>
                   </a>
                 </li>
                 <li>
                   <a
                     href="/#services"
                     className={`nav-link ${pathname === '/' && hash === '#services' ? 'active' : ''}`}
-                    onClick={() => setNavOpen(false)}
+                    aria-current={pathname === '/' && hash === '#services' ? 'page' : undefined}
                   >
-                    Services
+                    <FiSettings size={16} />
+                    <span className="nav-text">Services</span>
                   </a>
                 </li>
                 <li>
                   <a
                     href="/#testimonials"
                     className={`nav-link ${pathname === '/' && hash === '#testimonials' ? 'active' : ''}`}
-                    onClick={() => setNavOpen(false)}
+                    aria-current={pathname === '/' && hash === '#testimonials' ? 'page' : undefined}
                   >
-                    Testimonials
+                    <FiStar size={16} />
+                    <span className="nav-text">Testimonials</span>
                   </a>
                 </li>
               </ul>
-          </nav>
+            </nav>
 
-          <div className="header-actions">
-            {/* Cart icon placed near the user name with dynamic badge */}
-            <a href="/cart" className="cart-icon-link" aria-label="View cart">
-              <IoCartOutline size={20} />
-                  {cartItemCount > 0 && (
-                <span className="cart-badge" aria-label={`Cart items: ${cartItemCount >= 100 ? '99+' : cartItemCount}`}>
-                  {cartItemCount >= 100 ? '99+' : cartItemCount}
-                </span>
-              )}
-                  {/* removed the small merging indicator for a cleaner header UI */}
-            </a>
-            {currentUserName ? (
-              <div
-                className={`user-menu ${userMenuOpen ? 'open' : ''}`}
-                onMouseEnter={openUserMenuWithDelay}
-                onMouseLeave={closeUserMenuWithDelay}
-                onFocus={onUserAreaFocus}
-                onBlur={onUserAreaBlur}
-              >
-                <button
-                  className="user-button"
-                  aria-haspopup="menu"
-                  aria-expanded={userMenuOpen}
-                  aria-controls="user-menu-dropdown"
+            {/* Header Actions */}
+            <div className="header-actions">
+              {/* Cart icon with dynamic badge */}
+              <a href="/cart" className="cart-icon-link" aria-label="View cart">
+                <IoCartOutline size={18} />
+                {cartItemCount > 0 && <span className="cart-badge">{cartItemCount}</span>}
+              </a>
+
+              {/* User Menu or Sign In */}
+              {currentUserName ? (
+                <div
+                  className={`user-menu ${userMenuOpen ? 'open' : ''}`}
+                  onMouseEnter={openUserMenuWithDelay}
+                  onMouseLeave={closeUserMenuWithDelay}
+                  onFocus={onUserAreaFocus}
+                  onBlur={onUserAreaBlur}
                 >
-                  <FiUser /> {currentUserName}
-                </button>
-                {userMenuOpen && (
-                  <div
-                    id="user-menu-dropdown"
-                    className="user-menu-dropdown"
-                    role="menu"
-                    aria-label="User menu"
+                  <button
+                    className="user-button"
+                    aria-haspopup="menu"
+                    aria-expanded={userMenuOpen}
+                    aria-controls="user-menu-dropdown"
+                    aria-label={`User menu for ${currentUserName}`}
                   >
-                    <a className="menu-item" role="menuitem" href="/purchases">
-                      <span className="icon"><BiPurchaseTagAlt /></span>
-                      My Purchases
-                    </a>
-                    {isAdmin && (
-                      <a className="menu-item" role="menuitem" href="/admin">
-                        <span className="icon"><GrUserAdmin /></span>
-                        Admin Dashboard
+                    <FiUser size={16} />
+                    <span className="user-name">{currentUserName}</span>
+                  </button>
+                  {userMenuOpen && (
+                    <div
+                      id="user-menu-dropdown"
+                      className="user-menu-dropdown"
+                      role="menu"
+                      aria-label="User menu"
+                    >
+                      <a className="menu-item" role="menuitem" href="/purchases">
+                        <span className="user-menu-icon">
+                          <BiPurchaseTagAlt size={16} />
+                        </span>
+                        <span>My Purchases</span>
                       </a>
-                    )}
-                    <button className="menu-item logout" role="menuitem" onClick={openLogoutConfirm}>
-                      <span className="icon"><BiLogOut /></span>
-                      Logout
-                    </button>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <button className="sign-in-button" onClick={openSignIn}><FiUser style={{ marginRight: 6 }} /> Sign In</button>
-            )}
-            <button className={`mobile-menu-button ${navOpen ? 'active' : ''}`} aria-label="Toggle Menu" onClick={toggleMenu}>
-              <FiMenu size={22} />
-            </button>
+                      {isAdmin && (
+                        <a className="menu-item" role="menuitem" href="/admin">
+                          <span className="user-menu-icon">
+                            <GrUserAdmin size={16} />
+                          </span>
+                          <span>Admin Dashboard</span>
+                        </a>
+                      )}
+                      <button className="menu-item logout" role="menuitem" onClick={openLogoutConfirm}>
+                        <span className="user-menu-icon">
+                          <BiLogOut size={16} />
+                        </span>
+                        <span>Logout</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                 <button className="sign-in-button" onClick={openSignIn}>
+                   Sign In
+                 </button>
+               )}
+
+              {/* Mobile Menu Toggle */}
+              <button 
+                className={`mobile-menu-button ${navOpen ? 'active' : ''}`} 
+                aria-label="Toggle navigation menu"
+                aria-expanded={navOpen}
+                aria-controls="mobile-nav"
+                onClick={toggleMenu}
+              >
+                {navOpen ? <IoIosClose size={24} /> : <FiMenu size={22} />}
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-    </motion.header>
+
+        {/* Mobile Navigation */}
+        <nav 
+          id="mobile-nav"
+          className={`mobile-nav ${navOpen ? 'open' : ''}`}
+          role="navigation" 
+          aria-label="Mobile navigation"
+          aria-hidden={!navOpen}
+        >
+          <ul className="mobile-nav-links">
+            <li>
+              <a
+                href="/shop"
+                className={`mobile-nav-link ${pathname === '/shop' ? 'active' : ''}`}
+                onClick={() => setNavOpen(false)}
+                aria-current={pathname === '/shop' ? 'page' : undefined}
+              >
+                <MdOutlineInventory2 size={16} />
+                <span className="nav-text">Products</span>
+              </a>
+            </li>
+            <li>
+              <a
+                href="/shop"
+                className={`mobile-nav-link ${pathname === '/shop' ? 'active' : ''}`}
+                onClick={() => setNavOpen(false)}
+                aria-current={pathname === '/shop' ? 'page' : undefined}
+              >
+                <FiShoppingBag size={16} />
+                <span className="nav-text">Shop</span>
+              </a>
+            </li>
+            <li>
+              <a
+                href="/blogs"
+                className={`mobile-nav-link ${pathname === '/blogs' ? 'active' : ''}`}
+                onClick={() => setNavOpen(false)}
+                aria-current={pathname === '/blogs' ? 'page' : undefined}
+              >
+                <FiBook size={16} />
+                <span className="nav-text">Blogs</span>
+              </a>
+            </li>
+            <li>
+              <a
+                href="/#services"
+                className={`mobile-nav-link ${pathname === '/' && hash === '#services' ? 'active' : ''}`}
+                onClick={() => setNavOpen(false)}
+                aria-current={pathname === '/' && hash === '#services' ? 'page' : undefined}
+              >
+                <FiSettings size={16} />
+                <span className="nav-text">Services</span>
+              </a>
+            </li>
+            <li>
+              <a
+                href="/#testimonials"
+                className={`mobile-nav-link ${pathname === '/' && hash === '#testimonials' ? 'active' : ''}`}
+                onClick={() => setNavOpen(false)}
+                aria-current={pathname === '/' && hash === '#testimonials' ? 'page' : undefined}
+              >
+                <FiStar size={16} />
+                <span className="nav-text">Testimonials</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </motion.header>
+
+      {/* Mobile Overlay */}
+      {navOpen && (
+        <div 
+          className="mobile-overlay"
+          onClick={() => setNavOpen(false)}
+          aria-hidden="true"
+        />
+      )}
 
     {isSignInOpen && (
       <motion.div

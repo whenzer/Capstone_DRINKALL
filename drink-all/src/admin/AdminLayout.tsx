@@ -1,23 +1,23 @@
 import React from 'react';
-import { Routes, Route, NavLink, useNavigate } from 'react-router-dom';
+import { Routes, Route, useNavigate } from 'react-router-dom';
 import ProtectedLayout from '../utils/ProtectedLayout';
+import GlobalHeaderAdmin from './GlobalHeaderAdmin';
 import AdminDashboard from './AdminDashboard';
 import AdminOrders from './AdminOrders';
 import AdminOrderDetail from './AdminOrderDetail';
 import AdminProducts from './AdminProducts';
 import AdminLanding from './AdminLanding';
 import '../styles/admin.css';
-import { IoIosArrowBack } from 'react-icons/io';
-import { MdDashboard, MdOutlineArrowForwardIos } from 'react-icons/md';
-import { AiOutlineShoppingCart, AiOutlineReconciliation } from 'react-icons/ai';
+import './GlobalHeaderAdmin.css';
 
 const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
-  // remove auto-collapse logic; keep sidebar collapsed by default
+
   return (
     <ProtectedLayout endpoint="/protected/dashboard">
       {({ user, isLoading, logout }) => {
         if (isLoading) return <div className="da-admin-loading"></div>;
+        
         // If not admin role, show forbidden
         if (!user || user.role !== 'admin') {
           return (
@@ -34,40 +34,11 @@ const AdminLayout: React.FC = () => {
 
         return (
           <div className="da-admin-root">
-            <aside className={`da-admin-sidebar collapsed`}>
-              <div className="da-admin-collapse-icon" aria-hidden="true">
-                <MdOutlineArrowForwardIos size={16} />
-              </div>
-              <button className="da-admin-back-button" onClick={() => navigate('/')}>
-                <IoIosArrowBack size={18} />
-                <span>Back to User Side</span>
-              </button>
-              <div className="da-admin-brand">
-                <span>DrinkAll-Admin</span>
-              </div>
-              <nav>
-                <ul>
-                  <li><NavLink to="/admin" end className={({ isActive }) => isActive ? 'da-admin-active' : ''}>
-                    <MdDashboard size={16} />
-                    <span>Dashboard</span>
-                  </NavLink></li>
-                  <li><NavLink to="/admin/orders" className={({ isActive }) => isActive ? 'da-admin-active' : ''}>
-                    <AiOutlineShoppingCart size={16} />
-                    <span>Orders</span>
-                  </NavLink></li>
-                  <li><NavLink to="/admin/products" className={({ isActive }) => isActive ? 'da-admin-active' : ''}>
-                    <AiOutlineReconciliation size={16} />
-                    <span>Products</span>
-                  </NavLink></li>
-                  <li><NavLink to="/admin/landing" className={({ isActive }) => isActive ? 'da-admin-active' : ''}>
-                    <AiOutlineReconciliation size={16} />
-                    <span>Manage Landing</span>
-                  </NavLink></li>
-                </ul>
-              </nav>
-            </aside>
-
-            <main className="da-admin-main">
+            {/* Global Header for Admin */}
+            <GlobalHeaderAdmin user={user} />
+            
+            {/* Main Content with top padding for fixed header */}
+            <main className="da-admin-main da-admin-main-with-header">
               <Routes>
                 <Route index element={<AdminDashboard />} />
                 <Route path="orders" element={<AdminOrders />} />
