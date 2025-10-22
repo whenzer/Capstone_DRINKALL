@@ -4,7 +4,14 @@ import { FiMessageCircle, FiShare2, FiPlus, FiX, FiUpload, FiCopy, FiCheck } fro
 import { BiLike, BiDislike } from 'react-icons/bi';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
+import ProductModal from '../components/ProductModal';
+import { useNavigate } from 'react-router-dom';
 import '../styles/blog.css';
+import 'react-quill/dist/quill.snow.css';
+import ReactQuill from 'react-quill';
+import { useProducts } from '../utils/productContext';
+import SafeContent from '../components/SafeContent';
+import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 
 interface BlogPost {
   id: string;
@@ -12,11 +19,16 @@ interface BlogPost {
   description: string;
   image: string;
   author: string;
+  authorId?: string;
   authorAvatar: string;
   timestamp: string;
   likes: number;
   dislikes: number;
   comments: Comment[];
+  postType?: 'Review' | 'Recipe' | 'Other';
+  images?: string[];
+  product?: any;
+  ingredients?: Array<{ name: string; measure?: string }>;
   userReaction?: 'like' | 'dislike' | null;
 }
 
@@ -42,14 +54,27 @@ const BlogPage: React.FC = () => {
   const [newPost, setNewPost] = useState({
     title: '',
     description: '',
-    image: ''
+    image: '',
+    postType: 'Review',
+    product: '',
+    otherProductName: '',
+    ingredients: [] as Array<{ name: string; measure: string }> ,
+    contentHtml: '' as string,
+    images: [] as string[]
   });
+  const { products: allProducts, productMap } = useProducts() || { products: [], productMap: {} };
+  const [activeProduct, setActiveProduct] = useState<any | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
   const [showCommentInput] = useState<{ [key: string]: boolean }>({});
   const [newComment, setNewComment] = useState<{ [key: string]: string }>({});
   const [draggedFiles, setDraggedFiles] = useState<File[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dropZoneRef = useRef<HTMLDivElement>(null);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [currentUserRole, setCurrentUserRole] = useState<string | null>(null);
+  const [submitStatus, setSubmitStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
+  const [submitMessage, setSubmitMessage] = useState<string>('');
 
   // Function to generate initials avatar
   const generateInitialsAvatar = (name: string): string => {
@@ -72,72 +97,6 @@ const BlogPage: React.FC = () => {
     return `data:image/svg+xml;base64,${btoa(svg)}`;
   };
 
-  // Mock data for demonstration
-  const mockPosts: BlogPost[] = [
-    {
-      id: '1',
-      title: 'The Art of Craft Cocktails: A Journey Through Premium Spirits',
-      description: 'Discover the intricate world of craft cocktails and learn how premium spirits can elevate your drinking experience. From the perfect Old Fashioned to innovative modern mixology, explore the techniques that make each sip memorable.',
-      image: 'https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=800&h=600&fit=crop',
-      author: 'Sarah Mitchell',
-      authorAvatar: 'https://images.unsplash.com/photo-1494790108755-2616b612b786?w=50&h=50&fit=crop&crop=face',
-      timestamp: '2 hours ago',
-      likes: 24,
-      dislikes: 2,
-      comments: [
-        {
-          id: 'c1',
-          author: 'John Doe',
-          authorAvatar: currentUserAvatar || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=50&h=50&fit=crop&crop=face',
-          content: 'Great article! I tried the Old Fashioned recipe and it was amazing.',
-          timestamp: '1 hour ago'
-        }
-      ],
-      userReaction: null
-    },
-    {
-      id: '2',
-      title: 'Wine Pairing Secrets: Elevating Your Dining Experience',
-      description: 'Master the art of wine pairing with our comprehensive guide. Learn which wines complement different cuisines and discover how to create the perfect harmony between food and wine for any occasion.',
-      image: 'https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?w=800&h=600&fit=crop',
-      author: 'Michael Chen',
-      authorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=50&h=50&fit=crop&crop=face',
-      timestamp: '5 hours ago',
-      likes: 18,
-      dislikes: 1,
-      comments: [],
-      userReaction: null
-    },
-    {
-      id: '3',
-      title: 'Whiskey Tasting 101: Understanding the Nuances of Fine Spirits',
-      description: 'Embark on a sensory journey through the world of whiskey. Learn to identify different flavor profiles, understand the impact of aging, and develop your palate to appreciate the subtle complexities of premium whiskeys.',
-      image: 'https://images.unsplash.com/photo-1527281400683-1aae777175f8?w=800&h=600&fit=crop',
-      author: 'Emma Rodriguez',
-      authorAvatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=50&h=50&fit=crop&crop=face',
-      timestamp: '1 day ago',
-      likes: 32,
-      dislikes: 3,
-      comments: [
-        {
-          id: 'c2',
-          author: 'David Wilson',
-          authorAvatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=50&h=50&fit=crop&crop=face',
-          content: 'This really helped me understand the difference between bourbon and scotch!',
-          timestamp: '12 hours ago'
-        },
-        {
-          id: 'c3',
-          author: 'Lisa Thompson',
-          authorAvatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=50&h=50&fit=crop&crop=face',
-          content: 'The tasting notes section was particularly helpful. Thank you!',
-          timestamp: '8 hours ago'
-        }
-      ],
-      userReaction: null
-    }
-  ];
-
   useEffect(() => {
     // Check if user is logged in
     const token = localStorage.getItem('accessToken');
@@ -150,11 +109,17 @@ const BlogPage: React.FC = () => {
       if (userDataRaw) {
         const userData = JSON.parse(userDataRaw);
         userName = userData.firstname || userData.firstName || userData.name || 'Guest User';
+        // capture id and role for permissions
+        const uid = userData._id || userData.id || null;
+        setCurrentUserId(uid);
+        setCurrentUserRole(userData.role || null);
       } else if (token) {
         const [, payload] = token.split('.');
         if (payload) {
           const json = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
           userName = json.firstname || json.firstName || json.name || 'Guest User';
+          setCurrentUserId((json && (json.id || json._id)) || null);
+          setCurrentUserRole((json && (json.role)) || null);
         }
       }
     } catch (error) {
@@ -166,12 +131,84 @@ const BlogPage: React.FC = () => {
     const avatar = generateInitialsAvatar(userName);
     setCurrentUserAvatar(avatar);
     
-    // Initialize posts
-    setPosts(mockPosts);
+    // Initialize posts by fetching from backend
+    const loadPosts = async () => {
+      try {
+        const response = await fetchWithRefresh('/api/blog', { method: 'GET' });
+        const json = await response.json();
+        if (json && json.success && Array.isArray(json.data)) {
+          const mapped = json.data.map((b: any) => ({
+            id: b._id,
+            title: b.title,
+            description: b.content || '',
+            image: (b.images && b.images[0]) || (b.product && b.product.image) || '',
+            author: b.author ? ((b.author.firstname ? `${b.author.firstname} ${b.author.lastname || ''}` : b.author.name) || 'Unknown') : 'Unknown',
+            authorId: b.author && (b.author._id || b.author.id) ? String(b.author._id || b.author.id) : undefined,
+            authorAvatar: (b.author && b.author.avatar) || '',
+            timestamp: b.createdAt ? new Date(b.createdAt).toLocaleString() : '',
+            likes: Array.isArray(b.likes) ? b.likes.length : 0,
+            dislikes: Array.isArray(b.dislikes) ? b.dislikes.length : 0,
+            comments: Array.isArray(b.comments) ? b.comments.map((c: any, i: number) => ({ id: c._id || `c${i}`, author: (c.user && (c.user.firstname || c.user.name)) || 'User', authorAvatar: '', content: c.comment || '', timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : '' })) : [],
+            postType: b.postType,
+            images: b.images || [],
+            product: b.product,
+            ingredients: b.ingredients || []
+          } as BlogPost));
+          setPosts(mapped);
+        }
+      } catch (err) {
+        console.error('Failed to load posts', err);
+      }
+    };
+
+    loadPosts();
   }, []);
 
-  const handleReaction = (postId: string, reaction: 'like' | 'dislike') => {
+  // Listen for product-open events dispatched by SafeContent inline links
+  useEffect(() => {
+    const handler = (e: any) => {
+      try {
+        const pid = e?.detail?.productId;
+        if (pid) openProductFromPost(pid);
+      } catch (err) {
+        // ignore
+      }
+    };
+    window.addEventListener('openProductModal', handler as EventListener);
+    return () => window.removeEventListener('openProductModal', handler as EventListener);
+  }, [productMap]);
+
+  const canDeletePost = (post: BlogPost) => {
+    if (!isLoggedIn) return false;
+    if (currentUserRole === 'admin') return true;
+    if (currentUserId && post.authorId) return currentUserId === post.authorId;
+    return false;
+  };
+
+  const deletePost = async (postId: string) => {
+    if (!postId) return;
+    if (!confirm('Delete this post? This action cannot be undone.')) return;
+    try {
+      const res = await fetchWithRefresh(`/protected/blog/${encodeURIComponent(postId)}`, { method: 'DELETE' });
+      const json = await res.json();
+      if (json && json.success) {
+        setPosts(prev => prev.filter(p => p.id !== postId));
+        if (selectedPost && selectedPost.id === postId) setSelectedPost(null);
+      } else {
+        console.error('Delete failed', json);
+      }
+    } catch (err) {
+      console.error('Error deleting post', err);
+      alert('Failed to delete post');
+    }
+  };
+
+  const handleReaction = async (postId: string, reaction: 'like' | 'dislike') => {
     if (!isLoggedIn) return;
+
+    // optimistic update
+    const prevPosts = posts;
+    const prevSelected = selectedPost;
 
     setPosts(prevPosts => 
       prevPosts.map(post => {
@@ -181,11 +218,9 @@ const BlogPage: React.FC = () => {
           let newDislikes = post.dislikes;
           let newReaction: 'like' | 'dislike' | null = reaction;
 
-          // Remove previous reaction
           if (currentReaction === 'like') newLikes--;
           if (currentReaction === 'dislike') newDislikes--;
 
-          // Add new reaction or remove if same
           if (currentReaction === reaction) {
             newReaction = null;
           } else {
@@ -200,68 +235,248 @@ const BlogPage: React.FC = () => {
             userReaction: newReaction
           };
 
-          // Update selectedPost if it matches the current post
-          if (selectedPost && selectedPost.id === postId) {
-            setSelectedPost(updatedPost);
-          }
-
+          if (selectedPost && selectedPost.id === postId) setSelectedPost(updatedPost);
           return updatedPost;
         }
         return post;
       })
     );
-  };
 
-  const handleComment = (postId: string) => {
-    if (!isLoggedIn || !newComment[postId]?.trim()) return;
-
-    const comment: Comment = {
-      id: `c${Date.now()}`,
-      author: currentUser,
-      authorAvatar: currentUserAvatar || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=50&h=50&fit=crop&crop=face',
-      content: newComment[postId].trim(),
-      timestamp: 'Just now'
-    };
-
-    setPosts(prevPosts => {
-      const updatedPosts = prevPosts.map(post =>
-        post.id === postId
-          ? { ...post, comments: [...post.comments, comment] }
-          : post
-      );
-      
-      // Update selectedPost if it matches the current post
-      if (selectedPost && selectedPost.id === postId) {
-        setSelectedPost(prev => prev ? { ...prev, comments: [...prev.comments, comment] } : null);
+    try {
+      const endpoint = reaction === 'like' ? `/protected/blog/${encodeURIComponent(postId)}/like` : `/protected/blog/${encodeURIComponent(postId)}/dislike`;
+      const res = await fetchWithRefresh(`${API_BASE_URL}${endpoint}`, { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+      const json = await res.json();
+      if (json && json.success && json.blog) {
+        // reconcile with server response
+        const updated = json.blog;
+        setPosts(prev => prev.map(p => p.id === (updated._id || updated.id) ? ({
+          id: updated._id || updated.id,
+          title: updated.title || p.title,
+          description: updated.content || p.description,
+          image: (updated.images && updated.images[0]) || p.image,
+          author: p.author,
+          authorAvatar: p.authorAvatar,
+          timestamp: p.timestamp,
+          likes: Array.isArray(updated.likes) ? updated.likes.length : p.likes,
+          dislikes: Array.isArray(updated.dislikes) ? updated.dislikes.length : p.dislikes,
+          comments: p.comments,
+          postType: updated.postType || p.postType,
+          images: updated.images || p.images,
+          product: updated.product || p.product,
+          ingredients: updated.ingredients || p.ingredients,
+          userReaction: (updated.likes && updated.likes.includes && updated.likes.includes((localStorage.getItem('userData') && JSON.parse(localStorage.getItem('userData') || '{}')._id) ? JSON.parse(localStorage.getItem('userData') || '{}')._id : null)) ? 'like' : (updated.dislikes && updated.dislikes.includes && updated.dislikes.includes((localStorage.getItem('userData') && JSON.parse(localStorage.getItem('userData') || '{}')._id) ? JSON.parse(localStorage.getItem('userData') || '{}')._id : null)) ? 'dislike' : null
+        } as BlogPost) : p));
+      } else {
+        // server rejected — revert optimistic
+        setPosts(prevPosts);
+        setSelectedPost(prevSelected);
       }
-      
-      return updatedPosts;
-    });
-
-    setNewComment(prev => ({ ...prev, [postId]: '' }));
+    } catch (err) {
+      console.error('Reaction failed', err);
+      setPosts(prevPosts);
+      setSelectedPost(prevSelected);
+    }
   };
 
-  const handleCreatePost = () => {
-    if (!isLoggedIn || !newPost.title.trim() || !newPost.description.trim()) return;
+  const handleComment = async (postId: string) => {
+    if (!isLoggedIn || !newComment[postId]?.trim()) return;
+    const text = newComment[postId].trim();
 
-    const post: BlogPost = {
-      id: `p${Date.now()}`,
-      title: newPost.title.trim(),
-      description: newPost.description.trim(),
-      image: newPost.image || (draggedFiles.length > 0 ? URL.createObjectURL(draggedFiles[0]) : 'https://images.unsplash.com/photo-1551024506-0bccd828d307?w=800&h=600&fit=crop'),
-      author: currentUser,
-      authorAvatar: currentUserAvatar || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=50&h=50&fit=crop&crop=face',
-      timestamp: 'Just now',
-      likes: 0,
-      dislikes: 0,
-      comments: [],
-      userReaction: null
-    };
+    // optimistic add
+    const tempComment: Comment = { id: `c${Date.now()}`, author: currentUser, authorAvatar: currentUserAvatar || '', content: text, timestamp: 'Just now' };
+    const prevPosts = posts;
+    const prevSelected = selectedPost;
 
-    setPosts(prevPosts => [post, ...prevPosts]);
-    setNewPost({ title: '', description: '', image: '' });
-    setDraggedFiles([]);
-    setShowCreatePost(false);
+    setPosts(prev => prev.map(p => p.id === postId ? { ...p, comments: [...p.comments, tempComment] } : p));
+    if (selectedPost && selectedPost.id === postId) setSelectedPost(prev => prev ? { ...prev, comments: [...prev.comments, tempComment] } : null);
+    setNewComment(prev => ({ ...prev, [postId]: '' }));
+
+    try {
+      const res = await fetchWithRefresh(`${API_BASE_URL}/protected/blog/${encodeURIComponent(postId)}/comment`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ comment: text })
+      });
+      const json = await res.json();
+      if (json && json.success && json.blog) {
+        const updated = json.blog;
+        // replace post comments with server comments
+        setPosts(prev => prev.map(p => p.id === (updated._id || updated.id) ? ({
+          ...p,
+          comments: Array.isArray(updated.comments) ? updated.comments.map((c: any) => ({ id: c._id || c.id || `${Date.now()}`, author: (c.user && (c.user.firstname || c.user.name)) || 'User', authorAvatar: '', content: c.comment || c.content || '', timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : 'Just now' })) : p.comments
+        } as BlogPost) : p));
+        if (selectedPost && selectedPost.id === (updated._id || updated.id)) {
+          setSelectedPost(prev => prev ? { ...prev, comments: Array.isArray(updated.comments) ? updated.comments.map((c: any) => ({ id: c._id || c.id || `${Date.now()}`, author: (c.user && (c.user.firstname || c.user.name)) || 'User', authorAvatar: '', content: c.comment || c.content || '', timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : 'Just now' })) : prev.comments } : prevSelected);
+        }
+      } else {
+        // revert optimistic
+        setPosts(prevPosts);
+        setSelectedPost(prevSelected);
+      }
+    } catch (err) {
+      console.error('Add comment failed', err);
+      setPosts(prevPosts);
+      setSelectedPost(prevSelected);
+    }
+  };
+
+  const handleCreatePost = async () => {
+    console.log("HELLO");
+    if (!isLoggedIn) {
+      setSubmitStatus('error');
+      setSubmitMessage('You must be signed in to post.');
+      return;
+    }
+    console.log("HELLO2");
+    if (!newPost.title.trim() || !newPost.contentHtml.trim()) {
+      setSubmitStatus('error');
+      setSubmitMessage('Title and content are required.');
+      return;
+    }
+    console.log("HELLO3");
+
+    setSubmitStatus('submitting');
+    setSubmitMessage('Posting...');
+    console.log("HELLO4");
+    try {
+      // Upload images first (if any)
+      const uploadedImageUrls: string[] = [];
+      if (draggedFiles.length > 0) {
+        // Convert files to base64 data URLs and send as JSON to backend
+        const base64Images: string[] = await Promise.all(draggedFiles.map(file => new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = reader.result as string;
+            resolve(result);
+          };
+          reader.onerror = (e) => reject(e);
+          reader.readAsDataURL(file);
+        })));
+
+        // set initial progress entries
+        const initialProgress: Record<string, number> = {};
+        draggedFiles.forEach(f => { initialProgress[f.name] = 0; });
+        setUploadProgress(initialProgress);
+        const token = localStorage.getItem('accessToken');
+        console.log('Uploading images with token:', token);
+        try {
+          
+          if (!token) {
+            setSubmitStatus('error');
+            setSubmitMessage('You must be signed in to upload images.');
+            return;
+          }
+
+          const res = await fetchWithRefresh(`${API_BASE_URL}/api/blog/upload-images`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ base64Images })
+          });
+          const json = await res.json();
+          if (json && json.success && Array.isArray(json.urls)) {
+            uploadedImageUrls.push(...json.urls);
+            // mark progress complete
+            const doneProgress: Record<string, number> = {};
+            draggedFiles.forEach(f => { doneProgress[f.name] = 100; });
+            setUploadProgress(doneProgress);
+          } else {
+            console.error('Upload failed', json);
+            setSubmitStatus('error');
+            setSubmitMessage(json?.message || 'Image upload failed');
+            // abort submission
+            return;
+          }
+        } catch (err) {
+          console.error('Upload error', err);
+          setSubmitStatus('error');
+          setSubmitMessage((err as any)?.message || 'Image upload failed');
+          return;
+        }
+      }
+
+      // Resolve productId: newPost.product may be an id, an object, or a product name.
+      let resolvedProductId: string | undefined = undefined;
+      if (newPost.postType === 'Review' && newPost.product && newPost.product !== 'other') {
+        const p = newPost.product as any;
+        if (typeof p === 'string') {
+          // if it's an id present in productMap, treat as id
+          if (productMap && productMap[p]) {
+            resolvedProductId = p;
+          } else {
+            // try to match by name (case-insensitive)
+            const found = (allProducts || []).find((prod: any) => prod.id === p || prod._id === p || (typeof prod.name === 'string' && prod.name.toLowerCase() === String(p).toLowerCase()));
+            if (found) resolvedProductId = found.id || found._id;
+            else {
+              // fallback: if string looks like an ObjectId (24 hex chars), use it
+              if (/^[a-fA-F0-9]{24}$/.test(p)) resolvedProductId = p;
+            }
+          }
+        } else if (typeof p === 'object' && p) {
+          resolvedProductId = p._id || p.id;
+        }
+      }
+
+      const payload = {
+        title: newPost.title.trim(),
+        postType: newPost.postType,
+        content: newPost.contentHtml,
+        images: uploadedImageUrls,
+        productId: resolvedProductId,
+        otherProductName: newPost.postType === 'Review' && newPost.product === 'other' ? newPost.otherProductName : undefined,
+        ingredients: newPost.postType === 'Recipe' ? newPost.ingredients : undefined
+      };
+
+      const token = localStorage.getItem('accessToken');
+      if (!token) {
+        setSubmitStatus('error');
+        setSubmitMessage('You must be signed in to post.');
+        return;
+      }
+
+      const res2 = await fetchWithRefresh(`${API_BASE_URL}/api/blog`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const result = await res2.json();
+      if (result && result.success) {
+        setSubmitStatus('success');
+        setSubmitMessage(result.message || 'Post created');
+        // prepend new post locally (basic shape)
+        const post: BlogPost = {
+          id: result.blog._id || `p${Date.now()}`,
+          title: result.blog.title,
+          description: '',
+          image: result.blog.images && result.blog.images[0] ? result.blog.images[0] : '',
+          author: currentUser,
+          authorAvatar: currentUserAvatar || '',
+          timestamp: 'Just now',
+          likes: 0,
+          dislikes: 0,
+          comments: [],
+          userReaction: null
+        };
+        setPosts(prevPosts => [post, ...prevPosts]);
+        // reset form
+        setNewPost({ title: '', description: '', image: '', postType: 'Review', product: '', otherProductName: '', ingredients: [], contentHtml: '', images: [] });
+        setDraggedFiles([]);
+        setUploadProgress({});
+        // keep the modal open briefly so user sees success message
+        setTimeout(() => {
+          setShowCreatePost(false);
+          setSubmitStatus('idle');
+          setSubmitMessage('');
+        }, 900);
+      } else {
+        setSubmitStatus('error');
+        setSubmitMessage(result?.message || 'Failed to create post');
+        console.error('Failed to create blog', result);
+      }
+    } catch (err) {
+      setSubmitStatus('error');
+      setSubmitMessage((err as any)?.message || 'Error creating post');
+      console.error('Error creating post', err);
+    }
   };
 
   // Drag and drop handlers
@@ -311,6 +526,44 @@ const BlogPage: React.FC = () => {
   const openPostModal = (post: BlogPost) => {
     setSelectedPost(post);
   };
+
+  const navigate = useNavigate();
+
+  const openProductFromPost = (productRef?: any) => {
+    if (!productRef) return;
+    // productRef may be an id string or a populated object
+    let id: string | undefined;
+    let productObj: any | undefined;
+    if (typeof productRef === 'string') id = productRef;
+    else if (productRef && typeof productRef === 'object') {
+      productObj = productRef;
+      id = productRef._id || productRef.id;
+    }
+
+    // Try productMap first (populated by ProductProvider)
+    const map = productMap || {};
+    if (productObj) {
+      setActiveProduct(productObj);
+      return;
+    }
+    const mapped = id ? map[id] : undefined;
+    if (mapped) {
+      setActiveProduct(mapped);
+      return;
+    }
+
+    // fallback to navigate to shop page with query so ShopPage can open modal
+  if (id) navigate(`/shop?product=${encodeURIComponent(id)}&modal=1`);
+  };
+
+  const closeActiveProduct = () => setActiveProduct(null);
+
+  const ingredientClick = (name: string) => {
+    // Try to search/navigate to shop and prefill search filter
+    navigate(`/shop?search=${encodeURIComponent(name)}`);
+  };
+
+  // SafeContent component handles sanitized HTML rendering and inlines product links
 
   const closePostModal = () => {
     setSelectedPost(null);
@@ -390,6 +643,12 @@ const BlogPage: React.FC = () => {
                   </div>
                   
                   <div className="modal-body">
+                    {/* Inline submit status */}
+                    {submitStatus !== 'idle' && (
+                      <div className={`submit-alert ${submitStatus === 'error' ? 'error' : submitStatus === 'success' ? 'success' : 'info'}`} role="status">
+                        {submitMessage}
+                      </div>
+                    )}
                     <div className="form-group">
                       <label>Title</label>
                       <input
@@ -413,22 +672,34 @@ const BlogPage: React.FC = () => {
                         onClick={() => fileInputRef.current?.click()}
                       >
                         {draggedFiles.length > 0 || newPost.image ? (
-                          <div className="image-preview">
-                            <img 
-                              src={newPost.image} 
-                              alt="Preview" 
-                              className="preview-image"
-                            />
-                            <button 
-                              type="button"
-                              className="remove-image-btn"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                removeImage();
-                              }}
-                            >
-                              <FiX />
-                            </button>
+                          <div className="image-preview-multi">
+                            {draggedFiles.length > 0 ? (
+                              draggedFiles.map((f, idx) => (
+                                <div key={f.name + idx} className="thumb-item">
+                                  <img src={URL.createObjectURL(f)} alt={f.name} className="preview-image" />
+                                  <button type="button" className="remove-image-btn" onClick={(e) => { e.stopPropagation(); setDraggedFiles(prev => prev.filter((_, i) => i !== idx)); }}><FiX /></button>
+                                  {uploadProgress[f.name] ? (<div className="upload-progress"><div className="upload-bar" style={{ width: `${uploadProgress[f.name]}%` }}></div><span>{uploadProgress[f.name]}%</span></div>) : null}
+                                </div>
+                              ))
+                            ) : (
+                              <div className="image-preview">
+                                <img 
+                                  src={newPost.image} 
+                                  alt="Preview" 
+                                  className="preview-image"
+                                />
+                                <button 
+                                  type="button"
+                                  className="remove-image-btn"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    removeImage();
+                                  }}
+                                >
+                                  <FiX />
+                                </button>
+                              </div>
+                            )}
                           </div>
                         ) : (
                           <div className="drop-zone-content">
@@ -448,13 +719,51 @@ const BlogPage: React.FC = () => {
                     </div>
                     
                     <div className="form-group">
-                      <label>Description</label>
-                      <textarea
-                        placeholder="Share your thoughts, experiences, or tips..."
-                        value={newPost.description}
-                        onChange={(e) => setNewPost(prev => ({ ...prev, description: e.target.value }))}
-                        rows={4}
-                      />
+                      <label>Post Type</label>
+                      <div className="post-type-row">
+                        <label><input type="radio" name="postType" value="Review" checked={newPost.postType === 'Review'} onChange={(e) => setNewPost(prev => ({ ...prev, postType: e.target.value }))} /> Review</label>
+                        <label><input type="radio" name="postType" value="Recipe" checked={newPost.postType === 'Recipe'} onChange={(e) => setNewPost(prev => ({ ...prev, postType: e.target.value }))} /> Recipe</label>
+                        <label><input type="radio" name="postType" value="Other" checked={newPost.postType === 'Other'} onChange={(e) => setNewPost(prev => ({ ...prev, postType: e.target.value }))} /> Other</label>
+                      </div>
+
+                      {newPost.postType === 'Review' && (
+                        <div className="form-row product-select-row">
+                          <label>Product</label>
+                          <select value={newPost.product} onChange={(e) => setNewPost(prev => ({ ...prev, product: e.target.value }))}>
+                            <option value="">-- Select product --</option>
+                            {allProducts.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                            <option value="other">Other (enter product name)</option>
+                          </select>
+                          {newPost.product === 'other' && (
+                            <input type="text" placeholder="Enter product name" value={newPost.otherProductName} onChange={(e) => setNewPost(prev => ({ ...prev, otherProductName: e.target.value }))} />
+                          )}
+                        </div>
+                      )}
+
+                      {newPost.postType === 'Recipe' && (
+                        <div className="form-row ingredients-row">
+                          <label>Ingredients</label>
+                          <div className="ingredients-list">
+                            {newPost.ingredients.map((ing, idx) => (
+                              <div key={idx} className="ingredient-item">
+                                <input type="text" placeholder="Ingredient" value={ing.name} onChange={(e) => {
+                                  const next = [...newPost.ingredients]; next[idx].name = e.target.value; setNewPost(prev => ({ ...prev, ingredients: next }));
+                                }} />
+                                <input type="text" placeholder="Measurement" value={ing.measure} onChange={(e) => {
+                                  const next = [...newPost.ingredients]; next[idx].measure = e.target.value; setNewPost(prev => ({ ...prev, ingredients: next }));
+                                }} />
+                                <button type="button" onClick={() => {
+                                  const next = newPost.ingredients.filter((_, i) => i !== idx); setNewPost(prev => ({ ...prev, ingredients: next }));
+                                }}>Remove</button>
+                              </div>
+                            ))}
+                            <button type="button" onClick={() => setNewPost(prev => ({ ...prev, ingredients: [...prev.ingredients, { name: '', measure: '' }] }))}>Add Ingredient</button>
+                          </div>
+                        </div>
+                      )}
+
+                      <label>Content</label>
+                      <ReactQuill theme="snow" value={newPost.contentHtml} onChange={(val: string) => setNewPost(prev => ({ ...prev, contentHtml: val }))} modules={{ toolbar: [[{'font': []}, {'size': []}], ['bold','italic','underline','strike'], [{'color': []}, {'background': []}], [{'align': []}], ['link','image'], ['clean']] }} formats={[ 'font','size','bold','italic','underline','strike','color','background','align','link','image' ]} />
                     </div>
                   </div>
                   
@@ -500,7 +809,12 @@ const BlogPage: React.FC = () => {
                       <img src={post.image} alt={post.title} />
                     </div>
                   )}
-                  <p className="post-description">{post.description.length > 150 ? `${post.description.substring(0, 150)}...` : post.description}</p>
+                  <SafeContent html={post.description || post.title || ''} />
+                  {post.postType === 'Review' && (post as any).product && (
+                    <div style={{ marginTop: 8 }}>
+                      <button className="btn-secondary small" onClick={(e) => { e.stopPropagation(); openProductFromPost((post as any).product._id || (post as any).product); }}>View Product</button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="post-actions" onClick={(e) => e.stopPropagation()}>
@@ -543,6 +857,19 @@ const BlogPage: React.FC = () => {
                     >
                       <FiShare2 />
                     </button>
+                    {canDeletePost(post) && (
+                      <button
+                        className="reaction-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deletePost(post.id);
+                        }}
+                        title="Delete post"
+                        style={{ color: 'crimson' }}
+                      >
+                        Delete
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -642,7 +969,30 @@ const BlogPage: React.FC = () => {
                       <img src={selectedPost.image} alt={selectedPost.title} />
                     </div>
                   )}
-                  <p className="post-description">{selectedPost.description}</p>
+                  <SafeContent html={selectedPost.description || ''} />
+                  {selectedPost.postType === 'Review' && (selectedPost as any).product && (
+                    <div style={{ marginTop: 12 }}>
+                      <button className="btn-primary" onClick={() => openProductFromPost((selectedPost as any).product._id || (selectedPost as any).product)}>
+                        View Product
+                      </button>
+                    </div>
+                  )}
+
+                  {selectedPost.postType === 'Recipe' && selectedPost.ingredients && Array.isArray((selectedPost as any).ingredients) && (
+                    <div className="recipe-ingredients">
+                      <h4>Ingredients</h4>
+                      <ul>
+                        {selectedPost.ingredients.map((ing: any, idx: number) => (
+                          <li key={idx}>
+                            {ing.name ? (
+                              <button className="link-like" onClick={() => ingredientClick(ing.name)}>{ing.name}</button>
+                            ) : null}
+                            {ing.measure ? ` — ${ing.measure}` : ''}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
 
                 <div className="post-actions">
@@ -676,6 +1026,9 @@ const BlogPage: React.FC = () => {
                     >
                       <FiShare2 />
                     </button>
+                    {selectedPost && canDeletePost(selectedPost) && (
+                      <button className="reaction-btn" onClick={() => deletePost(selectedPost.id)} style={{ color: 'crimson' }}>Delete</button>
+                    )}
                   </div>
                 </div>
 
@@ -791,6 +1144,9 @@ const BlogPage: React.FC = () => {
       </AnimatePresence>
 
       <GlobalFooter />
+      {activeProduct && (
+        <ProductModal product={activeProduct} onClose={closeActiveProduct} />
+      )}
     </div>
   );
 };

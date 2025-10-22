@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
@@ -16,6 +16,7 @@ import getReviewerName from '../utils/getReviewerName';
 import parseMeasurementToMl from '../utils/volume';
 import { API_BASE_URL } from '../utils/apiService';
 import { getMaybeStale, setCached } from '../utils/cache';
+import { useProducts } from '../utils/productContext';
 import { useCart } from '../utils/cartContext';
 import '../styles/shop.css';
 // Reuse product card visuals/animations from landing page for consistency
@@ -38,7 +39,8 @@ interface Product {
 type SortOption = 'relevance' | 'price_asc' | 'price_desc' | 'rating_desc' | 'name_asc' | 'name_desc';
 
 const ShopPage: React.FC = () => {
-  const [products, setProducts] = useState<Product[]>([]);
+  const { products: ctxProducts } = useProducts() || { products: [] };
+  const [products, setProducts] = useState<Product[]>(() => (ctxProducts && ctxProducts.length > 0 ? (ctxProducts as Product[]) : []));
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
@@ -49,6 +51,7 @@ const ShopPage: React.FC = () => {
   const [guestCartItem, setGuestCartItem] = useState<Product | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const isMobile = useIsMobile();
   const [mergeInfo, setMergeInfo] = useState<{ count?: number; total?: number } | null>(null);
   // Pagination
@@ -94,11 +97,19 @@ const ShopPage: React.FC = () => {
   useEffect(() => {
     let alive = true;
 
-    const SHOP_CACHE_KEY = 'shop_products_v1';
+  const SHOP_CACHE_KEY = 'shop_products_v1';
     const SHOP_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
     const load = async () => {
       const { data: cached } = getMaybeStale<Product[]>(SHOP_CACHE_KEY);
+      if (ctxProducts && ctxProducts.length > 0) {
+        // ProductProvider already populated products
+        if (alive) {
+          setProducts(ctxProducts as Product[]);
+          setIsLoading(false);
+        }
+        return;
+      }
       if (cached && alive) {
         setProducts(cached);
         setIsLoading(false); // Instant display from cache
@@ -135,11 +146,18 @@ const ShopPage: React.FC = () => {
     const params = new URLSearchParams(location.search);
     const productId = params.get('product');
     const modal = params.get('modal');
-    if (!productId || !modal) return;
-    if (products.length === 0) return; // wait until products are loaded
-    const p = products.find((it) => it._id === productId);
-    if (p) {
-      openModal(p);
+    if (productId && modal && products.length > 0) {
+      const p = products.find((it) => it._id === productId);
+      if (p) openModal(p);
+    }
+    // Also support a `search` query param so external links can prefill the search box
+    const q = params.get('search');
+    if (q) {
+      setSearch(q);
+      // focus the search input for better UX
+      setTimeout(() => {
+        try { searchInputRef.current?.focus(); } catch {};
+      }, 50);
     }
   }, [location.search, products]);
 
@@ -371,6 +389,7 @@ const ShopPage: React.FC = () => {
               <FiSearch className="shop-search-icon" aria-hidden="true" />
               <input
                 type="text"
+                ref={searchInputRef}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search products by name or description"

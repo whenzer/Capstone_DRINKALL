@@ -1,8 +1,10 @@
-
+import Blog from '../models/blog.model.js';
+import User from '../models/user.model.js';
+import cloudinary from '../config/cloudinary.js';
 
 export const getAllBlogs = async (req, res) => {
     try {
-        const blogs = await Blog.find().populate('author', 'firstname lastname');
+        const blogs = await Blog.find().populate('author', 'firstname lastname').populate('product', 'name image price');
         res.status(200).json({ success: true, data: blogs });
     }
     catch (error) {
@@ -13,7 +15,7 @@ export const getAllBlogs = async (req, res) => {
 export const getBlogById = async (req, res) => {
     const { id } = req.params;
     try {
-        const blog = await Blog.findById(id).populate('author', 'firstname lastname');
+        const blog = await Blog.findById(id).populate('author', 'firstname lastname').populate('product', 'name image price');
         if (!blog) {
             return res.status(404).json({ success: false, message: "Blog not found" });
         }
@@ -25,20 +27,71 @@ export const getBlogById = async (req, res) => {
 }
 
 export const createBlog = async (req, res) => {
-    const blog = req.body;
+    const { title, content, postType, images, product, productId, otherProductName, ingredients } = req.body;
+    console.log("Received createBlog request with body:", req.body);
     try {
-        if (!blog.title || !blog.content || !blog.author) {
-            return res.status(400).json({ success: false, message: "Title, content, and author are required" });
+        // Ensure auth middleware set req.user
+        const user = req.user;
+        console.log("Creating blog for user:", user);
+        if (!user || !user._id) return res.status(401).json({ success: false, message: 'Unauthorizedlol' });
+        if (!title || !content) {
+            return res.status(400).json({ success: false, message: "Title and content are required" });
         }
-        const authorExists = await User.findById(blog.author);
+
+        const authorExists = await User.findById(user._id);
         if (!authorExists) {
             return res.status(404).json({ success: false, message: "Author not found" });
         }
-        const newBlog = new Blog(blog);
+
+        const payload = {
+            title,
+            content,
+            postType: postType || 'Other',
+            images: Array.isArray(images) ? images : [],
+            author: authorExists._id,
+            // prefer productId if provided (frontend sends productId)
+            product: productId || product || undefined,
+            otherProductName: otherProductName || undefined,
+            ingredients: Array.isArray(ingredients) ? ingredients : []
+        };
+
+        const newBlog = new Blog(payload);
         await newBlog.save();
         res.status(201).json({ success: true, message: "Blog created successfully", blog: newBlog });
     } catch (error) {
-        res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
+        res.status(500).json({ success: false, message: error.message });
+    }
+}
+
+export const uploadImages = async (req, res) => {
+    try {
+        // Accept base64 image strings in req.body.base64Images (array)
+        const base64Images = Array.isArray(req.body?.base64Images) ? req.body.base64Images : [];
+        const urls = [];
+
+        for (const dataUrlOrBase64 of base64Images) {
+            if (!dataUrlOrBase64 || typeof dataUrlOrBase64 !== 'string') continue;
+            try {
+                // Cloudinary accepts data URLs directly via uploader.upload
+                // Ensure we send the data URL (data:image/...;base64,AAAA)
+                const data = dataUrlOrBase64.startsWith('data:') ? dataUrlOrBase64 : `data:image/jpeg;base64,${dataUrlOrBase64}`;
+                const result = await cloudinary.uploader.upload(data, { folder: 'blog' });
+                if (result && result.secure_url) urls.push(result.secure_url);
+            } catch (err) {
+                console.error('cloudinary upload failed for one image', err);
+                // keep trying other images but note the error
+            }
+        }
+
+        if (base64Images.length > 0 && urls.length === 0) {
+            // client sent images but none uploaded successfully
+            return res.status(400).json({ success: false, message: 'Failed to upload images' });
+        }
+
+        res.json({ success: true, urls });
+    } catch (error) {
+        console.error('Upload error', error);
+        res.status(500).json({ success: false, message: 'Upload failed', error: error.message });
     }
 }
 
@@ -63,11 +116,16 @@ export const updateBlog = async (req, res) => {
 export const deleteBlog = async (req, res) => {
     const { id } = req.params;
     try {
-        const blog = await Blog.findByIdAndDelete(id);
+        // Find the blog first to validate permissions
+        const blog = await Blog.findById(id);
         if (!blog) {
             return res.status(404).json({ success: false, message: "Blog not found" });
         }
-        if(!blog.author && !blog.author.toString() === req.user.id || req.user.role !== 'admin') {
+
+        // Only the author or an admin may delete
+        const isAuthor = blog.author && String(blog.author) === String(req.user.id);
+        const isAdmin = req.user && req.user.role === 'admin';
+        if (!isAuthor && !isAdmin) {
             return res.status(403).json({ success: false, message: "Unauthorized" });
         }
 
@@ -127,6 +185,56 @@ export const dislikeBlog = async (req, res) => {
         blog.likes = blog.likes.filter(userId => userId.toString() !== req.user.id);
         await blog.save();
         res.status(200).json({ success: true, message: "Blog disliked successfully", blog });
+    } catch (error) {
+        res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
+    }
+}
+
+export const unlikeBlog = async (req, res) => {
+    const { id } = req.params;
+    try {
+        const blog = await Blog.findById(id);
+        if (!blog) {
+            return res.status(404).json({ success: false, message: "Blog not found" });
+        }
+        blog.likes = blog.likes.filter(userId => userId.toString() !== req.user.id);
+        await blog.save();
+        res.status(200).json({ success: true, message: "Blog unliked successfully", blog });
+    }
+    catch (error) {
+        res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
+    }
+}
+
+export const undislikeBlog = async (req, res) => {
+    const { id } = req.params;
+    try {
+        const blog = await Blog.findById(id);
+        if (!blog) {
+            return res.status(404).json({ success: false, message: "Blog not found" });
+        }
+        blog.dislikes = blog.dislikes.filter(userId => userId.toString() !== req.user.id);
+        await blog.save();
+        res.status(200).json({ success: true, message: "Blog undisliked successfully", blog });
+    } catch (error) {
+        res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
+    }
+}
+
+export const deleteComment = async (req, res) => {
+    const { blogId, commentId } = req.params;
+    try {
+        const blog = await Blog.findById(blogId);
+        if (!blog) {
+            return res.status(404).json({ success: false, message: "Blog not found" });
+        }
+        const comment = blog.comments.id(commentId);
+        if (!comment) {
+            return res.status(404).json({ success: false, message: "Comment not found" });
+        }
+        comment.remove();
+        await blog.save();
+        res.status(200).json({ success: true, message: "Comment deleted successfully", blog });
     } catch (error) {
         res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
     }

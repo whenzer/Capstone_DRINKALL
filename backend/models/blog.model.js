@@ -1,10 +1,6 @@
 import mongoose from 'mongoose';
 
 const blogSchema = new mongoose.Schema({
-    postType:{
-        type: String,
-        enum: ['Review', 'Recipe']
-    },
     title: {
         type: String,
         required: true,
@@ -17,6 +13,24 @@ const blogSchema = new mongoose.Schema({
     images: [
         {
             type: String
+        }
+    ],
+    postType: {
+        type: String,
+        enum: ['Review', 'Recipe', 'Other'],
+        default: 'Other'
+    },
+    product: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Product'
+    },
+    otherProductName: {
+        type: String
+    },
+    ingredients: [
+        {
+            name: { type: String },
+            measure: { type: String }
         }
     ],
     author: {

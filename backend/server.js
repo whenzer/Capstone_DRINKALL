@@ -10,6 +10,7 @@ import landingRoutes from './routes/landing.route.js';
 import stripeRoutes from './routes/stripe.route.js';
 import shopRoutes from './routes/shop.route.js';
 import aftershipRoutes from './routes/aftership.route.js';
+import blogRoutes from './routes/blog.route.js';
 
 dotenv.config();
 configureCloudinary();
@@ -28,12 +29,13 @@ app.use(cors({
 
 app.use('/api/aftership', aftershipRoutes);
 app.use('/api/stripe', stripeRoutes);
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '20mb' }));
 app.use('/api/user', userRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/protected', protectedRoutes);
 app.use('/landing', landingRoutes);
 app.use('/shop', shopRoutes);
+app.use('/api/blog', blogRoutes);
 
 // default route
 app.get('/', (req, res) => {
