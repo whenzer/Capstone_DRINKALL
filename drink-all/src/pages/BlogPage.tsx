@@ -11,8 +11,7 @@ import 'react-quill/dist/quill.snow.css';
 import ReactQuill from 'react-quill';
 import { useProducts } from '../utils/productContext';
 import SafeContent from '../components/SafeContent';
-import fetchWithRefresh from '../utils/apiService';
-import { API_BASE_URL } from '../utils/apiService';
+import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 
 interface BlogPost {
   id: string;
@@ -299,10 +298,15 @@ const BlogPage: React.FC = () => {
           const file = draggedFiles[i];
           const form = new FormData();
           form.append('images', file);
-          const url = `${API_BASE_URL}/blog/upload-images`;
+          const url = `${API_BASE_URL}/api/blog/upload-images`;
           const xhr = new XMLHttpRequest();
           const uploadPromise = new Promise((resolve, reject) => {
             xhr.open('POST', url);
+            // attach access token if present so protected endpoint can authenticate
+            const at = localStorage.getItem('accessToken');
+            if (at) {
+              try { xhr.setRequestHeader('Authorization', `Bearer ${at}`); } catch (e) { /* ignore */ }
+            }
             xhr.withCredentials = true;
             xhr.upload.onprogress = (e) => {
               if (e.lengthComputable) {
@@ -336,10 +340,9 @@ const BlogPage: React.FC = () => {
         ingredients: newPost.postType === 'Recipe' ? newPost.ingredients : undefined
       };
 
-      const res2 = await fetch(`${API_BASE_URL}/blog`, {
+      const res2 = await fetchWithRefresh(`${API_BASE_URL}/api/blog`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify(payload)
       });
       const result = await res2.json();

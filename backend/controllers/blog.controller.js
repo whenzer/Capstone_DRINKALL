@@ -112,11 +112,16 @@ export const updateBlog = async (req, res) => {
 export const deleteBlog = async (req, res) => {
     const { id } = req.params;
     try {
-        const blog = await Blog.findByIdAndDelete(id);
+        // Find the blog first to validate permissions
+        const blog = await Blog.findById(id);
         if (!blog) {
             return res.status(404).json({ success: false, message: "Blog not found" });
         }
-        if(!blog.author && !blog.author.toString() === req.user.id || req.user.role !== 'admin') {
+
+        // Only the author or an admin may delete
+        const isAuthor = blog.author && String(blog.author) === String(req.user.id);
+        const isAdmin = req.user && req.user.role === 'admin';
+        if (!isAuthor && !isAdmin) {
             return res.status(403).json({ success: false, message: "Unauthorized" });
         }
 
