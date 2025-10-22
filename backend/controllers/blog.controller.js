@@ -77,3 +77,57 @@ export const deleteBlog = async (req, res) => {
         res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
     }
 }
+
+export const addComment = async (req, res) => {
+    const { id } = req.params;
+    const { comment } = req.body;
+    try {
+        const blog = await Blog.findById(id);
+        if (!blog) {
+            return res.status(404).json({ success: false, message: "Blog not found" });
+        }
+        blog.comments.push({ user: req.user.id, comment });
+        await blog.save();
+        res.status(200).json({ success: true, message: "Comment added successfully", blog });
+    } catch (error) {
+        res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
+    }
+}
+
+export const likeBlog = async (req, res) => {
+    const { id } = req.params;
+    try {
+        const blog = await Blog.findById(id);
+        if (!blog) {
+            return res.status(404).json({ success: false, message: "Blog not found" });
+        }
+        if (blog.likes.includes(req.user.id)) {
+            return res.status(400).json({ success: false, message: "You have already liked this blog" });
+        }
+        blog.likes.push(req.user.id);
+        blog.dislikes = blog.dislikes.filter(userId => userId.toString() !== req.user.id);
+        await blog.save();
+        res.status(200).json({ success: true, message: "Blog liked successfully", blog });
+    } catch (error) {
+        res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
+    }
+}
+
+export const dislikeBlog = async (req, res) => {
+    const { id } = req.params;
+    try {
+        const blog = await Blog.findById(id);
+        if (!blog) {
+            return res.status(404).json({ success: false, message: "Blog not found" });
+        }
+        if (blog.dislikes.includes(req.user.id)) {
+            return res.status(400).json({ success: false, message: "You have already disliked this blog" });
+        }
+        blog.dislikes.push(req.user.id);
+        blog.likes = blog.likes.filter(userId => userId.toString() !== req.user.id);
+        await blog.save();
+        res.status(200).json({ success: true, message: "Blog disliked successfully", blog });
+    } catch (error) {
+        res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
+    }
+}
