@@ -28,11 +28,9 @@ export const getBlogById = async (req, res) => {
 
 export const createBlog = async (req, res) => {
     const { title, content, postType, images, product, productId, otherProductName, ingredients } = req.body;
-    console.log("Received createBlog request with body:", req.body);
     try {
         // Ensure auth middleware set req.user
         const user = req.user;
-        console.log("Creating blog for user:", user);
         if (!user || !user._id) return res.status(401).json({ success: false, message: 'Unauthorizedlol' });
         if (!title || !content) {
             return res.status(400).json({ success: false, message: "Title and content are required" });
