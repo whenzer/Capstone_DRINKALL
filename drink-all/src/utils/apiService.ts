@@ -12,8 +12,8 @@ type FetchOptions = RequestInit & {
 };
 
 // --- API Constants ---
-const REFRESH_URL = "https://capstone-drinkall.onrender.com/api/user/token";
-export const API_BASE_URL = "https://capstone-drinkall.onrender.com";
+const REFRESH_URL = "https://backend-lively-resonance-7984.fly.dev/api/user/token";
+export const API_BASE_URL = "https://backend-lively-resonance-7984.fly.dev";
 
 // Age-protected endpoints (checkout)
 const AGE_PROTECTED_PATTERNS = [

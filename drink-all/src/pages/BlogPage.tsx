@@ -12,6 +12,7 @@ import ReactQuill from 'react-quill';
 import { useProducts } from '../utils/productContext';
 import SafeContent from '../components/SafeContent';
 import fetchWithRefresh from '../utils/apiService';
+import { API_BASE_URL } from '../utils/apiService';
 
 interface BlogPost {
   id: string;
@@ -73,6 +74,8 @@ const BlogPage: React.FC = () => {
   const dropZoneRef = useRef<HTMLDivElement>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [currentUserRole, setCurrentUserRole] = useState<string | null>(null);
+  const [submitStatus, setSubmitStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
+  const [submitMessage, setSubmitMessage] = useState<string>('');
 
   // Function to generate initials avatar
   const generateInitialsAvatar = (name: string): string => {
@@ -273,9 +276,21 @@ const BlogPage: React.FC = () => {
   };
 
   const handleCreatePost = async () => {
-    if (!isLoggedIn || !newPost.title.trim() || !newPost.contentHtml.trim()) return;
+    if (!isLoggedIn) {
+      setSubmitStatus('error');
+      setSubmitMessage('You must be signed in to post.');
+      return;
+    }
+    if (!newPost.title.trim() || !newPost.contentHtml.trim()) {
+      setSubmitStatus('error');
+      setSubmitMessage('Title and content are required.');
+      return;
+    }
 
-  try {
+    setSubmitStatus('submitting');
+    setSubmitMessage('Posting...');
+
+    try {
       // Upload images first (if any)
       const uploadedImageUrls: string[] = [];
       if (draggedFiles.length > 0) {
@@ -284,7 +299,7 @@ const BlogPage: React.FC = () => {
           const file = draggedFiles[i];
           const form = new FormData();
           form.append('images', file);
-          const url = `https://capstone-drinkall.onrender.com/blog/upload-images`;
+          const url = `${API_BASE_URL}/blog/upload-images`;
           const xhr = new XMLHttpRequest();
           const uploadPromise = new Promise((resolve, reject) => {
             xhr.open('POST', url);
@@ -321,14 +336,16 @@ const BlogPage: React.FC = () => {
         ingredients: newPost.postType === 'Recipe' ? newPost.ingredients : undefined
       };
 
-      const res2 = await fetch(`https://capstone-drinkall.onrender.com/blog`, {
+      const res2 = await fetch(`${API_BASE_URL}/blog`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify(payload)
       });
       const result = await res2.json();
-      if (result.success) {
+      if (result && result.success) {
+        setSubmitStatus('success');
+        setSubmitMessage(result.message || 'Post created');
         // prepend new post locally (basic shape)
         const post: BlogPost = {
           id: result.blog._id || `p${Date.now()}`,
@@ -343,16 +360,25 @@ const BlogPage: React.FC = () => {
           comments: [],
           userReaction: null
         };
-  setPosts(prevPosts => [post, ...prevPosts]);
-  // reset form
-  setNewPost({ title: '', description: '', image: '', postType: 'Review', product: '', otherProductName: '', ingredients: [], contentHtml: '', images: [] });
-  setDraggedFiles([]);
-  setUploadProgress({});
-  setShowCreatePost(false);
+        setPosts(prevPosts => [post, ...prevPosts]);
+        // reset form
+        setNewPost({ title: '', description: '', image: '', postType: 'Review', product: '', otherProductName: '', ingredients: [], contentHtml: '', images: [] });
+        setDraggedFiles([]);
+        setUploadProgress({});
+        // keep the modal open briefly so user sees success message
+        setTimeout(() => {
+          setShowCreatePost(false);
+          setSubmitStatus('idle');
+          setSubmitMessage('');
+        }, 900);
       } else {
+        setSubmitStatus('error');
+        setSubmitMessage(result?.message || 'Failed to create post');
         console.error('Failed to create blog', result);
       }
     } catch (err) {
+      setSubmitStatus('error');
+      setSubmitMessage((err as any)?.message || 'Error creating post');
       console.error('Error creating post', err);
     }
   };
@@ -521,6 +547,12 @@ const BlogPage: React.FC = () => {
                   </div>
                   
                   <div className="modal-body">
+                    {/* Inline submit status */}
+                    {submitStatus !== 'idle' && (
+                      <div className={`submit-alert ${submitStatus === 'error' ? 'error' : submitStatus === 'success' ? 'success' : 'info'}`} role="status">
+                        {submitMessage}
+                      </div>
+                    )}
                     <div className="form-group">
                       <label>Title</label>
                       <input

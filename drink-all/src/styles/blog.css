@@ -796,6 +796,30 @@
   font-size: 14px;
 }
 
+/* Inline submit alert in create-post modal */
+.submit-alert {
+  margin-bottom: 1rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  border: 1px solid transparent;
+}
+.submit-alert.info {
+  background: rgba(59, 130, 246, 0.08);
+  color: #0366d6;
+  border-color: rgba(59, 130, 246, 0.15);
+}
+.submit-alert.success {
+  background: rgba(16, 185, 129, 0.06);
+  color: #059669;
+  border-color: rgba(16, 185, 129, 0.12);
+}
+.submit-alert.error {
+  background: rgba(239, 68, 68, 0.06);
+  color: #dc2626;
+  border-color: rgba(239, 68, 68, 0.12);
+}
+
 /* Enhanced Responsive Design */
 @media (max-width: 768px) {
   .blog-container {
