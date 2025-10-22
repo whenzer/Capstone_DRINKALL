@@ -99,40 +99,62 @@ const BlogPage: React.FC = () => {
 
   useEffect(() => {
     // Check if user is logged in
-    const token = localStorage.getItem('accessToken');
-    setIsLoggedIn(!!token);
-    
-    // Get current user name from userData or token
-    let userName = 'Guest User';
-    try {
-      const userDataRaw = localStorage.getItem('userData');
-      if (userDataRaw) {
-        const userData = JSON.parse(userDataRaw);
-        userName = userData.firstname || userData.firstName || userData.name || 'Guest User';
-        // capture id and role for permissions
-        const uid = userData._id || userData.id || null;
-        setCurrentUserId(uid);
-        setCurrentUserRole(userData.role || null);
-      } else if (token) {
-        const [, payload] = token.split('.');
-        if (payload) {
-          const json = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
-          userName = json.firstname || json.firstName || json.name || 'Guest User';
-          setCurrentUserId((json && (json.id || json._id)) || null);
-          setCurrentUserRole((json && (json.role)) || null);
+    const syncAuthState = () => {
+      const token = localStorage.getItem('accessToken');
+      setIsLoggedIn(!!token);
+
+      // Get current user name from userData or token
+      let userName = 'Guest User';
+      try {
+        const userDataRaw = localStorage.getItem('userData');
+        if (userDataRaw) {
+          const userData = JSON.parse(userDataRaw);
+          userName = userData.firstname || userData.firstName || userData.name || 'Guest User';
+          // capture id and role for permissions
+          const uid = userData._id || userData.id || null;
+          setCurrentUserId(uid);
+          setCurrentUserRole(userData.role || null);
+        } else if (token) {
+          const [, payload] = token.split('.');
+          if (payload) {
+            const json = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+            userName = json.firstname || json.firstName || json.name || 'Guest User';
+            setCurrentUserId((json && (json.id || json._id)) || null);
+            setCurrentUserRole((json && (json.role)) || null);
+          }
         }
+      } catch (error) {
+        console.error('Error parsing user data:', error);
       }
-    } catch (error) {
-      console.error('Error parsing user data:', error);
-    }
-    setCurrentUser(userName);
+      setCurrentUser(userName);
+
+      // Generate avatar for current user
+      const avatar = generateInitialsAvatar(userName);
+      setCurrentUserAvatar(avatar);
+    };
+
+    // run once on mount
+    syncAuthState();
+
+    // keep auth state in sync across tabs and when storage changes
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || ['accessToken', 'refreshToken', 'userData', 'isAdult'].includes(e.key)) {
+        // re-evaluate auth state
+        syncAuthState();
+      }
+    };
+
+    const onFocus = () => syncAuthState();
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('focus', onFocus);
+    // cleanup when unmounting
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('focus', onFocus);
+    };
     
-    // Generate avatar for current user
-    const avatar = generateInitialsAvatar(userName);
-    setCurrentUserAvatar(avatar);
-    
-    // Initialize posts by fetching from backend
-    const loadPosts = async () => {
+  // Initialize posts by fetching from backend
+  const loadPosts = async () => {
       try {
         const response = await fetchWithRefresh('/api/blog', { method: 'GET' });
         const json = await response.json();
