@@ -27,16 +27,18 @@ export const getBlogById = async (req, res) => {
 }
 
 export const createBlog = async (req, res) => {
-    const { title, content, postType, images, product, otherProductName, ingredients } = req.body;
+    const { title, content, postType, images, product, productId, otherProductName, ingredients } = req.body;
+    console.log("Received createBlog request with body:", req.body);
     try {
         // Ensure auth middleware set req.user
         const user = req.user;
-        if (!user || !user.id) return res.status(401).json({ success: false, message: 'Unauthorized' });
+        console.log("Creating blog for user:", user);
+        if (!user || !user._id) return res.status(401).json({ success: false, message: 'Unauthorizedlol' });
         if (!title || !content) {
             return res.status(400).json({ success: false, message: "Title and content are required" });
         }
 
-        const authorExists = await User.findById(user.id);
+        const authorExists = await User.findById(user._id);
         if (!authorExists) {
             return res.status(404).json({ success: false, message: "Author not found" });
         }
@@ -47,7 +49,8 @@ export const createBlog = async (req, res) => {
             postType: postType || 'Other',
             images: Array.isArray(images) ? images : [],
             author: authorExists._id,
-            product: product || undefined,
+            // prefer productId if provided (frontend sends productId)
+            product: productId || product || undefined,
             otherProductName: otherProductName || undefined,
             ingredients: Array.isArray(ingredients) ? ingredients : []
         };
@@ -56,34 +59,35 @@ export const createBlog = async (req, res) => {
         await newBlog.save();
         res.status(201).json({ success: true, message: "Blog created successfully", blog: newBlog });
     } catch (error) {
-        res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
+        res.status(500).json({ success: false, message: error.message });
     }
 }
 
 export const uploadImages = async (req, res) => {
     try {
-        // multer will have placed files on req.files
-        const files = req.files || [];
-    const urls = [];
-        for (const file of files) {
-            // file.path will be available if using diskStorage; if buffer is provided, use cloudinary.uploader.upload_stream
-            if (file.path) {
-                const result = await cloudinary.uploader.upload(file.path, { folder: 'blog' });
-                urls.push(result.secure_url);
-            } else if (file.buffer) {
-                // upload from buffer
-                const streamifier = (await import('streamifier')).default;
-                const uploadFromBuffer = () => new Promise((resolve, reject) => {
-                    const stream = cloudinary.uploader.upload_stream({ folder: 'blog' }, (error, result) => {
-                        if (error) return reject(error);
-                        resolve(result);
-                    });
-                    streamifier.createReadStream(file.buffer).pipe(stream);
-                });
-                const result = await uploadFromBuffer();
-                urls.push(result.secure_url);
+        // Accept base64 image strings in req.body.base64Images (array)
+        const base64Images = Array.isArray(req.body?.base64Images) ? req.body.base64Images : [];
+        const urls = [];
+
+        for (const dataUrlOrBase64 of base64Images) {
+            if (!dataUrlOrBase64 || typeof dataUrlOrBase64 !== 'string') continue;
+            try {
+                // Cloudinary accepts data URLs directly via uploader.upload
+                // Ensure we send the data URL (data:image/...;base64,AAAA)
+                const data = dataUrlOrBase64.startsWith('data:') ? dataUrlOrBase64 : `data:image/jpeg;base64,${dataUrlOrBase64}`;
+                const result = await cloudinary.uploader.upload(data, { folder: 'blog' });
+                if (result && result.secure_url) urls.push(result.secure_url);
+            } catch (err) {
+                console.error('cloudinary upload failed for one image', err);
+                // keep trying other images but note the error
             }
         }
+
+        if (base64Images.length > 0 && urls.length === 0) {
+            // client sent images but none uploaded successfully
+            return res.status(400).json({ success: false, message: 'Failed to upload images' });
+        }
+
         res.json({ success: true, urls });
     } catch (error) {
         console.error('Upload error', error);

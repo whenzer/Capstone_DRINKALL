@@ -29,7 +29,7 @@ app.use(cors({
 
 app.use('/api/aftership', aftershipRoutes);
 app.use('/api/stripe', stripeRoutes);
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '20mb' }));
 app.use('/api/user', userRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/protected', protectedRoutes);

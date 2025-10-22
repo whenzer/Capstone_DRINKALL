@@ -15,7 +15,6 @@
     "nodemon": "^3.1.10"
   },
   "dependencies": {
-    "multer": "^1.4.5-lts.1",
     "@aftership/tracking-sdk": "^14.0.0",
     "aftership": "^8.1.0",
     "axios": "^1.12.2",

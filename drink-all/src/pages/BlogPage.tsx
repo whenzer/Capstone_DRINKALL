@@ -275,58 +275,98 @@ const BlogPage: React.FC = () => {
   };
 
   const handleCreatePost = async () => {
+    console.log("HELLO");
     if (!isLoggedIn) {
       setSubmitStatus('error');
       setSubmitMessage('You must be signed in to post.');
       return;
     }
+    console.log("HELLO2");
     if (!newPost.title.trim() || !newPost.contentHtml.trim()) {
       setSubmitStatus('error');
       setSubmitMessage('Title and content are required.');
       return;
     }
+    console.log("HELLO3");
 
     setSubmitStatus('submitting');
     setSubmitMessage('Posting...');
-
+    console.log("HELLO4");
     try {
       // Upload images first (if any)
       const uploadedImageUrls: string[] = [];
       if (draggedFiles.length > 0) {
-        // upload with progress using XMLHttpRequest per-file
-        for (let i = 0; i < draggedFiles.length; i++) {
-          const file = draggedFiles[i];
-          const form = new FormData();
-          form.append('images', file);
-          const url = `${API_BASE_URL}/api/blog/upload-images`;
-          const xhr = new XMLHttpRequest();
-          const uploadPromise = new Promise((resolve, reject) => {
-            xhr.open('POST', url);
-            // attach access token if present so protected endpoint can authenticate
-            const at = localStorage.getItem('accessToken');
-            if (at) {
-              try { xhr.setRequestHeader('Authorization', `Bearer ${at}`); } catch (e) { /* ignore */ }
-            }
-            xhr.withCredentials = true;
-            xhr.upload.onprogress = (e) => {
-              if (e.lengthComputable) {
-                const pct = Math.round((e.loaded / e.total) * 100);
-                setUploadProgress((prev) => ({ ...prev, [file.name]: pct }));
-              }
-            };
-            xhr.onload = () => {
-              if (xhr.status >= 200 && xhr.status < 300) {
-                try { const resJson = JSON.parse(xhr.responseText); resolve(resJson); } catch (e) { resolve({ success: false }); }
-              } else reject(new Error('Upload failed'));
-            };
-            xhr.onerror = () => reject(new Error('Upload failed'));
-            xhr.send(form);
+        // Convert files to base64 data URLs and send as JSON to backend
+        const base64Images: string[] = await Promise.all(draggedFiles.map(file => new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = reader.result as string;
+            resolve(result);
+          };
+          reader.onerror = (e) => reject(e);
+          reader.readAsDataURL(file);
+        })));
+
+        // set initial progress entries
+        const initialProgress: Record<string, number> = {};
+        draggedFiles.forEach(f => { initialProgress[f.name] = 0; });
+        setUploadProgress(initialProgress);
+        const token = localStorage.getItem('accessToken');
+        console.log('Uploading images with token:', token);
+        try {
+          
+          if (!token) {
+            setSubmitStatus('error');
+            setSubmitMessage('You must be signed in to upload images.');
+            return;
+          }
+
+          const res = await fetchWithRefresh(`${API_BASE_URL}/api/blog/upload-images`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ base64Images })
           });
-                try {
-                  const resp = await uploadPromise;
-                  const parsed: any = resp && typeof resp === 'object' ? resp : {};
-                  if (parsed && parsed.success && Array.isArray(parsed.urls)) uploadedImageUrls.push(...parsed.urls);
-                } catch (e) { console.error('upload error', e); }
+          const json = await res.json();
+          if (json && json.success && Array.isArray(json.urls)) {
+            uploadedImageUrls.push(...json.urls);
+            // mark progress complete
+            const doneProgress: Record<string, number> = {};
+            draggedFiles.forEach(f => { doneProgress[f.name] = 100; });
+            setUploadProgress(doneProgress);
+          } else {
+            console.error('Upload failed', json);
+            setSubmitStatus('error');
+            setSubmitMessage(json?.message || 'Image upload failed');
+            // abort submission
+            return;
+          }
+        } catch (err) {
+          console.error('Upload error', err);
+          setSubmitStatus('error');
+          setSubmitMessage((err as any)?.message || 'Image upload failed');
+          return;
+        }
+      }
+
+      // Resolve productId: newPost.product may be an id, an object, or a product name.
+      let resolvedProductId: string | undefined = undefined;
+      if (newPost.postType === 'Review' && newPost.product && newPost.product !== 'other') {
+        const p = newPost.product as any;
+        if (typeof p === 'string') {
+          // if it's an id present in productMap, treat as id
+          if (productMap && productMap[p]) {
+            resolvedProductId = p;
+          } else {
+            // try to match by name (case-insensitive)
+            const found = (allProducts || []).find((prod: any) => prod.id === p || prod._id === p || (typeof prod.name === 'string' && prod.name.toLowerCase() === String(p).toLowerCase()));
+            if (found) resolvedProductId = found.id || found._id;
+            else {
+              // fallback: if string looks like an ObjectId (24 hex chars), use it
+              if (/^[a-fA-F0-9]{24}$/.test(p)) resolvedProductId = p;
+            }
+          }
+        } else if (typeof p === 'object' && p) {
+          resolvedProductId = p._id || p.id;
         }
       }
 
@@ -335,14 +375,21 @@ const BlogPage: React.FC = () => {
         postType: newPost.postType,
         content: newPost.contentHtml,
         images: uploadedImageUrls,
-        product: newPost.postType === 'Review' && newPost.product ? newPost.product : undefined,
+        productId: resolvedProductId,
         otherProductName: newPost.postType === 'Review' && newPost.product === 'other' ? newPost.otherProductName : undefined,
         ingredients: newPost.postType === 'Recipe' ? newPost.ingredients : undefined
       };
 
+      const token = localStorage.getItem('accessToken');
+      if (!token) {
+        setSubmitStatus('error');
+        setSubmitMessage('You must be signed in to post.');
+        return;
+      }
+
       const res2 = await fetchWithRefresh(`${API_BASE_URL}/api/blog`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(payload)
       });
       const result = await res2.json();
