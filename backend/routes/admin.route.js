@@ -3,6 +3,7 @@ import { adminController, getAllOrders, updateProduct, getOrderById, deleteProdu
 import { createProduct } from '../controllers/product.controller.js';
 import authenticateAdmin from '../middleware/auth.admin.js';
 import { shipOrder } from '../controllers/admin.controller.js';
+import { deleteBlog } from '../controllers/blog.controller.js';
 
 const router = express.Router();
 // All routes in this file are protected and require admin authentication
@@ -28,5 +29,6 @@ router.post('/featured/order', setFeaturedOrder);
 router.get('/site/config', getSiteConfig);
 router.put('/site/config', updateSiteConfig);
 router.post('/site/upload-bg', uploadLandingBg);
+router.delete('/blog/:id', deleteBlog);
 
 export default router;

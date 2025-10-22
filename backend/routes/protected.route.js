@@ -4,6 +4,7 @@ import { protectedController, dashboardController} from '../controllers/protecte
 import { addToCart, removeFromCart, viewCart, updateCartItem, deleteCart} from '../controllers/cart.controller.js';
 import { checkout, getUserOrders, trackShipment, payExistingOrder, getOrderReceipt } from '../controllers/order.controller.js';
 import { rateProduct } from '../controllers/product.controller.js';
+import { createBlog, deleteBlog } from '../controllers/blog.controller.js';
 
 const router = express.Router();
 
@@ -25,5 +26,7 @@ router.post('/pay-existing-order/:orderId', payExistingOrder);
 
 router.post('/product/:productId/rate', rateProduct);
 router.delete('/delete-cart/:cartId', deleteCart);
+router.post('/create-blog', createBlog);
+router.delete('/delete-blog/:id', deleteBlog);
 
 export default router;
