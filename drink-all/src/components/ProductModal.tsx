@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import { IoIosClose } from 'react-icons/io';
 import { TbShoppingCartPlus } from 'react-icons/tb';
+import { FiCheck } from 'react-icons/fi';
+import toast, { Toaster } from 'react-hot-toast';
 import { useCart } from '../utils/cartContext';
 import getReviewerName from '../utils/getReviewerName';
 import '../styles/shop.css';
@@ -48,15 +50,34 @@ const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = 
         }
         localStorage.setItem('guest_cart', JSON.stringify(list));
         try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch {}
+        
+        // Show success toast for guest users
+        toast.success(`${p.name} added to cart`, {
+          icon: <FiCheck />,
+          style: {
+            background: '#10B981',
+            color: 'white',
+          },
+        });
         return;
       }
       // Authenticated path uses backend API
       await addToCartApi(p._id, 1);
+      
+      // Show success toast for authenticated users
+      toast.success(`${p.name} added to cart`, {
+        icon: <FiCheck />,
+        style: {
+          background: '#10B981',
+          color: 'white',
+        },
+      });
     } catch { /* ignore */ }
   };
 
   return (
     <div className="shop-modal-overlay" role="dialog" aria-modal="true" aria-label={`Product details for ${product.name}`} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <Toaster position="top-right" />
       <div className="shop-modal">
         <div className="shop-modal-inner">
           <div className="shop-modal-main">

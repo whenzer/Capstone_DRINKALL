@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { FiX } from 'react-icons/fi';
+import toast from 'react-hot-toast';
 import fetchWithRefresh, { API_BASE_URL } from './apiService';
 
 // Types aligned with backend viewCart populate
@@ -111,6 +113,21 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const removeFromCart = async (id: string, opts?: { byCartId?: boolean }) => {
     setError(null);
+    
+    // Find the item name before removing it for the toast message
+    let itemName = 'Item';
+    const itemToRemove = items.find(item => {
+      if (opts?.byCartId) {
+        return item._id === id;
+      } else {
+        const productId = typeof item.item === 'string' ? item.item : (item.item as Product)?._id;
+        return productId === id;
+      }
+    });
+    if (itemToRemove && typeof itemToRemove.item === 'object') {
+      itemName = (itemToRemove.item as Product).name;
+    }
+    
     try {
       let res;
       // If caller explicitly indicates this id is a cart subdocument id, call delete-cart
@@ -134,6 +151,16 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
           throw new Error(data?.message || `Failed to remove from cart (${res?.status})`);
         }
       }
+      
+      // Show success toast for authenticated users
+      toast.error(`${itemName} removed from cart`, {
+        icon: <FiX />,
+        style: {
+          background: '#EF4444',
+          color: 'white',
+        },
+      });
+      
       await refreshCart();
     } catch (err) {
       setError((err as Error)?.message || 'Failed to remove item');

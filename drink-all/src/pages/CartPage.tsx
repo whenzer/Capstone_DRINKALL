@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { IoCartOutline } from 'react-icons/io5';
 import { MdDeleteForever } from 'react-icons/md';
+import { FiX } from 'react-icons/fi';
+import toast, { Toaster } from 'react-hot-toast';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
 import { useCart } from '../utils/cartContext';
@@ -75,28 +77,7 @@ const CartPage: React.FC = () => {
     }
   };
 
-  const onRemove = async (productId: string) => {
-    if (!isAuthenticated) {
-      // guest remove
-      try {
-        const raw = localStorage.getItem('guest_cart');
-        const list = raw ? JSON.parse(raw) : [];
-        const filtered = Array.isArray(list) ? list.filter((it: any) => it._id !== productId) : [];
-        localStorage.setItem('guest_cart', JSON.stringify(filtered));
-        setGuestItems(filtered);
-        setSelectedCartIds((prev) => prev.filter((id) => id !== productId));
-        try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch {}
-      } catch {}
-      return;
-    }
-    setWorkingIds((m) => ({ ...m, [productId]: true }));
-    try {
-      await removeFromCart(productId);
-    } catch {}
-    finally {
-      setWorkingIds((m) => ({ ...m, [productId]: false }));
-    }
-  };
+  // Remove the onRemove function since toast notifications are now in cartContext
 
   const onGuestIncrement = (productId: string) => {
     try {
@@ -113,10 +94,24 @@ const CartPage: React.FC = () => {
     try {
       const raw = localStorage.getItem('guest_cart');
       const list = raw ? JSON.parse(raw) : [];
+      const itemToRemove = list.find((it: any) => it._id === productId);
       let updated = list.map((it: any) => it._id === productId ? { ...it, quantity: Math.max(1, (it.quantity || 0) - 1) } : it);
+      const wasRemoved = itemToRemove && itemToRemove.quantity <= 1;
       updated = updated.filter((it: any) => it.quantity > 0);
       localStorage.setItem('guest_cart', JSON.stringify(updated));
       setGuestItems(updated);
+      
+      // Show toast notification if item was removed
+      if (wasRemoved && itemToRemove) {
+        toast.error(`${itemToRemove.name || 'Item'} removed from cart`, {
+          icon: <FiX />,
+          style: {
+            background: '#EF4444',
+            color: 'white',
+          },
+        });
+      }
+      
       try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch {}
     } catch {}
   };
@@ -185,6 +180,7 @@ const CartPage: React.FC = () => {
 
   return (
     <div className="cart-page">
+      <Toaster position="top-right" />
       <GlobalHeader />
       <main className="cart-content">
         <div className="cart-container">
@@ -287,7 +283,34 @@ const CartPage: React.FC = () => {
                           <button
                             className="cart-delete-button"
                             disabled={isAuthenticated ? !!workingIds[cartId || itemId] : false}
-                            onClick={() => isAuthenticated ? removeFromCart(cartId || itemId, cartId ? { byCartId: true } : undefined) : onRemove(uiId)}
+                            onClick={() => {
+                                      if (!isAuthenticated) {
+                                        // guest remove
+                                        try {
+                                          const raw = localStorage.getItem('guest_cart');
+                                          const list = raw ? JSON.parse(raw) : [];
+                                          const itemToRemove = list.find((it: any) => it._id === uiId);
+                                          const itemName = itemToRemove ? itemToRemove.name : 'Item';
+                                          const filtered = Array.isArray(list) ? list.filter((it: any) => it._id !== uiId) : [];
+                                          localStorage.setItem('guest_cart', JSON.stringify(filtered));
+                                          setGuestItems(filtered);
+                                          setSelectedCartIds((prev) => prev.filter((id) => id !== uiId));
+                                          try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch {}
+                                          toast.error(`${itemName} removed from cart`, {
+                                            icon: <FiX />,
+                                            style: {
+                                              background: '#EF4444',
+                                              color: 'white',
+                                            },
+                                          });
+                                        } catch {}
+                                        return;
+                                      }
+                                      setWorkingIds((m) => ({ ...m, [uiId]: true }));
+                                      removeFromCart(cartId || itemId, cartId ? { byCartId: true } : undefined).finally(() => {
+                                        setWorkingIds((m) => ({ ...m, [uiId]: false }));
+                                      });
+                                    }}
                             aria-label={`Remove ${ci.name || 'product'} from cart`}
                             title="Remove from cart"
                           >

@@ -5,7 +5,9 @@ import 'react-lazy-load-image-component/src/effects/blur.css';
 import { FiStar, FiFilter, FiSearch } from 'react-icons/fi';
 import { CiShop } from 'react-icons/ci';
 import { TbShoppingCartPlus } from "react-icons/tb";
+import { FiCheck } from 'react-icons/fi';
 import { useNavigate, useLocation } from 'react-router-dom';
+import toast, { Toaster } from 'react-hot-toast';
 import useIsMobile from '../utils/useIsMobile';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
@@ -303,9 +305,14 @@ const ShopPage: React.FC = () => {
         localStorage.setItem('guest_cart', JSON.stringify(list));
             // notify other tabs/components that guest cart changed
             try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch {}
-        setCartNotice(`${product.name} added to cart (guest)`);
+        toast.success(`${product.name} added to cart (guest)`, {
+          icon: <FiCheck />,
+          style: {
+            background: '#10B981',
+            color: 'white',
+          },
+        });
         setGuestCartItem(product);
-        setTimeout(() => setCartNotice(null), 3500);
       } catch (err) {
         const message = (err as Error)?.message || 'Failed to add to cart';
         setCartError(message);
@@ -316,9 +323,13 @@ const ShopPage: React.FC = () => {
 
     try {
       await addToCartApi(product._id, 1);
-      setCartNotice(`${product.name} added to cart`);
-      // Auto-clear notice after a short delay
-      setTimeout(() => setCartNotice(null), 2000);
+      toast.success(`${product.name} added to cart`, {
+        icon: <FiCheck />,
+        style: {
+          background: '#10B981',
+          color: 'white',
+        },
+      });
     } catch (err) {
       const message = (err as Error)?.message || 'Failed to add to cart';
       setCartError(message);
@@ -328,14 +339,12 @@ const ShopPage: React.FC = () => {
 
   return (
     <div className="shop-page">
+      <Toaster position="top-right" />
       <GlobalHeader />
       <main className="shop-content">
       <div className="shop-container">
         {cartError && (
           <div className="shop-error-banner" role="alert" aria-live="assertive">{cartError}</div>
-        )}
-        {cartNotice && (
-          <div className="shop-success-banner" role="status" aria-live="polite">{cartNotice}</div>
         )}
         {mergeInfo && (
           <div className="merge-success shop-success-banner" role="status">
