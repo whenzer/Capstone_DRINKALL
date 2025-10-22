@@ -189,3 +189,53 @@ export const dislikeBlog = async (req, res) => {
         res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
     }
 }
+
+export const unlikeBlog = async (req, res) => {
+    const { id } = req.params;
+    try {
+        const blog = await Blog.findById(id);
+        if (!blog) {
+            return res.status(404).json({ success: false, message: "Blog not found" });
+        }
+        blog.likes = blog.likes.filter(userId => userId.toString() !== req.user.id);
+        await blog.save();
+        res.status(200).json({ success: true, message: "Blog unliked successfully", blog });
+    }
+    catch (error) {
+        res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
+    }
+}
+
+export const undislikeBlog = async (req, res) => {
+    const { id } = req.params;
+    try {
+        const blog = await Blog.findById(id);
+        if (!blog) {
+            return res.status(404).json({ success: false, message: "Blog not found" });
+        }
+        blog.dislikes = blog.dislikes.filter(userId => userId.toString() !== req.user.id);
+        await blog.save();
+        res.status(200).json({ success: true, message: "Blog undisliked successfully", blog });
+    } catch (error) {
+        res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
+    }
+}
+
+export const deleteComment = async (req, res) => {
+    const { blogId, commentId } = req.params;
+    try {
+        const blog = await Blog.findById(blogId);
+        if (!blog) {
+            return res.status(404).json({ success: false, message: "Blog not found" });
+        }
+        const comment = blog.comments.id(commentId);
+        if (!comment) {
+            return res.status(404).json({ success: false, message: "Comment not found" });
+        }
+        comment.remove();
+        await blog.save();
+        res.status(200).json({ success: true, message: "Comment deleted successfully", blog });
+    } catch (error) {
+        res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
+    }
+}

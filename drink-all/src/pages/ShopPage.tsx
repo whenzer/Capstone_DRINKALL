@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
@@ -49,6 +49,7 @@ const ShopPage: React.FC = () => {
   const [guestCartItem, setGuestCartItem] = useState<Product | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const isMobile = useIsMobile();
   const [mergeInfo, setMergeInfo] = useState<{ count?: number; total?: number } | null>(null);
   // Pagination
@@ -143,11 +144,18 @@ const ShopPage: React.FC = () => {
     const params = new URLSearchParams(location.search);
     const productId = params.get('product');
     const modal = params.get('modal');
-    if (!productId || !modal) return;
-    if (products.length === 0) return; // wait until products are loaded
-    const p = products.find((it) => it._id === productId);
-    if (p) {
-      openModal(p);
+    if (productId && modal && products.length > 0) {
+      const p = products.find((it) => it._id === productId);
+      if (p) openModal(p);
+    }
+    // Also support a `search` query param so external links can prefill the search box
+    const q = params.get('search');
+    if (q) {
+      setSearch(q);
+      // focus the search input for better UX
+      setTimeout(() => {
+        try { searchInputRef.current?.focus(); } catch {};
+      }, 50);
     }
   }, [location.search, products]);
 
@@ -372,6 +380,7 @@ const ShopPage: React.FC = () => {
               <FiSearch className="shop-search-icon" aria-hidden="true" />
               <input
                 type="text"
+                ref={searchInputRef}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search products by name or description"

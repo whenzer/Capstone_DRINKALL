@@ -203,8 +203,12 @@ const BlogPage: React.FC = () => {
     }
   };
 
-  const handleReaction = (postId: string, reaction: 'like' | 'dislike') => {
+  const handleReaction = async (postId: string, reaction: 'like' | 'dislike') => {
     if (!isLoggedIn) return;
+
+    // optimistic update
+    const prevPosts = posts;
+    const prevSelected = selectedPost;
 
     setPosts(prevPosts => 
       prevPosts.map(post => {
@@ -214,11 +218,9 @@ const BlogPage: React.FC = () => {
           let newDislikes = post.dislikes;
           let newReaction: 'like' | 'dislike' | null = reaction;
 
-          // Remove previous reaction
           if (currentReaction === 'like') newLikes--;
           if (currentReaction === 'dislike') newDislikes--;
 
-          // Add new reaction or remove if same
           if (currentReaction === reaction) {
             newReaction = null;
           } else {
@@ -233,45 +235,89 @@ const BlogPage: React.FC = () => {
             userReaction: newReaction
           };
 
-          // Update selectedPost if it matches the current post
-          if (selectedPost && selectedPost.id === postId) {
-            setSelectedPost(updatedPost);
-          }
-
+          if (selectedPost && selectedPost.id === postId) setSelectedPost(updatedPost);
           return updatedPost;
         }
         return post;
       })
     );
+
+    try {
+      const endpoint = reaction === 'like' ? `/protected/blog/${encodeURIComponent(postId)}/like` : `/protected/blog/${encodeURIComponent(postId)}/dislike`;
+      const res = await fetchWithRefresh(`${API_BASE_URL}${endpoint}`, { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+      const json = await res.json();
+      if (json && json.success && json.blog) {
+        // reconcile with server response
+        const updated = json.blog;
+        setPosts(prev => prev.map(p => p.id === (updated._id || updated.id) ? ({
+          id: updated._id || updated.id,
+          title: updated.title || p.title,
+          description: updated.content || p.description,
+          image: (updated.images && updated.images[0]) || p.image,
+          author: p.author,
+          authorAvatar: p.authorAvatar,
+          timestamp: p.timestamp,
+          likes: Array.isArray(updated.likes) ? updated.likes.length : p.likes,
+          dislikes: Array.isArray(updated.dislikes) ? updated.dislikes.length : p.dislikes,
+          comments: p.comments,
+          postType: updated.postType || p.postType,
+          images: updated.images || p.images,
+          product: updated.product || p.product,
+          ingredients: updated.ingredients || p.ingredients,
+          userReaction: (updated.likes && updated.likes.includes && updated.likes.includes((localStorage.getItem('userData') && JSON.parse(localStorage.getItem('userData') || '{}')._id) ? JSON.parse(localStorage.getItem('userData') || '{}')._id : null)) ? 'like' : (updated.dislikes && updated.dislikes.includes && updated.dislikes.includes((localStorage.getItem('userData') && JSON.parse(localStorage.getItem('userData') || '{}')._id) ? JSON.parse(localStorage.getItem('userData') || '{}')._id : null)) ? 'dislike' : null
+        } as BlogPost) : p));
+      } else {
+        // server rejected — revert optimistic
+        setPosts(prevPosts);
+        setSelectedPost(prevSelected);
+      }
+    } catch (err) {
+      console.error('Reaction failed', err);
+      setPosts(prevPosts);
+      setSelectedPost(prevSelected);
+    }
   };
 
-  const handleComment = (postId: string) => {
+  const handleComment = async (postId: string) => {
     if (!isLoggedIn || !newComment[postId]?.trim()) return;
+    const text = newComment[postId].trim();
 
-    const comment: Comment = {
-      id: `c${Date.now()}`,
-      author: currentUser,
-      authorAvatar: currentUserAvatar || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=50&h=50&fit=crop&crop=face',
-      content: newComment[postId].trim(),
-      timestamp: 'Just now'
-    };
+    // optimistic add
+    const tempComment: Comment = { id: `c${Date.now()}`, author: currentUser, authorAvatar: currentUserAvatar || '', content: text, timestamp: 'Just now' };
+    const prevPosts = posts;
+    const prevSelected = selectedPost;
 
-    setPosts(prevPosts => {
-      const updatedPosts = prevPosts.map(post =>
-        post.id === postId
-          ? { ...post, comments: [...post.comments, comment] }
-          : post
-      );
-      
-      // Update selectedPost if it matches the current post
-      if (selectedPost && selectedPost.id === postId) {
-        setSelectedPost(prev => prev ? { ...prev, comments: [...prev.comments, comment] } : null);
-      }
-      
-      return updatedPosts;
-    });
-
+    setPosts(prev => prev.map(p => p.id === postId ? { ...p, comments: [...p.comments, tempComment] } : p));
+    if (selectedPost && selectedPost.id === postId) setSelectedPost(prev => prev ? { ...prev, comments: [...prev.comments, tempComment] } : null);
     setNewComment(prev => ({ ...prev, [postId]: '' }));
+
+    try {
+      const res = await fetchWithRefresh(`${API_BASE_URL}/protected/blog/${encodeURIComponent(postId)}/comment`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ comment: text })
+      });
+      const json = await res.json();
+      if (json && json.success && json.blog) {
+        const updated = json.blog;
+        // replace post comments with server comments
+        setPosts(prev => prev.map(p => p.id === (updated._id || updated.id) ? ({
+          ...p,
+          comments: Array.isArray(updated.comments) ? updated.comments.map((c: any) => ({ id: c._id || c.id || `${Date.now()}`, author: (c.user && (c.user.firstname || c.user.name)) || 'User', authorAvatar: '', content: c.comment || c.content || '', timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : 'Just now' })) : p.comments
+        } as BlogPost) : p));
+        if (selectedPost && selectedPost.id === (updated._id || updated.id)) {
+          setSelectedPost(prev => prev ? { ...prev, comments: Array.isArray(updated.comments) ? updated.comments.map((c: any) => ({ id: c._id || c.id || `${Date.now()}`, author: (c.user && (c.user.firstname || c.user.name)) || 'User', authorAvatar: '', content: c.comment || c.content || '', timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : 'Just now' })) : prev.comments } : prevSelected);
+        }
+      } else {
+        // revert optimistic
+        setPosts(prevPosts);
+        setSelectedPost(prevSelected);
+      }
+    } catch (err) {
+      console.error('Add comment failed', err);
+      setPosts(prevPosts);
+      setSelectedPost(prevSelected);
+    }
   };
 
   const handleCreatePost = async () => {

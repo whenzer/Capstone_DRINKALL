@@ -1,10 +1,6 @@
 import mongoose from 'mongoose';
 
 const blogSchema = new mongoose.Schema({
-    postType:{
-        type: String,
-        enum: ['Review', 'Recipe']
-    },
     title: {
         type: String,
         required: true,
