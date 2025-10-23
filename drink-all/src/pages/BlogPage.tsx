@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiMessageCircle, FiShare2, FiPlus, FiX, FiUpload, FiCopy, FiCheck } from 'react-icons/fi';
+import { FiMessageCircle, FiShare2, FiPlus, FiX, FiUpload, FiCopy, FiCheck, FiStar, FiUser, FiSearch, FiFilter } from 'react-icons/fi';
 import { BiLike, BiDislike } from 'react-icons/bi';
+import { MdOutlineRestaurantMenu } from 'react-icons/md';
+import { RichTextEditor } from '@mantine/rte';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
 import ProductModal from '../components/ProductModal';
 import { useNavigate } from 'react-router-dom';
 import '../styles/blog.css';
-import 'react-quill/dist/quill.snow.css';
-import ReactQuill from 'react-quill';
 import { useProducts } from '../utils/productContext';
 import SafeContent from '../components/SafeContent';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
@@ -64,17 +64,53 @@ const BlogPage: React.FC = () => {
   });
   const { products: allProducts, productMap } = useProducts() || { products: [], productMap: {} };
   const [activeProduct, setActiveProduct] = useState<any | null>(null);
-  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
   const [showCommentInput] = useState<{ [key: string]: boolean }>({});
   const [newComment, setNewComment] = useState<{ [key: string]: string }>({});
   const [draggedFiles, setDraggedFiles] = useState<File[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
+  const [longPressTimer, setLongPressTimer] = useState<number | null>(null);
+  const [isLongPressing, setIsLongPressing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const dropZoneRef = useRef<HTMLDivElement>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [currentUserRole, setCurrentUserRole] = useState<string | null>(null);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [submitMessage, setSubmitMessage] = useState<string>('');
+  const [isPostButtonDisabled, setIsPostButtonDisabled] = useState(false);
+  const [contentValidation, setContentValidation] = useState({ isValid: true, message: '' });
+  
+  // Search and filter states
+  const [searchTerm, setSearchTerm] = useState('');
+  const [sortBy, setSortBy] = useState<'recent' | 'liked'>('recent');
+  const [filteredPosts, setFilteredPosts] = useState<BlogPost[]>([]);
+
+  // Disable body scroll when modal is open
+  useEffect(() => {
+    if (selectedPost || showCreatePost) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+
+    // Cleanup function to restore scroll when component unmounts
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [selectedPost, showCreatePost]);
+
+  // Content validation helper
+  const validateContent = (content: string): { isValid: boolean; message: string } => {
+    if (!content || content.trim() === '' || content === '<p></p>' || content === '<p><br></p>') {
+      return { isValid: false, message: 'Content cannot be empty' };
+    }
+    
+    // Strip HTML tags to check actual text content
+    const textContent = content.replace(/<[^>]*>/g, '').trim();
+    if (textContent.length < 10) {
+      return { isValid: false, message: 'Content must be at least 10 characters long' };
+    }
+    
+    return { isValid: true, message: '' };
+  };
 
   // Function to generate initials avatar
   const generateInitialsAvatar = (name: string): string => {
@@ -138,23 +174,30 @@ const BlogPage: React.FC = () => {
         const json = await response.json();
         if (json && json.success && Array.isArray(json.data)) {
           const mapped = json.data.map((b: any) => ({
-            id: b._id,
-            title: b.title,
-            description: b.content || '',
-            image: (b.images && b.images[0]) || (b.product && b.product.image) || '',
-            author: b.author ? ((b.author.firstname ? `${b.author.firstname} ${b.author.lastname || ''}` : b.author.name) || 'Unknown') : 'Unknown',
-            authorId: b.author && (b.author._id || b.author.id) ? String(b.author._id || b.author.id) : undefined,
-            authorAvatar: (b.author && b.author.avatar) || '',
-            timestamp: b.createdAt ? new Date(b.createdAt).toLocaleString() : '',
-            likes: Array.isArray(b.likes) ? b.likes.length : 0,
-            dislikes: Array.isArray(b.dislikes) ? b.dislikes.length : 0,
-            comments: Array.isArray(b.comments) ? b.comments.map((c: any, i: number) => ({ id: c._id || `c${i}`, author: (c.user && (c.user.firstname || c.user.name)) || 'User', authorAvatar: '', content: c.comment || '', timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : '' })) : [],
-            postType: b.postType,
-            images: b.images || [],
-            product: b.product,
-            ingredients: b.ingredients || []
-          } as BlogPost));
+          id: b._id,
+          title: b.title,
+          description: b.content || '',
+          image: (b.images && b.images[0]) || (b.product && b.product.image) || '',
+          author: b.author ? ((b.author.firstname ? `${b.author.firstname} ${b.author.lastname || ''}` : b.author.name) || 'Unknown') : 'Unknown',
+          authorId: b.author && (b.author._id || b.author.id) ? String(b.author._id || b.author.id) : undefined,
+          authorAvatar: generateInitialsAvatar(b.author ? ((b.author.firstname ? `${b.author.firstname} ${b.author.lastname || ''}` : b.author.name) || 'Unknown') : 'Unknown'),
+          timestamp: b.createdAt ? new Date(b.createdAt).toLocaleString() : '',
+          likes: Array.isArray(b.likes) ? b.likes.length : 0,
+          dislikes: Array.isArray(b.dislikes) ? b.dislikes.length : 0,
+          comments: Array.isArray(b.comments) ? b.comments.map((c: any, i: number) => ({ 
+            id: c._id || `c${i}`, 
+            author: (c.user && (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name)) || 'User', 
+            authorAvatar: generateInitialsAvatar((c.user && (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name)) || 'User'), 
+            content: c.comment || '', 
+            timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : '' 
+          })) : [],
+          postType: b.postType,
+          images: b.images || [],
+          product: b.product,
+          ingredients: b.ingredients || []
+        } as BlogPost));
           setPosts(mapped);
+          setFilteredPosts(mapped); // Initialize filtered posts
         }
       } catch (err) {
         console.error('Failed to load posts', err);
@@ -163,6 +206,29 @@ const BlogPage: React.FC = () => {
 
     loadPosts();
   }, []);
+
+  // Filter and sort posts based on search term and sort option
+  useEffect(() => {
+    let filtered = posts;
+
+    // Apply search filter
+    if (searchTerm.trim()) {
+      filtered = posts.filter(post => 
+        post.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        post.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        post.author.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    // Apply sorting
+    if (sortBy === 'recent') {
+      filtered = [...filtered].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    } else if (sortBy === 'liked') {
+      filtered = [...filtered].sort((a, b) => b.likes - a.likes);
+    }
+
+    setFilteredPosts(filtered);
+  }, [posts, searchTerm, sortBy]);
 
   // Listen for product-open events dispatched by SafeContent inline links
   useEffect(() => {
@@ -303,10 +369,25 @@ const BlogPage: React.FC = () => {
         // replace post comments with server comments
         setPosts(prev => prev.map(p => p.id === (updated._id || updated.id) ? ({
           ...p,
-          comments: Array.isArray(updated.comments) ? updated.comments.map((c: any) => ({ id: c._id || c.id || `${Date.now()}`, author: (c.user && (c.user.firstname || c.user.name)) || 'User', authorAvatar: '', content: c.comment || c.content || '', timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : 'Just now' })) : p.comments
+          comments: Array.isArray(updated.comments) ? updated.comments.map((c: any) => ({ 
+            id: c._id || c.id || `${Date.now()}`, 
+            author: (c.user && (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name)) || 'User', 
+            authorAvatar: generateInitialsAvatar((c.user && (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name)) || 'User'), 
+            content: c.comment || c.content || '', 
+            timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : 'Just now' 
+          })) : p.comments
         } as BlogPost) : p));
         if (selectedPost && selectedPost.id === (updated._id || updated.id)) {
-          setSelectedPost(prev => prev ? { ...prev, comments: Array.isArray(updated.comments) ? updated.comments.map((c: any) => ({ id: c._id || c.id || `${Date.now()}`, author: (c.user && (c.user.firstname || c.user.name)) || 'User', authorAvatar: '', content: c.comment || c.content || '', timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : 'Just now' })) : prev.comments } : prevSelected);
+          setSelectedPost(prev => prev ? { 
+            ...prev, 
+            comments: Array.isArray(updated.comments) ? updated.comments.map((c: any) => ({ 
+              id: c._id || c.id || `${Date.now()}`, 
+              author: (c.user && (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name)) || 'User', 
+              authorAvatar: generateInitialsAvatar((c.user && (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name)) || 'User'), 
+              content: c.comment || c.content || '', 
+              timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : 'Just now' 
+            })) : prev.comments 
+          } : prevSelected);
         }
       } else {
         // revert optimistic
@@ -320,6 +401,32 @@ const BlogPage: React.FC = () => {
     }
   };
 
+  // Enhanced error handling for content submission
+  const handleSubmissionError = (error: any) => {
+    console.error('Post submission error:', error);
+    
+    let errorMessage = 'Failed to create post. Please try again.';
+    
+    if (error.response) {
+      // Server responded with error status
+      if (error.response.status === 401) {
+        errorMessage = 'You need to be logged in to create a post.';
+      } else if (error.response.status === 413) {
+        errorMessage = 'Post content is too large. Please reduce the size.';
+      } else if (error.response.status === 400) {
+        errorMessage = 'Invalid post content. Please check your input.';
+      } else if (error.response.status >= 500) {
+        errorMessage = 'Server error. Please try again later.';
+      }
+    } else if (error.request) {
+      // Network error
+      errorMessage = 'Network error. Please check your connection and try again.';
+    }
+    
+    alert(errorMessage);
+    setIsPostButtonDisabled(false);
+  };
+
   const handleCreatePost = async () => {
     console.log("HELLO");
     if (!isLoggedIn) {
@@ -328,16 +435,28 @@ const BlogPage: React.FC = () => {
       return;
     }
     console.log("HELLO2");
-    if (!newPost.title.trim() || !newPost.contentHtml.trim()) {
+    
+    // Validate content before submission
+    const validation = validateContent(newPost.contentHtml);
+    if (!validation.isValid) {
       setSubmitStatus('error');
-      setSubmitMessage('Title and content are required.');
+      setSubmitMessage(validation.message);
+      return;
+    }
+    
+    if (!newPost.title.trim()) {
+      setSubmitStatus('error');
+      setSubmitMessage('Title is required.');
       return;
     }
     console.log("HELLO3");
 
+    // Disable the post button immediately
+    setIsPostButtonDisabled(true);
     setSubmitStatus('submitting');
     setSubmitMessage('Posting...');
     console.log("HELLO4");
+    
     try {
       // Upload images first (if any)
       const uploadedImageUrls: string[] = [];
@@ -356,7 +475,6 @@ const BlogPage: React.FC = () => {
         // set initial progress entries
         const initialProgress: Record<string, number> = {};
         draggedFiles.forEach(f => { initialProgress[f.name] = 0; });
-        setUploadProgress(initialProgress);
         const token = localStorage.getItem('accessToken');
         console.log('Uploading images with token:', token);
         try {
@@ -364,6 +482,7 @@ const BlogPage: React.FC = () => {
           if (!token) {
             setSubmitStatus('error');
             setSubmitMessage('You must be signed in to upload images.');
+            setIsPostButtonDisabled(false); // Re-enable button on error
             return;
           }
 
@@ -378,11 +497,11 @@ const BlogPage: React.FC = () => {
             // mark progress complete
             const doneProgress: Record<string, number> = {};
             draggedFiles.forEach(f => { doneProgress[f.name] = 100; });
-            setUploadProgress(doneProgress);
           } else {
             console.error('Upload failed', json);
             setSubmitStatus('error');
             setSubmitMessage(json?.message || 'Image upload failed');
+            setIsPostButtonDisabled(false); // Re-enable button on error
             // abort submission
             return;
           }
@@ -390,6 +509,7 @@ const BlogPage: React.FC = () => {
           console.error('Upload error', err);
           setSubmitStatus('error');
           setSubmitMessage((err as any)?.message || 'Image upload failed');
+          setIsPostButtonDisabled(false); // Re-enable button on error
           return;
         }
       }
@@ -430,6 +550,7 @@ const BlogPage: React.FC = () => {
       if (!token) {
         setSubmitStatus('error');
         setSubmitMessage('You must be signed in to post.');
+        setIsPostButtonDisabled(false); // Re-enable button on error
         return;
       }
 
@@ -441,12 +562,13 @@ const BlogPage: React.FC = () => {
       const result = await res2.json();
       if (result && result.success) {
         setSubmitStatus('success');
-        setSubmitMessage(result.message || 'Post created');
-        // prepend new post locally (basic shape)
+        setSubmitMessage(result.message || 'Post created successfully!');
+        
+        // Create the new post with content from RTE
         const post: BlogPost = {
           id: result.blog._id || `p${Date.now()}`,
           title: result.blog.title,
-          description: '',
+          description: result.blog.content || newPost.contentHtml, // Use the RTE content
           image: result.blog.images && result.blog.images[0] ? result.blog.images[0] : '',
           author: currentUser,
           authorAvatar: currentUserAvatar || '',
@@ -457,25 +579,28 @@ const BlogPage: React.FC = () => {
           userReaction: null
         };
         setPosts(prevPosts => [post, ...prevPosts]);
+        
         // reset form
         setNewPost({ title: '', description: '', image: '', postType: 'Review', product: '', otherProductName: '', ingredients: [], contentHtml: '', images: [] });
         setDraggedFiles([]);
-        setUploadProgress({});
-        // keep the modal open briefly so user sees success message
+        setContentValidation({ isValid: true, message: '' });
+        
+        // Auto-close modal after brief success display
         setTimeout(() => {
           setShowCreatePost(false);
           setSubmitStatus('idle');
           setSubmitMessage('');
-        }, 900);
+          setIsPostButtonDisabled(false); // Reset button state
+        }, 1500);
       } else {
         setSubmitStatus('error');
         setSubmitMessage(result?.message || 'Failed to create post');
+        setIsPostButtonDisabled(false); // Re-enable button on error
         console.error('Failed to create blog', result);
       }
     } catch (err) {
       setSubmitStatus('error');
-      setSubmitMessage((err as any)?.message || 'Error creating post');
-      console.error('Error creating post', err);
+      handleSubmissionError(err);
     }
   };
 
@@ -513,6 +638,10 @@ const BlogPage: React.FC = () => {
         setNewPost(prev => ({ ...prev, image: URL.createObjectURL(file) }));
       }
     }
+    // Reset the input value to allow selecting the same file again
+    if (e.target) {
+      e.target.value = '';
+    }
   };
 
   const removeImage = () => {
@@ -521,6 +650,23 @@ const BlogPage: React.FC = () => {
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
+  };
+
+  const handleLongPressStart = () => {
+    setIsLongPressing(true);
+    const timer = setTimeout(() => {
+      removeImage();
+      setIsLongPressing(false);
+    }, 800); // 800ms long press duration
+    setLongPressTimer(timer);
+  };
+
+  const handleLongPressEnd = () => {
+    if (longPressTimer) {
+      clearTimeout(longPressTimer);
+      setLongPressTimer(null);
+    }
+    setIsLongPressing(false);
   };
 
   const openPostModal = (post: BlogPost) => {
@@ -619,6 +765,32 @@ const BlogPage: React.FC = () => {
             )}
           </header>
 
+          {/* Search and Filter Section */}
+          <div className="search-filter-section">
+            <div className="search-container">
+              <FiSearch className="search-icon" />
+              <input
+                type="text"
+                placeholder="Search posts by title, content, or author..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="search-input"
+              />
+            </div>
+            
+            <div className="filter-container">
+              <FiFilter className="filter-icon" />
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as 'recent' | 'liked')}
+                className="filter-select"
+              >
+                <option value="recent">Most Recent</option>
+                <option value="liked">Most Liked</option>
+              </select>
+            </div>
+          </div>
+
           {/* Create Post Modal */}
           <AnimatePresence>
             {showCreatePost && (
@@ -628,87 +800,132 @@ const BlogPage: React.FC = () => {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onClick={(e) => e.target === e.currentTarget && setShowCreatePost(false)}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="modal-title"
               >
                 <motion.div
-                  className="create-post-modal"
+                  className="create-post-modal simplified"
                   initial={{ scale: 0.9, y: 20 }}
                   animate={{ scale: 1, y: 0 }}
                   exit={{ scale: 0.9, y: 20 }}
+                  role="document"
                 >
-                  <div className="modal-header">
-                    <h3>Create New Post</h3>
-                    <button onClick={() => setShowCreatePost(false)}>
-                      <FiX />
-                    </button>
-                  </div>
-                  
-                  <div className="modal-body">
-                    {/* Inline submit status */}
+                  {/* Simplified Content */}
+                  <div className="simplified-modal-content">
+                    {/* Close button and title */}
+                    <div className="modal-header-inline">
+                      <h3 id="modal-title">Create New Post</h3>
+                      <button 
+                        className="close-btn" 
+                        onClick={() => setShowCreatePost(false)}
+                        aria-label="Close modal"
+                        type="button"
+                      >
+                        <FiX />x
+                      </button>
+                    </div>
+                    {/* Error Message */}
                     {submitStatus !== 'idle' && (
-                      <div className={`submit-alert ${submitStatus === 'error' ? 'error' : submitStatus === 'success' ? 'success' : 'info'}`} role="status">
+                      <div className={`modern-alert ${submitStatus === 'error' ? 'error' : submitStatus === 'success' ? 'success' : 'info'}`} role="status">
                         {submitMessage}
                       </div>
                     )}
-                    <div className="form-group">
-                      <label>Title</label>
+
+                    {/* Post Type Selection - Moved to top */}
+                    <div className="post-type-section">
+                      <label className="section-label">What are you sharing?</label>
+                      <div className="post-type-grid">
+                        {(['Review', 'Recipe', 'Other'] as const).map((type) => (
+                          <button
+                            key={type}
+                            type="button"
+                            className={`post-type-card ${newPost.postType === type ? 'active' : ''}`}
+                            onClick={() => setNewPost({ ...newPost, postType: type })}
+                          >
+                            <div className="type-icon">
+                              {type === 'Review' && <FiStar />}
+                              {type === 'Recipe' && <MdOutlineRestaurantMenu />}
+                              {type === 'Other' && <FiUser />}
+                            </div>
+                            <span>{type}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Title Input */}
+                    <div className="input-section">
+                      <label className="section-label">Post Title</label>
                       <input
                         type="text"
-                        placeholder="What's your post about?"
                         value={newPost.title}
-                        onChange={(e) => setNewPost(prev => ({ ...prev, title: e.target.value }))}
+                        onChange={(e) => setNewPost({ ...newPost, title: e.target.value })}
+                        placeholder="Give your post a catchy title..."
+                        maxLength={100}
+                        className="modern-input"
                       />
                     </div>
 
-                    
-                    {/* Drag and Drop Image Upload */}
-                    <div className="form-group">
-                      <label>Image</label>
-                      <div 
-                        ref={dropZoneRef}
-                        className={`drag-drop-zone ${isDragOver ? 'drag-over' : ''} ${draggedFiles.length > 0 || newPost.image ? 'has-image' : ''}`}
-                        onDragOver={handleDragOver}
-                        onDragLeave={handleDragLeave}
-                        onDrop={handleDrop}
-                        onClick={() => fileInputRef.current?.click()}
-                      >
-                        {draggedFiles.length > 0 || newPost.image ? (
-                          <div className="image-preview-multi">
-                            {draggedFiles.length > 0 ? (
-                              draggedFiles.map((f, idx) => (
-                                <div key={f.name + idx} className="thumb-item">
-                                  <img src={URL.createObjectURL(f)} alt={f.name} className="preview-image" />
-                                  <button type="button" className="remove-image-btn" onClick={(e) => { e.stopPropagation(); setDraggedFiles(prev => prev.filter((_, i) => i !== idx)); }}><FiX /></button>
-                                  {uploadProgress[f.name] ? (<div className="upload-progress"><div className="upload-bar" style={{ width: `${uploadProgress[f.name]}%` }}></div><span>{uploadProgress[f.name]}%</span></div>) : null}
-                                </div>
-                              ))
-                            ) : (
-                              <div className="image-preview">
-                                <img 
-                                  src={newPost.image} 
-                                  alt="Preview" 
-                                  className="preview-image"
-                                />
-                                <button 
-                                  type="button"
-                                  className="remove-image-btn"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    removeImage();
-                                  }}
-                                >
-                                  <FiX />
-                                </button>
-                              </div>
-                            )}
+                    {/* Image Upload Section */}
+                    <div className="image-section">
+                      <label className="section-label">Add an Image</label>
+                      {newPost.image ? (
+                        <div 
+                          className={`image-preview-card ${isLongPressing ? 'long-pressing' : ''}`}
+                          onMouseDown={handleLongPressStart}
+                          onMouseUp={handleLongPressEnd}
+                          onMouseLeave={handleLongPressEnd}
+                          onTouchStart={handleLongPressStart}
+                          onTouchEnd={handleLongPressEnd}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Delete' || e.key === 'Backspace') {
+                              removeImage();
+                            }
+                          }}
+                          aria-label="Image preview. Press Delete or Backspace to remove, or hold to remove"
+                        >
+                          <img src={newPost.image} alt="Preview" className="preview-image" />
+                          <div className="image-overlay">
+                            <button
+                              type="button"
+                              className="change-image-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                removeImage();
+                                setTimeout(() => {
+                                  fileInputRef.current?.click();
+                                }, 100);
+                              }}
+                            >
+                              <FiUpload /> Hold to remove
+                            </button>
                           </div>
-                        ) : (
-                          <div className="drop-zone-content">
-                            <FiUpload size={32} />
-                            <p>Drag & drop an image here, or click to select</p>
-                            <span>Supports: JPG, PNG, GIF</span>
+                          {isLongPressing && (
+                            <div className="long-press-indicator">
+                              <div className="long-press-progress"></div>
+                              <span>Hold to remove</span>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div
+                          className={`upload-card ${isDragOver ? 'drag-over' : ''}`}
+                          onDragOver={handleDragOver}
+                          onDragLeave={handleDragLeave}
+                          onDrop={handleDrop}
+                          onClick={() => fileInputRef.current?.click()}
+                        >
+                          <div className="upload-content">
+                            <FiUpload className="upload-icon" />
+                            <h4>Drop your image here</h4>
+                            <p>or click to browse files</p>
+                            <span className="file-types">PNG, JPG, GIF up to 10MB</span>
                           </div>
-                        )}
-                      </div>
+                        </div>
+                      )}
                       <input
                         ref={fileInputRef}
                         type="file"
@@ -717,63 +934,141 @@ const BlogPage: React.FC = () => {
                         style={{ display: 'none' }}
                       />
                     </div>
-                    
-                    <div className="form-group">
-                      <label>Post Type</label>
-                      <div className="post-type-row">
-                        <label><input type="radio" name="postType" value="Review" checked={newPost.postType === 'Review'} onChange={(e) => setNewPost(prev => ({ ...prev, postType: e.target.value }))} /> Review</label>
-                        <label><input type="radio" name="postType" value="Recipe" checked={newPost.postType === 'Recipe'} onChange={(e) => setNewPost(prev => ({ ...prev, postType: e.target.value }))} /> Recipe</label>
-                        <label><input type="radio" name="postType" value="Other" checked={newPost.postType === 'Other'} onChange={(e) => setNewPost(prev => ({ ...prev, postType: e.target.value }))} /> Other</label>
+
+                    {/* Product Selection for Reviews */}
+                    {newPost.postType === 'Review' && (
+                      <div className="input-section">
+                        <label className="section-label">Select Product</label>
+                        <select
+                          value={newPost.product || ''}
+                          onChange={(e) => setNewPost({ ...newPost, product: e.target.value })}
+                          className="modern-select"
+                        >
+                          <option value="">Choose a product to review...</option>
+                          {allProducts.map((product) => (
+                            <option key={product.id} value={product.id}>
+                              {product.name}
+                            </option>
+                          ))}
+                        </select>
                       </div>
+                    )}
 
-                      {newPost.postType === 'Review' && (
-                        <div className="form-row product-select-row">
-                          <label>Product</label>
-                          <select value={newPost.product} onChange={(e) => setNewPost(prev => ({ ...prev, product: e.target.value }))}>
-                            <option value="">-- Select product --</option>
-                            {allProducts.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                            <option value="other">Other (enter product name)</option>
-                          </select>
-                          {newPost.product === 'other' && (
-                            <input type="text" placeholder="Enter product name" value={newPost.otherProductName} onChange={(e) => setNewPost(prev => ({ ...prev, otherProductName: e.target.value }))} />
-                          )}
+                    {/* Ingredients for Recipes */}
+                    {newPost.postType === 'Recipe' && (
+                      <div className="ingredients-section">
+                        <label className="section-label">Ingredients</label>
+                        <div className="ingredients-list">
+                          {newPost.ingredients?.map((ingredient, index) => (
+                            <div key={index} className="ingredient-row">
+                              <input
+                                type="text"
+                                placeholder="Ingredient name"
+                                value={ingredient.name}
+                                onChange={(e) => {
+                                  const updatedIngredients = [...(newPost.ingredients || [])];
+                                  updatedIngredients[index] = { ...ingredient, name: e.target.value };
+                                  setNewPost({ ...newPost, ingredients: updatedIngredients });
+                                }}
+                                className="ingredient-input"
+                              />
+                              <input
+                                type="text"
+                                placeholder="Amount"
+                                value={ingredient.measure || ''}
+                                onChange={(e) => {
+                                  const updatedIngredients = [...(newPost.ingredients || [])];
+                                  updatedIngredients[index] = { ...ingredient, measure: e.target.value };
+                                  setNewPost({ ...newPost, ingredients: updatedIngredients });
+                                }}
+                                className="ingredient-input measure"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const updatedIngredients = newPost.ingredients?.filter((_, i) => i !== index) || [];
+                                  setNewPost({ ...newPost, ingredients: updatedIngredients });
+                                }}
+                                className="remove-ingredient"
+                              >
+                                x
+                              </button>
+                            </div>
+                          ))}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updatedIngredients = [...(newPost.ingredients || []), { name: '', measure: '' }];
+                              setNewPost({ ...newPost, ingredients: updatedIngredients });
+                            }}
+                            className="add-ingredient"
+                          >
+                            <FiPlus /> Add Ingredient
+                          </button>
                         </div>
-                      )}
+                      </div>
+                    )}
 
-                      {newPost.postType === 'Recipe' && (
-                        <div className="form-row ingredients-row">
-                          <label>Ingredients</label>
-                          <div className="ingredients-list">
-                            {newPost.ingredients.map((ing, idx) => (
-                              <div key={idx} className="ingredient-item">
-                                <input type="text" placeholder="Ingredient" value={ing.name} onChange={(e) => {
-                                  const next = [...newPost.ingredients]; next[idx].name = e.target.value; setNewPost(prev => ({ ...prev, ingredients: next }));
-                                }} />
-                                <input type="text" placeholder="Measurement" value={ing.measure} onChange={(e) => {
-                                  const next = [...newPost.ingredients]; next[idx].measure = e.target.value; setNewPost(prev => ({ ...prev, ingredients: next }));
-                                }} />
-                                <button type="button" onClick={() => {
-                                  const next = newPost.ingredients.filter((_, i) => i !== idx); setNewPost(prev => ({ ...prev, ingredients: next }));
-                                }}>Remove</button>
-                              </div>
-                            ))}
-                            <button type="button" onClick={() => setNewPost(prev => ({ ...prev, ingredients: [...prev.ingredients, { name: '', measure: '' }] }))}>Add Ingredient</button>
+                    {/* Content Editor */}
+                    <div className="content-section">
+                      <label className="section-label">Description</label>
+                      <div className="editor-wrapper">
+                        <RichTextEditor
+                          value={newPost.description}
+                          onChange={(value) => {
+                            setNewPost({ ...newPost, description: value, contentHtml: value });
+                            validateContent(value);
+                          }}
+                          controls={[
+                            ['bold', 'italic', 'underline', 'strike'],
+                            ['h1', 'h2', 'h3', 'h4'],
+                            ['unorderedList', 'orderedList'],
+                            ['alignLeft', 'alignCenter', 'alignRight'],
+                            ['link', 'blockquote', 'code'],
+                            ['sup', 'sub'],
+                            ['clean']
+                          ]}
+                          style={{
+                            minHeight: '200px',
+                            border: contentValidation.isValid ? '1px solid var(--border-color)' : '1px solid #ef4444',
+                            borderRadius: '12px'
+                          }}
+                        />
+                        {!contentValidation.isValid && (
+                          <div className="validation-error">
+                            {contentValidation.message}
                           </div>
-                        </div>
-                      )}
-
-                      <label>Content</label>
-                      <ReactQuill theme="snow" value={newPost.contentHtml} onChange={(val: string) => setNewPost(prev => ({ ...prev, contentHtml: val }))} modules={{ toolbar: [[{'font': []}, {'size': []}], ['bold','italic','underline','strike'], [{'color': []}, {'background': []}], [{'align': []}], ['link','image'], ['clean']] }} formats={[ 'font','size','bold','italic','underline','strike','color','background','align','link','image' ]} />
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  
-                  <div className="modal-footer">
-                    <button className="btn-secondary" onClick={() => setShowCreatePost(false)}>
-                      Cancel
-                    </button>
-                    <button className="btn-primary" onClick={handleCreatePost}>
-                      Post
-                    </button>
+
+                    {/* Action Buttons */}
+                    <div className="modal-actions">
+                      <button
+                        type="button"
+                        className="btn-cancel"
+                        onClick={() => setShowCreatePost(false)}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-publish"
+                        onClick={handleCreatePost}
+                        disabled={isPostButtonDisabled || !contentValidation.isValid}
+                      >
+                        {submitStatus === 'submitting' ? (
+                          <>
+                            <div className="loading-spinner" />
+                            Publishing...
+                          </>
+                        ) : (
+                          <>
+                            <FiPlus /> Publish Post
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
                 </motion.div>
               </motion.div>
@@ -782,8 +1077,13 @@ const BlogPage: React.FC = () => {
 
           {/* Posts Feed */}
           <div className="posts-feed">
-            {posts.map((post) => (
-              <motion.article
+            {filteredPosts.length === 0 && searchTerm ? (
+              <div className="no-results">
+                <p>No posts found matching "{searchTerm}"</p>
+              </div>
+            ) : (
+              filteredPosts.map((post) => (
+                <motion.article
                 key={post.id}
                 className="post-card"
                 initial={{ opacity: 0, y: 20 }}
@@ -809,7 +1109,9 @@ const BlogPage: React.FC = () => {
                       <img src={post.image} alt={post.title} />
                     </div>
                   )}
-                  <SafeContent html={post.description || post.title || ''} />
+                  <div className="post-description">
+                    <SafeContent html={post.description || ''} />
+                  </div>
                   {post.postType === 'Review' && (post as any).product && (
                     <div style={{ marginTop: 8 }}>
                       <button className="btn-secondary small" onClick={(e) => { e.stopPropagation(); openProductFromPost((post as any).product._id || (post as any).product); }}>View Product</button>
@@ -876,7 +1178,7 @@ const BlogPage: React.FC = () => {
                 {/* Comment Input Section for Non-Modal View */}
                 {showCommentInput[post.id] && isLoggedIn && (
                   <div className="comment-form" onClick={(e) => e.stopPropagation()}>
-                    <img src={currentUserAvatar || "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=50&h=50&fit=crop&crop=face"} alt="You" className="comment-avatar" />
+                    <img src={currentUserAvatar} alt="You" className="comment-avatar" />
                     <div className="comment-input-container">
                       <input
                         type="text"
@@ -923,7 +1225,8 @@ const BlogPage: React.FC = () => {
                   </div>
                 )}
               </motion.article>
-            ))}
+            ))
+            )}
           </div>
         </div>
       </div>
@@ -999,7 +1302,10 @@ const BlogPage: React.FC = () => {
                   <div className="reaction-buttons">
                     <button
                       className={`reaction-btn ${selectedPost.userReaction === 'like' ? 'active' : ''}`}
-                      onClick={() => handleReaction(selectedPost.id, 'like')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleReaction(selectedPost.id, 'like');
+                      }}
                       disabled={!isLoggedIn}
                     >
                       <BiLike />
@@ -1008,7 +1314,10 @@ const BlogPage: React.FC = () => {
                     
                     <button
                       className={`reaction-btn ${selectedPost.userReaction === 'dislike' ? 'active' : ''}`}
-                      onClick={() => handleReaction(selectedPost.id, 'dislike')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleReaction(selectedPost.id, 'dislike');
+                      }}
                       disabled={!isLoggedIn}
                     >
                       <BiDislike />
@@ -1022,7 +1331,10 @@ const BlogPage: React.FC = () => {
                     
                     <button 
                       className="reaction-btn"
-                      onClick={() => handleShare(selectedPost.id)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleShare(selectedPost.id);
+                      }}
                     >
                       <FiShare2 />
                     </button>
@@ -1050,7 +1362,7 @@ const BlogPage: React.FC = () => {
 
                   {isLoggedIn && (
                     <div className="comment-form">
-                      <img src={currentUserAvatar || "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=50&h=50&fit=crop&crop=face"} alt="You" className="comment-avatar" />
+                      <img src={currentUserAvatar} alt="You" className="comment-avatar" />
                       <div className="comment-input-container">
                         <input
                           type="text"
@@ -1147,6 +1459,7 @@ const BlogPage: React.FC = () => {
       {activeProduct && (
         <ProductModal product={activeProduct} onClose={closeActiveProduct} />
       )}
+
     </div>
   );
 };
