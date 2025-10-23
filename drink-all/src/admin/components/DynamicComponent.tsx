@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import registry from './registry';
+import { getAnimationProps, useAnimationTrigger } from '../../utils/animationAdapters';
 
 interface Props {
     type: string;
@@ -22,7 +23,13 @@ interface Props {
         name?: string;
         duration?: number;
         delay?: number;
-        iteration?: number;
+        iteration?: number | string;
+        trigger?: 'none' | 'immediate' | 'on-scroll-into-view' | 'once-on-visible' | 'hover';
+        threshold?: number;
+        once?: boolean;
+        hoverReset?: boolean;
+        engine?: string;
+        engineConfig?: Record<string, any>;
     };
     children?: Array<any>;
 }
@@ -286,14 +293,79 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
     const extraClass = (props as any)?.className || (props as any)?.classNames || '';
     const classNameAttr = extraClass ? String(extraClass) : undefined;
 
-    const content = (
-        <div ref={compRef} style={wrapperStyle} onClick={onClick} className={classNameAttr} data-component-type={type}>
-            {overlayNeeded && (
-                <div style={{ position: 'absolute', inset: 0, background: '#000', opacity: Math.max(0, Math.min(1, 1 - ownOpacity)), pointerEvents: 'none' }} />
-            )}
-            {rendered}
-        </div>
-    );
+    // Get animation props for the specified engine
+    const animationProps = getAnimationProps(animation);
+
+    // Use animation trigger hook for intersection-based animations
+    useAnimationTrigger(animation, compRef);
+
+    let animatedContent: React.ReactElement;
+
+    if (animationProps && animation?.engine === 'framer-motion') {
+        // Dynamically import framer-motion to avoid bundle issues
+        const MotionDiv = React.lazy(() => import('framer-motion').then(mod => ({ default: mod.motion.div })));
+        animatedContent = (
+            <React.Suspense fallback={<div style={wrapperStyle} onClick={onClick} className={classNameAttr} data-component-type={type}>
+                {overlayNeeded && (
+                    <div style={{ position: 'absolute', inset: 0, background: '#000', opacity: Math.max(0, Math.min(1, 1 - ownOpacity)), pointerEvents: 'none' }} />
+                )}
+                {rendered}
+            </div>}>
+                <MotionDiv {...animationProps} style={wrapperStyle} onClick={onClick} className={classNameAttr} data-component-type={type}>
+                    {overlayNeeded && (
+                        <div style={{ position: 'absolute', inset: 0, background: '#000', opacity: Math.max(0, Math.min(1, 1 - ownOpacity)), pointerEvents: 'none' }} />
+                    )}
+                    {rendered}
+                </MotionDiv>
+            </React.Suspense>
+        );
+    } else if (animationProps && animation?.engine === 'react-spring') {
+        // Dynamically import react-spring
+        const SpringDiv = React.lazy(() => import('@react-spring/web').then(mod => ({ default: mod.animated.div })));
+        animatedContent = (
+            <React.Suspense fallback={<div style={wrapperStyle} onClick={onClick} className={classNameAttr} data-component-type={type}>
+                {overlayNeeded && (
+                    <div style={{ position: 'absolute', inset: 0, background: '#000', opacity: Math.max(0, Math.min(1, 1 - ownOpacity)), pointerEvents: 'none' }} />
+                )}
+                {rendered}
+            </div>}>
+                <SpringDiv {...animationProps} style={wrapperStyle} onClick={onClick} className={classNameAttr} data-component-type={type}>
+                    {overlayNeeded && (
+                        <div style={{ position: 'absolute', inset: 0, background: '#000', opacity: Math.max(0, Math.min(1, 1 - ownOpacity)), pointerEvents: 'none' }} />
+                    )}
+                    {rendered}
+                </SpringDiv>
+            </React.Suspense>
+        );
+    } else if (animationProps && animation?.engine === 'gsap') {
+        // GSAP animation using ref-based approach
+        const gsapRef = React.useRef<HTMLDivElement>(null);
+        React.useEffect(() => {
+            if (gsapRef.current && animationProps) {
+                import('gsap').then(gsap => {
+                    gsap.default.to(gsapRef.current, animationProps);
+                });
+            }
+        }, [animationProps]);
+        animatedContent = (
+            <div ref={gsapRef} style={wrapperStyle} onClick={onClick} className={classNameAttr} data-component-type={type}>
+                {overlayNeeded && (
+                    <div style={{ position: 'absolute', inset: 0, background: '#000', opacity: Math.max(0, Math.min(1, 1 - ownOpacity)), pointerEvents: 'none' }} />
+                )}
+                {rendered}
+            </div>
+        );
+    } else {
+        // Default CSS animation or no animation
+        animatedContent = (
+            <div ref={compRef} style={wrapperStyle} onClick={onClick} className={classNameAttr} data-component-type={type}>
+                {overlayNeeded && (
+                    <div style={{ position: 'absolute', inset: 0, background: '#000', opacity: Math.max(0, Math.min(1, 1 - ownOpacity)), pointerEvents: 'none' }} />
+                )}
+                {rendered}
+            </div>
+        );
+    }
 
     // If portal rendering is requested and a portal root exists, render into it
     if (layout?.portal && typeof document !== 'undefined') {
@@ -311,13 +383,13 @@ const DynamicComponent: React.FC<Props> = ({ type, props = {}, layout = {}, anim
         // Ensure the content can still receive pointer events if needed
         return createPortal(
             <div style={{ pointerEvents: 'auto' }}>
-                {content}
+                {animatedContent}
             </div>,
             root
         );
     }
 
-    return content;
+    return animatedContent;
 };
 
 export default DynamicComponent;

@@ -10,6 +10,7 @@ import ProductModal from '../components/ProductModal';
 import { API_BASE_URL } from '../utils/apiService';
 import loadGoogleFonts from '../utils/loadGoogleFonts';
 import DynamicComponent from '../admin/components/DynamicComponent';
+import { getAnimationProps, useAnimationTrigger } from '../utils/animationAdapters';
 
 
 interface BackendProduct {
@@ -358,124 +359,362 @@ const LandingPage: React.FC = () => {
     const trigger = secAnim.trigger || 'immediate';
     const sectionRef = useRef<HTMLElement | null>(null);
 
-    if (hasAnim) {
-      classNames.push(`anim-${animName}`);
-      Object.assign(inlineAnimStyle, {
-        animationDuration: `${animDuration}s`,
-        animationDelay: `${animDelay}s`,
-        animationIterationCount: animIteration,
-        animationFillMode: 'both',
-        animationTimingFunction: 'ease-out',
-      } as React.CSSProperties);
-    }
+    // Get animation props for the specified engine
+    const animationProps = getAnimationProps(secAnim);
 
-    useEffect(() => {
-      const el = sectionRef.current;
-      if (!el || !hasAnim) return;
+    // Use animation trigger hook for intersection-based animations
+    useAnimationTrigger(secAnim, sectionRef);
 
-      const threshold = (typeof secAnim.threshold === 'number' && secAnim.threshold >= 0 && secAnim.threshold <= 1) ? secAnim.threshold : 0.2;
-      const once = typeof secAnim.once === 'boolean' ? secAnim.once : true;
-      const hoverReset = !!secAnim.hoverReset;
-      let played = false;
+    let animatedSection: React.ReactElement;
 
-      const play = () => {
-        el.style.animationName = '';
-        void el.offsetWidth;
-        el.style.animationName = animName;
-      };
-
-      if (trigger === 'hover') {
-        const onEnter = () => {
-          if (once && played) return;
-          play();
-          played = true;
-        };
-        el.addEventListener('mouseenter', onEnter);
-        return () => el.removeEventListener('mouseenter', onEnter);
-      }
-
-      if (trigger === 'on-scroll-into-view' || trigger === 'once-on-visible') {
-        const io = new IntersectionObserver((entries) => {
-          entries.forEach((en) => {
-            if (en.isIntersecting && en.intersectionRatio >= threshold) {
-              if (once && played) return;
-              play();
-              played = true;
-            } else if (!once && trigger === 'on-scroll-into-view') {
-              el.style.animationName = '';
-            }
+    if (animationProps && secAnim?.engine === 'framer-motion') {
+      // Dynamically import framer-motion
+      const MotionSection = React.lazy(() => import('framer-motion').then(mod => ({ default: mod.motion.section })));
+      animatedSection = (
+        <React.Suspense fallback={
+          <section
+            id={`section-${id}`}
+            data-section-id={id}
+            className={classNames.join(' ')}
+            style={style}>
+            {/* Backdrop overlay */}
+            {overlayFilterStr && (
+              <div
+                className="dynamic-section-backdrop"
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  zIndex: 1,
+                  backgroundColor: 'rgba(255,255,255,0.06)',
+                  backdropFilter: overlayFilterStr,
+                  WebkitBackdropFilter: overlayFilterStr as any,
+                  pointerEvents: 'none',
+                  borderTopLeftRadius: (s?.style?.borderRadius?.topLeft ?? undefined) !== undefined ? `${s.style.borderRadius.topLeft}px` : undefined,
+                  borderTopRightRadius: (s?.style?.borderRadius?.topRight ?? undefined) !== undefined ? `${s.style.borderRadius.topRight}px` : undefined,
+                  borderBottomRightRadius: (s?.style?.borderRadius?.bottomRight ?? undefined) !== undefined ? `${s.style.borderRadius.bottomRight}px` : undefined,
+                  borderBottomLeftRadius: (s?.style?.borderRadius?.bottomLeft ?? undefined) !== undefined ? `${s.style.borderRadius.bottomLeft}px` : undefined,
+                }}
+              />
+            )}
+            <div
+              className="dynamic-section-container"
+              data-section-id={id}
+              data-width={layout.containerWidth || 'contained'}
+              data-type={layout.type}
+              data-direction={layout.direction}
+              data-align={layout.verticalAlignment || 'start'}
+              data-justify={layout.horizontalAlignment || 'start'}
+              style={{ ...containerStyle, position: 'relative', zIndex: 2 }}>
+              {comps.length === 0 ? (
+                <div style={{ color: '#888', textAlign: 'center', padding: '48px 0' }}>Empty section — no components yet.</div>
+              ) : (
+                comps.map((c: any) => <ComponentRenderer key={String(c.id || c.componentId || Math.random())} c={c} />)
+              )}
+            </div>
+          </section>
+        }>
+          <MotionSection {...animationProps} id={`section-${id}`} data-section-id={id} className={classNames.join(' ')} style={style}>
+            {/* Backdrop overlay */}
+            {overlayFilterStr && (
+              <div
+                className="dynamic-section-backdrop"
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  zIndex: 1,
+                  backgroundColor: 'rgba(255,255,255,0.06)',
+                  backdropFilter: overlayFilterStr,
+                  WebkitBackdropFilter: overlayFilterStr as any,
+                  pointerEvents: 'none',
+                  borderTopLeftRadius: (s?.style?.borderRadius?.topLeft ?? undefined) !== undefined ? `${s.style.borderRadius.topLeft}px` : undefined,
+                  borderTopRightRadius: (s?.style?.borderRadius?.topRight ?? undefined) !== undefined ? `${s.style.borderRadius.topRight}px` : undefined,
+                  borderBottomRightRadius: (s?.style?.borderRadius?.bottomRight ?? undefined) !== undefined ? `${s.style.borderRadius.bottomRight}px` : undefined,
+                  borderBottomLeftRadius: (s?.style?.borderRadius?.bottomLeft ?? undefined) !== undefined ? `${s.style.borderRadius.bottomLeft}px` : undefined,
+                }}
+              />
+            )}
+            <div
+              className="dynamic-section-container"
+              data-section-id={id}
+              data-width={layout.containerWidth || 'contained'}
+              data-type={layout.type}
+              data-direction={layout.direction}
+              data-align={layout.verticalAlignment || 'start'}
+              data-justify={layout.horizontalAlignment || 'start'}
+              style={{ ...containerStyle, position: 'relative', zIndex: 2 }}>
+              {comps.length === 0 ? (
+                <div style={{ color: '#888', textAlign: 'center', padding: '48px 0' }}>Empty section — no components yet.</div>
+              ) : (
+                comps.map((c: any) => <ComponentRenderer key={String(c.id || c.componentId || Math.random())} c={c} />)
+              )}
+            </div>
+          </MotionSection>
+        </React.Suspense>
+      );
+    } else if (animationProps && secAnim?.engine === 'react-spring') {
+      // Dynamically import react-spring
+      const SpringSection = React.lazy(() => import('@react-spring/web').then(mod => ({ default: mod.animated.section })));
+      animatedSection = (
+        <React.Suspense fallback={
+          <section
+            id={`section-${id}`}
+            data-section-id={id}
+            className={classNames.join(' ')}
+            style={style}>
+            {/* Backdrop overlay */}
+            {overlayFilterStr && (
+              <div
+                className="dynamic-section-backdrop"
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  zIndex: 1,
+                  backgroundColor: 'rgba(255,255,255,0.06)',
+                  backdropFilter: overlayFilterStr,
+                  WebkitBackdropFilter: overlayFilterStr as any,
+                  pointerEvents: 'none',
+                  borderTopLeftRadius: (s?.style?.borderRadius?.topLeft ?? undefined) !== undefined ? `${s.style.borderRadius.topLeft}px` : undefined,
+                  borderTopRightRadius: (s?.style?.borderRadius?.topRight ?? undefined) !== undefined ? `${s.style.borderRadius.topRight}px` : undefined,
+                  borderBottomRightRadius: (s?.style?.borderRadius?.bottomRight ?? undefined) !== undefined ? `${s.style.borderRadius.bottomRight}px` : undefined,
+                  borderBottomLeftRadius: (s?.style?.borderRadius?.bottomLeft ?? undefined) !== undefined ? `${s.style.borderRadius.bottomLeft}px` : undefined,
+                }}
+              />
+            )}
+            <div
+              className="dynamic-section-container"
+              data-section-id={id}
+              data-width={layout.containerWidth || 'contained'}
+              data-type={layout.type}
+              data-direction={layout.direction}
+              data-align={layout.verticalAlignment || 'start'}
+              data-justify={layout.horizontalAlignment || 'start'}
+              style={{ ...containerStyle, position: 'relative', zIndex: 2 }}>
+              {comps.length === 0 ? (
+                <div style={{ color: '#888', textAlign: 'center', padding: '48px 0' }}>Empty section — no components yet.</div>
+              ) : (
+                comps.map((c: any) => <ComponentRenderer key={String(c.id || c.componentId || Math.random())} c={c} />)
+              )}
+            </div>
+          </section>
+        }>
+          <SpringSection {...animationProps} id={`section-${id}`} data-section-id={id} className={classNames.join(' ')} style={style}>
+            {/* Backdrop overlay */}
+            {overlayFilterStr && (
+              <div
+                className="dynamic-section-backdrop"
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  zIndex: 1,
+                  backgroundColor: 'rgba(255,255,255,0.06)',
+                  backdropFilter: overlayFilterStr,
+                  WebkitBackdropFilter: overlayFilterStr as any,
+                  pointerEvents: 'none',
+                  borderTopLeftRadius: (s?.style?.borderRadius?.topLeft ?? undefined) !== undefined ? `${s.style.borderRadius.topLeft}px` : undefined,
+                  borderTopRightRadius: (s?.style?.borderRadius?.topRight ?? undefined) !== undefined ? `${s.style.borderRadius.topRight}px` : undefined,
+                  borderBottomRightRadius: (s?.style?.borderRadius?.bottomRight ?? undefined) !== undefined ? `${s.style.borderRadius.bottomRight}px` : undefined,
+                  borderBottomLeftRadius: (s?.style?.borderRadius?.bottomLeft ?? undefined) !== undefined ? `${s.style.borderRadius.bottomLeft}px` : undefined,
+                }}
+              />
+            )}
+            <div
+              className="dynamic-section-container"
+              data-section-id={id}
+              data-width={layout.containerWidth || 'contained'}
+              data-type={layout.type}
+              data-direction={layout.direction}
+              data-align={layout.verticalAlignment || 'start'}
+              data-justify={layout.horizontalAlignment || 'start'}
+              style={{ ...containerStyle, position: 'relative', zIndex: 2 }}>
+              {comps.length === 0 ? (
+                <div style={{ color: '#888', textAlign: 'center', padding: '48px 0' }}>Empty section — no components yet.</div>
+              ) : (
+                comps.map((c: any) => <ComponentRenderer key={String(c.id || c.componentId || Math.random())} c={c} />)
+              )}
+            </div>
+          </SpringSection>
+        </React.Suspense>
+      );
+    } else if (animationProps && secAnim?.engine === 'gsap') {
+      // GSAP animation using ref-based approach
+      const gsapRef = React.useRef<HTMLElement>(null);
+      React.useEffect(() => {
+        if (gsapRef.current && animationProps) {
+          import('gsap').then(gsap => {
+            gsap.default.to(gsapRef.current, animationProps);
           });
-        }, { threshold: [threshold] });
-        io.observe(el);
-        // Optional: allow restart on hover
-        let hoverAdded = false;
-        const onEnter = () => play();
-        if (hoverReset) {
-          hoverAdded = true;
-          el.addEventListener('mouseenter', onEnter);
         }
-        return () => {
-          io.disconnect();
-          if (hoverAdded) el.removeEventListener('mouseenter', onEnter);
-        };
+      }, [animationProps]);
+      animatedSection = (
+        <section
+          ref={gsapRef}
+          id={`section-${id}`}
+          data-section-id={id}
+          className={classNames.join(' ')}
+          style={style}>
+          {/* Backdrop overlay */}
+          {overlayFilterStr && (
+            <div
+              className="dynamic-section-backdrop"
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                zIndex: 1,
+                backgroundColor: 'rgba(255,255,255,0.06)',
+                backdropFilter: overlayFilterStr,
+                WebkitBackdropFilter: overlayFilterStr as any,
+                pointerEvents: 'none',
+                borderTopLeftRadius: (s?.style?.borderRadius?.topLeft ?? undefined) !== undefined ? `${s.style.borderRadius.topLeft}px` : undefined,
+                borderTopRightRadius: (s?.style?.borderRadius?.topRight ?? undefined) !== undefined ? `${s.style.borderRadius.topRight}px` : undefined,
+                borderBottomRightRadius: (s?.style?.borderRadius?.bottomRight ?? undefined) !== undefined ? `${s.style.borderRadius.bottomRight}px` : undefined,
+                borderBottomLeftRadius: (s?.style?.borderRadius?.bottomLeft ?? undefined) !== undefined ? `${s.style.borderRadius.bottomLeft}px` : undefined,
+              }}
+            />
+          )}
+          <div
+            className="dynamic-section-container"
+            data-section-id={id}
+            data-width={layout.containerWidth || 'contained'}
+            data-type={layout.type}
+            data-direction={layout.direction}
+            data-align={layout.verticalAlignment || 'start'}
+            data-justify={layout.horizontalAlignment || 'start'}
+            style={{ ...containerStyle, position: 'relative', zIndex: 2 }}>
+            {comps.length === 0 ? (
+              <div style={{ color: '#888', textAlign: 'center', padding: '48px 0' }}>Empty section — no components yet.</div>
+            ) : (
+              comps.map((c: any) => <ComponentRenderer key={String(c.id || c.componentId || Math.random())} c={c} />)
+            )}
+          </div>
+        </section>
+      );
+    } else {
+      // Default CSS animation or no animation
+      if (hasAnim) {
+        classNames.push(`anim-${animName}`);
+        Object.assign(inlineAnimStyle, {
+          animationDuration: `${animDuration}s`,
+          animationDelay: `${animDelay}s`,
+          animationIterationCount: animIteration,
+          animationFillMode: 'both',
+          animationTimingFunction: 'ease-out',
+        } as React.CSSProperties);
       }
 
-      if (trigger === 'immediate') {
-        play();
-        // Optional: allow restart on hover
-        if (hoverReset) {
-          const onEnter = () => play();
+      useEffect(() => {
+        const el = sectionRef.current;
+        if (!el || !hasAnim) return;
+
+        const threshold = (typeof secAnim.threshold === 'number' && secAnim.threshold >= 0 && secAnim.threshold <= 1) ? secAnim.threshold : 0.2;
+        const once = typeof secAnim.once === 'boolean' ? secAnim.once : true;
+        const hoverReset = !!secAnim.hoverReset;
+        let played = false;
+
+        const play = () => {
+          el.style.animationName = '';
+          void el.offsetWidth;
+          el.style.animationName = animName;
+        };
+
+        if (trigger === 'hover') {
+          const onEnter = () => {
+            if (once && played) return;
+            play();
+            played = true;
+          };
           el.addEventListener('mouseenter', onEnter);
           return () => el.removeEventListener('mouseenter', onEnter);
         }
-      }
-    }, [hasAnim, animName, animDelay, animDuration, animIteration, trigger, s?.id, secAnim?.threshold, secAnim?.once, secAnim?.hoverReset]);
 
-    return (
-      <section
-        id={`section-${id}`}
-        data-section-id={id}
-        ref={sectionRef as any}
-        className={classNames.join(' ')}
-        style={{ ...style, ...inlineAnimStyle }}>
-        {/* Backdrop overlay (frosted glass) - sits above background, below content */}
-        {overlayFilterStr && (
-          <div
-            className="dynamic-section-backdrop"
-            aria-hidden="true"
-            style={{
-              position: 'absolute',
-              inset: 0,
-              zIndex: 1,
-              // Tiny alpha ensures consistent rendering in some browsers
-              backgroundColor: 'rgba(255,255,255,0.06)',
-              backdropFilter: overlayFilterStr,
-              WebkitBackdropFilter: overlayFilterStr as any,
-              pointerEvents: 'none',
-              borderTopLeftRadius: (s?.style?.borderRadius?.topLeft ?? undefined) !== undefined ? `${s.style.borderRadius.topLeft}px` : undefined,
-              borderTopRightRadius: (s?.style?.borderRadius?.topRight ?? undefined) !== undefined ? `${s.style.borderRadius.topRight}px` : undefined,
-              borderBottomRightRadius: (s?.style?.borderRadius?.bottomRight ?? undefined) !== undefined ? `${s.style.borderRadius.bottomRight}px` : undefined,
-              borderBottomLeftRadius: (s?.style?.borderRadius?.bottomLeft ?? undefined) !== undefined ? `${s.style.borderRadius.bottomLeft}px` : undefined,
-            }}
-          />
-        )}
-        <div
-          className="dynamic-section-container"
+        if (trigger === 'on-scroll-into-view' || trigger === 'once-on-visible') {
+          const io = new IntersectionObserver((entries) => {
+            entries.forEach((en) => {
+              if (en.isIntersecting && en.intersectionRatio >= threshold) {
+                if (once && played) return;
+                play();
+                played = true;
+              } else if (!once && trigger === 'on-scroll-into-view') {
+                el.style.animationName = '';
+              }
+            });
+          }, { threshold: [threshold] });
+          io.observe(el);
+          // Optional: allow restart on hover
+          let hoverAdded = false;
+          const onEnter = () => play();
+          if (hoverReset) {
+            hoverAdded = true;
+            el.addEventListener('mouseenter', onEnter);
+          }
+          return () => {
+            io.disconnect();
+            if (hoverAdded) el.removeEventListener('mouseenter', onEnter);
+          };
+        }
+
+        if (trigger === 'immediate') {
+          play();
+          // Optional: allow restart on hover
+          if (hoverReset) {
+            const onEnter = () => play();
+            el.addEventListener('mouseenter', onEnter);
+            return () => el.removeEventListener('mouseenter', onEnter);
+          }
+        }
+      }, [hasAnim, animName, animDelay, animDuration, animIteration, trigger, s?.id, secAnim?.threshold, secAnim?.once, secAnim?.hoverReset]);
+
+      animatedSection = (
+        <section
+          id={`section-${id}`}
           data-section-id={id}
-          data-width={layout.containerWidth || 'contained'}
-          data-type={layout.type}
-          data-direction={layout.direction}
-          data-align={layout.verticalAlignment || 'start'}
-          data-justify={layout.horizontalAlignment || 'start'}
-          style={{ ...containerStyle, position: 'relative', zIndex: 2 }}>
-          {comps.length === 0 ? (
-            <div style={{ color: '#888', textAlign: 'center', padding: '48px 0' }}>Empty section — no components yet.</div>
-          ) : (
-            comps.map((c: any) => <ComponentRenderer key={String(c.id || c.componentId || Math.random())} c={c} />)
+          ref={sectionRef as any}
+          className={classNames.join(' ')}
+          style={{ ...style, ...inlineAnimStyle }}>
+          {/* Backdrop overlay */}
+          {overlayFilterStr && (
+            <div
+              className="dynamic-section-backdrop"
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                zIndex: 1,
+                backgroundColor: 'rgba(255,255,255,0.06)',
+                backdropFilter: overlayFilterStr,
+                WebkitBackdropFilter: overlayFilterStr as any,
+                pointerEvents: 'none',
+                borderTopLeftRadius: (s?.style?.borderRadius?.topLeft ?? undefined) !== undefined ? `${s.style.borderRadius.topLeft}px` : undefined,
+                borderTopRightRadius: (s?.style?.borderRadius?.topRight ?? undefined) !== undefined ? `${s.style.borderRadius.topRight}px` : undefined,
+                borderBottomRightRadius: (s?.style?.borderRadius?.bottomRight ?? undefined) !== undefined ? `${s.style.borderRadius.bottomRight}px` : undefined,
+                borderBottomLeftRadius: (s?.style?.borderRadius?.bottomLeft ?? undefined) !== undefined ? `${s.style.borderRadius.bottomLeft}px` : undefined,
+              }}
+            />
           )}
-        </div>
-      </section>
-    );
+          <div
+            className="dynamic-section-container"
+            data-section-id={id}
+            data-width={layout.containerWidth || 'contained'}
+            data-type={layout.type}
+            data-direction={layout.direction}
+            data-align={layout.verticalAlignment || 'start'}
+            data-justify={layout.horizontalAlignment || 'start'}
+            style={{ ...containerStyle, position: 'relative', zIndex: 2 }}>
+            {comps.length === 0 ? (
+              <div style={{ color: '#888', textAlign: 'center', padding: '48px 0' }}>Empty section — no components yet.</div>
+            ) : (
+              comps.map((c: any) => <ComponentRenderer key={String(c.id || c.componentId || Math.random())} c={c} />)
+            )}
+          </div>
+        </section>
+      );
+    }
+
+    return animatedSection;
   };
 
   // Prefetch category-based products if components require them

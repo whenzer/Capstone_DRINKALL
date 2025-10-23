@@ -548,20 +548,92 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
                   <div>
                     <label>Easing / Curve</label>
-                    <input
-                      type="text"
-                      placeholder="ease, ease-in-out, cubic-bezier(...)"
+                    <select
                       value={comp.animation?.engineConfig?.easing || ''}
                       onChange={(e) => updateComponentById(comp.id, (c) => ({ ...c, animation: { ...(c.animation || {}), engineConfig: { ...(c.animation?.engineConfig || {}), easing: e.target.value } } }))}
-                    />
+                    >
+                      <option value="">Default</option>
+                      <optgroup label="CSS Easing">
+                        <option value="ease">ease</option>
+                        <option value="ease-in">ease-in</option>
+                        <option value="ease-out">ease-out</option>
+                        <option value="ease-in-out">ease-in-out</option>
+                        <option value="linear">linear</option>
+                      </optgroup>
+                      <optgroup label="Cubic Bezier">
+                        <option value="cubic-bezier(0.25, 0.46, 0.45, 0.94)">easeOutBack</option>
+                        <option value="cubic-bezier(0.68, -0.55, 0.265, 1.55)">easeInBack</option>
+                        <option value="cubic-bezier(0.175, 0.885, 0.32, 1.275)">easeInOutBack</option>
+                        <option value="cubic-bezier(0.6, -0.28, 0.735, 0.045)">easeInCirc</option>
+                        <option value="cubic-bezier(0.075, 0.82, 0.165, 1)">easeOutCirc</option>
+                        <option value="cubic-bezier(0.785, 0.135, 0.15, 0.86)">easeInOutCirc</option>
+                      </optgroup>
+                      <optgroup label="Power">
+                        <option value="cubic-bezier(0.55, 0.055, 0.675, 0.19)">easeInCubic</option>
+                        <option value="cubic-bezier(0.215, 0.61, 0.355, 1)">easeOutCubic</option>
+                        <option value="cubic-bezier(0.645, 0.045, 0.355, 1)">easeInOutCubic</option>
+                        <option value="cubic-bezier(0.895, 0.03, 0.685, 0.22)">easeInQuart</option>
+                        <option value="cubic-bezier(0.165, 0.84, 0.44, 1)">easeOutQuart</option>
+                        <option value="cubic-bezier(0.77, 0, 0.175, 1)">easeInOutQuart</option>
+                      </optgroup>
+                    </select>
                   </div>
                   <div>
-                    <label>Damping / Tension</label>
+                    <label>Damping</label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <input
+                        type="range"
+                        min={0}
+                        max={50}
+                        step={1}
+                        value={Number(comp.animation?.engineConfig?.damping) || 10}
+                        onChange={(e) => updateComponentById(comp.id, (c) => ({ ...c, animation: { ...(c.animation || {}), engineConfig: { ...(c.animation?.engineConfig || {}), damping: e.target.value } } }))}
+                        style={{ flex: 1 }}
+                      />
+                      <span style={{ minWidth: 30, textAlign: 'right' }}>{Number(comp.animation?.engineConfig?.damping) || 10}</span>
+                    </div>
+                  </div>
+                  <div>
+                    <label>Stiffness</label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <input
+                        type="range"
+                        min={0}
+                        max={500}
+                        step={10}
+                        value={Number(comp.animation?.engineConfig?.stiffness) || 100}
+                        onChange={(e) => updateComponentById(comp.id, (c) => ({ ...c, animation: { ...(c.animation || {}), engineConfig: { ...(c.animation?.engineConfig || {}), stiffness: e.target.value } } }))}
+                        style={{ flex: 1 }}
+                      />
+                      <span style={{ minWidth: 30, textAlign: 'right' }}>{Number(comp.animation?.engineConfig?.stiffness) || 100}</span>
+                    </div>
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginTop: 8 }}>
+                  <div>
+                    <label>Mass</label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <input
+                        type="range"
+                        min={0.1}
+                        max={5}
+                        step={0.1}
+                        value={Number(comp.animation?.engineConfig?.mass) || 1}
+                        onChange={(e) => updateComponentById(comp.id, (c) => ({ ...c, animation: { ...(c.animation || {}), engineConfig: { ...(c.animation?.engineConfig || {}), mass: e.target.value } } }))}
+                        style={{ flex: 1 }}
+                      />
+                      <span style={{ minWidth: 30, textAlign: 'right' }}>{Number(comp.animation?.engineConfig?.mass) || 1}</span>
+                    </div>
+                  </div>
+                  <div>
+                    <label>Velocity</label>
                     <input
-                      type="text"
-                      placeholder="damping / tension"
-                      value={String(comp.animation?.engineConfig?.damping ?? '')}
-                      onChange={(e) => updateComponentById(comp.id, (c) => ({ ...c, animation: { ...(c.animation || {}), engineConfig: { ...(c.animation?.engineConfig || {}), damping: e.target.value } } }))}
+                      type="number"
+                      min={0}
+                      step={0.1}
+                      placeholder="velocity"
+                      value={comp.animation?.engineConfig?.velocity || ''}
+                      onChange={(e) => updateComponentById(comp.id, (c) => ({ ...c, animation: { ...(c.animation || {}), engineConfig: { ...(c.animation?.engineConfig || {}), velocity: e.target.value } } }))}
                     />
                   </div>
                   <div>
@@ -574,6 +646,17 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
                     </select>
                   </div>
                 </div>
+                {comp.animation.engine === 'lottie' && (
+                  <div style={{ marginTop: 8 }}>
+                    <label>Lottie File URL</label>
+                    <input
+                      type="text"
+                      placeholder="https://example.com/animation.json"
+                      value={comp.animation?.engineConfig?.lottieFile || ''}
+                      onChange={(e) => updateComponentById(comp.id, (c) => ({ ...c, animation: { ...(c.animation || {}), engineConfig: { ...(c.animation?.engineConfig || {}), lottieFile: e.target.value } } }))}
+                    />
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -1336,11 +1419,93 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
               <div>
                 <label>Easing / Curve</label>
-                <input type="text" placeholder="ease, ease-in-out, cubic-bezier(...)" value={section.animation?.engineConfig?.easing || ''} onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), engineConfig: { ...(section.animation?.engineConfig || {}), easing: e.target.value } } })} />
+                <select
+                  value={section.animation?.engineConfig?.easing || ''}
+                  onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), engineConfig: { ...(section.animation?.engineConfig || {}), easing: e.target.value } } })}
+                >
+                  <option value="">Default</option>
+                  <optgroup label="CSS Easing">
+                    <option value="ease">ease</option>
+                    <option value="ease-in">ease-in</option>
+                    <option value="ease-out">ease-out</option>
+                    <option value="ease-in-out">ease-in-out</option>
+                    <option value="linear">linear</option>
+                  </optgroup>
+                  <optgroup label="Cubic Bezier">
+                    <option value="cubic-bezier(0.25, 0.46, 0.45, 0.94)">easeOutBack</option>
+                    <option value="cubic-bezier(0.68, -0.55, 0.265, 1.55)">easeInBack</option>
+                    <option value="cubic-bezier(0.175, 0.885, 0.32, 1.275)">easeInOutBack</option>
+                    <option value="cubic-bezier(0.6, -0.28, 0.735, 0.045)">easeInCirc</option>
+                    <option value="cubic-bezier(0.075, 0.82, 0.165, 1)">easeOutCirc</option>
+                    <option value="cubic-bezier(0.785, 0.135, 0.15, 0.86)">easeInOutCirc</option>
+                  </optgroup>
+                  <optgroup label="Power">
+                    <option value="cubic-bezier(0.55, 0.055, 0.675, 0.19)">easeInCubic</option>
+                    <option value="cubic-bezier(0.215, 0.61, 0.355, 1)">easeOutCubic</option>
+                    <option value="cubic-bezier(0.645, 0.045, 0.355, 1)">easeInOutCubic</option>
+                    <option value="cubic-bezier(0.895, 0.03, 0.685, 0.22)">easeInQuart</option>
+                    <option value="cubic-bezier(0.165, 0.84, 0.44, 1)">easeOutQuart</option>
+                    <option value="cubic-bezier(0.77, 0, 0.175, 1)">easeInOutQuart</option>
+                  </optgroup>
+                </select>
               </div>
               <div>
-                <label>Damping / Tension</label>
-                <input type="text" placeholder="damping / tension" value={String(section.animation?.engineConfig?.damping ?? '')} onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), engineConfig: { ...(section.animation?.engineConfig || {}), damping: e.target.value } } })} />
+                <label>Damping</label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <input
+                    type="range"
+                    min={0}
+                    max={50}
+                    step={1}
+                    value={Number(section.animation?.engineConfig?.damping) || 10}
+                    onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), engineConfig: { ...(section.animation?.engineConfig || {}), damping: e.target.value } } })}
+                    style={{ flex: 1 }}
+                  />
+                  <span style={{ minWidth: 30, textAlign: 'right' }}>{Number(section.animation?.engineConfig?.damping) || 10}</span>
+                </div>
+              </div>
+              <div>
+                <label>Stiffness</label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <input
+                    type="range"
+                    min={0}
+                    max={500}
+                    step={10}
+                    value={Number(section.animation?.engineConfig?.stiffness) || 100}
+                    onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), engineConfig: { ...(section.animation?.engineConfig || {}), stiffness: e.target.value } } })}
+                    style={{ flex: 1 }}
+                  />
+                  <span style={{ minWidth: 30, textAlign: 'right' }}>{Number(section.animation?.engineConfig?.stiffness) || 100}</span>
+                </div>
+              </div>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginTop: 8 }}>
+              <div>
+                <label>Mass</label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <input
+                    type="range"
+                    min={0.1}
+                    max={5}
+                    step={0.1}
+                    value={Number(section.animation?.engineConfig?.mass) || 1}
+                    onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), engineConfig: { ...(section.animation?.engineConfig || {}), mass: e.target.value } } })}
+                    style={{ flex: 1 }}
+                  />
+                  <span style={{ minWidth: 30, textAlign: 'right' }}>{Number(section.animation?.engineConfig?.mass) || 1}</span>
+                </div>
+              </div>
+              <div>
+                <label>Velocity</label>
+                <input
+                  type="number"
+                  min={0}
+                  step={0.1}
+                  placeholder="velocity"
+                  value={section.animation?.engineConfig?.velocity || ''}
+                  onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), engineConfig: { ...(section.animation?.engineConfig || {}), velocity: e.target.value } } })}
+                />
               </div>
               <div>
                 <label>Loop</label>
@@ -1352,6 +1517,17 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
                 </select>
               </div>
             </div>
+            {section.animation.engine === 'lottie' && (
+              <div style={{ marginTop: 8 }}>
+                <label>Lottie File URL</label>
+                <input
+                  type="text"
+                  placeholder="https://example.com/animation.json"
+                  value={section.animation?.engineConfig?.lottieFile || ''}
+                  onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), engineConfig: { ...(section.animation?.engineConfig || {}), lottieFile: e.target.value } } })}
+                />
+              </div>
+            )}
           </div>
         )}
       </div>
