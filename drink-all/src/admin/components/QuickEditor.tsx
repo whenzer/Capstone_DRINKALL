@@ -920,6 +920,7 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
               type={comp.type}
               value={comp.props || {}}
               onChange={(value) => updatePropsById(comp.id, value)}
+              onAddChild={() => setChildChooserFor(comp.id)}
             />
           )}
         </div>
@@ -1317,6 +1318,32 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
       {/* Section Common Styling */}
       <div className="editor-group">
         <h4>Section Styling</h4>
+        <div className="editor-row" style={{ alignItems: 'center', gap: 8 }}>
+          <label style={{ minWidth: 100 }}>Height Mode</label>
+          <select
+            value={section?.heightMode || (typeof section?.height === 'number' ? (section.height === 0 ? 'auto' : (section.height === -1 ? 'full' : 'fixed')) : 'fixed')}
+            onChange={(e) => onUpdate({ heightMode: e.target.value as any })}
+            style={{ width: 160 }}
+          >
+            <option value="auto">Auto (content-driven)</option>
+            <option value="fixed">Fixed (px)</option>
+            <option value="full">Full (100vh)</option>
+          </select>
+        </div>
+
+        {((section?.heightMode || (typeof section?.height === 'number' ? (section.height === 0 ? 'auto' : (section.height === -1 ? 'full' : 'fixed')) : 'fixed')) === 'fixed') && (
+          <div className="editor-row" style={{ alignItems: 'center', gap: 8, marginTop: 8 }}>
+            <label style={{ minWidth: 100 }}>Height (px)</label>
+            <input
+              type="number"
+              value={typeof section?.height === 'number' ? section.height : 720}
+              onChange={(e) => onUpdate({ height: Number(e.target.value) })}
+              min={0}
+              max={2000}
+              style={{ width: 120 }}
+            />
+          </div>
+        )}
         {/* Section Margin */}
         <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'auto repeat(4, 1fr)', alignItems: 'center', gap: 8 }}>
           <label style={{ minWidth: 100 }}>Margin</label>

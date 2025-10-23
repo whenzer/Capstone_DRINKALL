@@ -8,9 +8,10 @@ interface GenericEditorProps {
   type: string;
   value: Record<string, any>;
   onChange: (value: Record<string, any>) => void;
+  onAddChild?: () => void;
 }
 
-const GenericEditor: React.FC<GenericEditorProps> = ({ type, value, onChange }) => {
+const GenericEditor: React.FC<GenericEditorProps> = ({ type, value, onChange, onAddChild }) => {
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   // Product picker state (used when component has a `productId` property)
@@ -59,8 +60,15 @@ const GenericEditor: React.FC<GenericEditorProps> = ({ type, value, onChange }) 
 
   return (
     <div className="generic-editor">
-      <div className="editor-header">
-        <h3>{definition.label}</h3>
+      <div className="editor-header" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <h3 style={{ margin: 0 }}>{definition.label}</h3>
+        <div style={{ marginLeft: 'auto' }}>
+          {onAddChild && (
+            <button type="button" className="btn-secondary" onClick={() => onAddChild()}>
+              + Add Child
+            </button>
+          )}
+        </div>
       </div>
       
       <div className="editor-properties">

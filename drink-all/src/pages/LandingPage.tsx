@@ -258,12 +258,19 @@ const LandingPage: React.FC = () => {
   const SectionView: React.FC<{ s: any; idx: number }> = ({ s, idx }) => {
     const id = String(s.id || s.sectionId || idx);
     const bg = s?.background || {};
-    const sectionHeight = (typeof s.height === 'number' ? s.height : 720);
+    // Height handling: support new heightMode if present, otherwise fall back to legacy numeric height
+    const inferredMode = s?.heightMode || (typeof s.height === 'number' ? (s.height === 0 ? 'auto' : (s.height === -1 ? 'full' : 'fixed')) : 'fixed');
+    const fixedHeight = typeof s.height === 'number' ? s.height : 720;
+    let heightStyle: string | number | undefined;
+    if (inferredMode === 'auto') heightStyle = undefined;
+    else if (inferredMode === 'full') heightStyle = '100vh';
+    else heightStyle = fixedHeight;
+
     const style: React.CSSProperties = (bg.mode === 'image' && bg.image) ? {
       backgroundImage: `url(${bg.image})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat',
-      position: 'relative', height: sectionHeight
+      position: 'relative', ...(heightStyle !== undefined ? { height: heightStyle } : {})
     } : {
-      background: bg.color || '#f5f5f5', position: 'relative', height: sectionHeight
+      background: bg.color || '#f5f5f5', position: 'relative', ...(heightStyle !== undefined ? { height: heightStyle } : {})
     };
     // Section-level common styling: border radius, border, margin, box shadow, backdrop filter
     if (s?.style?.borderRadius) {
