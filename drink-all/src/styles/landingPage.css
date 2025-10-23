@@ -25,14 +25,14 @@
   --font-weight-extrabold: 800;
   
   /* Spacing system */
-  /* --spacing-xs: 4px;
+  --spacing-xs: 4px;
   --spacing-sm: 8px;
   --spacing-md: 16px;
   --spacing-lg: 24px;
   --spacing-xl: 32px;
   --spacing-2xl: 48px;
   --spacing-3xl: 64px;
-  --spacing-4xl: 96px; */
+  --spacing-4xl: 96px;
   
   /* Border radius */
   --radius-sm: 4px;
@@ -1223,23 +1223,3 @@ body {
 .lp-modal-body > div { margin-bottom: 8px; }
 .lp-modal-body .review-list > div { padding: 10px; border-radius: 8px; background: rgba(0,0,0,0.03); }
 .lp-modal-body .review-list { display: grid; gap: 8px; }
-
-/* Admin helper: override .square container background to red for preview */
-.square {
-  min-height: 160px;
-}
-
-.square .container-component > div:first-child {
-  background: red !important;
-  background-image: none !important;
-}
-
-.square .container-component > div:first-child {
-  background: red !important;
-  background-image: none !important;
-}
-
-.box .container-component > div:first-child {
-  background: blue !important;
-  background-image: none !important;
-}
