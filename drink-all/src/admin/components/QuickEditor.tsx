@@ -456,6 +456,27 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
                   placeholder="1 or infinite"
                 />
               </div>
+              <div>
+                <label>Engine</label>
+                <select
+                  value={comp.animation?.engine || ''}
+                  onChange={(e) => {
+                    const engine = e.target.value || undefined;
+                    const curr = comp.animation || {};
+                    const next = { ...curr, engine, engineConfig: curr.engineConfig || {} };
+                    updateComponentById(comp.id, (c) => ({ ...c, animation: next }));
+                  }}
+                >
+                  <option value="">Default (CSS/JS)</option>
+                  <option value="framer-motion">Framer Motion</option>
+                  <option value="react-spring">React Spring</option>
+                  <option value="gsap">GSAP</option>
+                  <option value="motionone">Motion One</option>
+                  <option value="lottie">Lottie (Lottie files)</option>
+                  <option value="animejs">anime.js</option>
+                  <option value="react-transition-group">React Transition Group</option>
+                </select>
+              </div>
             </div>
 
             {/* Component animation triggers */}
@@ -519,6 +540,42 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
                 </label>
               </div>
             </div>
+
+            {/* Engine-specific quick options (safe UI only - stored in animation.engineConfig) */}
+            {comp?.animation?.engine && (
+              <div className="editor-group" style={{ marginTop: 8 }}>
+                <h5 style={{ margin: '6px 0 8px' }}>Engine: {comp.animation.engine}</h5>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+                  <div>
+                    <label>Easing / Curve</label>
+                    <input
+                      type="text"
+                      placeholder="ease, ease-in-out, cubic-bezier(...)"
+                      value={comp.animation?.engineConfig?.easing || ''}
+                      onChange={(e) => updateComponentById(comp.id, (c) => ({ ...c, animation: { ...(c.animation || {}), engineConfig: { ...(c.animation?.engineConfig || {}), easing: e.target.value } } }))}
+                    />
+                  </div>
+                  <div>
+                    <label>Damping / Tension</label>
+                    <input
+                      type="text"
+                      placeholder="damping / tension"
+                      value={String(comp.animation?.engineConfig?.damping ?? '')}
+                      onChange={(e) => updateComponentById(comp.id, (c) => ({ ...c, animation: { ...(c.animation || {}), engineConfig: { ...(c.animation?.engineConfig || {}), damping: e.target.value } } }))}
+                    />
+                  </div>
+                  <div>
+                    <label>Loop</label>
+                    <select value={String(comp.animation?.engineConfig?.loop ?? '')} onChange={(e) => updateComponentById(comp.id, (c) => ({ ...c, animation: { ...(c.animation || {}), engineConfig: { ...(c.animation?.engineConfig || {}), loop: e.target.value } } }))}>
+                      <option value="">none</option>
+                      <option value="true">true</option>
+                      <option value="false">false</option>
+                      <option value="infinite">infinite</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Spacing: Margin & Padding */}
@@ -1193,6 +1250,22 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
             </select>
           </div>
           <div>
+            <label>Engine</label>
+            <select
+              value={section?.animation?.engine || ''}
+              onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), engine: e.target.value || undefined, engineConfig: section.animation?.engineConfig || {} } })}
+            >
+              <option value="">Default (CSS/JS)</option>
+              <option value="framer-motion">Framer Motion</option>
+              <option value="react-spring">React Spring</option>
+              <option value="gsap">GSAP</option>
+              <option value="motionone">Motion One</option>
+              <option value="lottie">Lottie (Lottie files)</option>
+              <option value="animejs">anime.js</option>
+              <option value="react-transition-group">React Transition Group</option>
+            </select>
+          </div>
+          <div>
             <label>Duration (s)</label>
             <input
               type="number"
@@ -1257,6 +1330,30 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
             </label>
           </div>
         </div>
+        {section?.animation?.engine && (
+          <div className="editor-group" style={{ marginTop: 8 }}>
+            <h5 style={{ margin: '6px 0 8px' }}>Engine: {section.animation.engine}</h5>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+              <div>
+                <label>Easing / Curve</label>
+                <input type="text" placeholder="ease, ease-in-out, cubic-bezier(...)" value={section.animation?.engineConfig?.easing || ''} onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), engineConfig: { ...(section.animation?.engineConfig || {}), easing: e.target.value } } })} />
+              </div>
+              <div>
+                <label>Damping / Tension</label>
+                <input type="text" placeholder="damping / tension" value={String(section.animation?.engineConfig?.damping ?? '')} onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), engineConfig: { ...(section.animation?.engineConfig || {}), damping: e.target.value } } })} />
+              </div>
+              <div>
+                <label>Loop</label>
+                <select value={String(section.animation?.engineConfig?.loop ?? '')} onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), engineConfig: { ...(section.animation?.engineConfig || {}), loop: e.target.value } } })}>
+                  <option value="">none</option>
+                  <option value="true">true</option>
+                  <option value="false">false</option>
+                  <option value="infinite">infinite</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Section Corner Radius */}
