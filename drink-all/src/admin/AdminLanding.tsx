@@ -62,6 +62,7 @@ type Section = {
   name?: string;
   background?: { mode?: 'color'|'image'; color?: string; image?: string|null };
   height?: number;
+  heightMode?: 'auto' | 'fixed' | 'full';
   components?: Array<any>;
   layout: SectionLayout;
   style?: SectionStyle;
@@ -139,6 +140,8 @@ const AdminLanding: React.FC = () => {
     name: typeof s.name === 'string' ? s.name : '',
     background: s.background && typeof s.background === 'object' ? s.background : { mode: 'color', color: '#f5f5f5', image: null },
     height: typeof s.height === 'number' ? s.height : 720,
+    // carry forward optional heightMode (auto|fixed|full) if present
+    ...(typeof s.heightMode === 'string' ? { heightMode: s.heightMode } : {}),
     components: Array.isArray(s.components) ? s.components : [],
     layout: normalizeLayout(s.layout),
     style: {
@@ -296,6 +299,7 @@ const AdminLanding: React.FC = () => {
         name: s.name || '',
         background: s.background || { mode: 'color', color: '#f5f5f5', image: null },
         height: typeof s.height === 'number' ? s.height : 720,
+        ...(s.heightMode ? { heightMode: s.heightMode } : {}),
         components: Array.isArray(s.components) ? s.components : [],
         layout: { ...DEFAULT_LAYOUT, ...(s.layout || {}) },
         style: { ...DEFAULT_STYLE, ...(s.style || {}) }

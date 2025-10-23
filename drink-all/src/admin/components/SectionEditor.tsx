@@ -26,6 +26,8 @@ export interface SectionConfig {
     verticalAlignment: 'top' | 'center' | 'bottom';
     horizontalAlignment: 'left' | 'center' | 'right';
   };
+  // height: when mode is 'fixed' this is px value; when 'auto' ignored; when 'full' renders 100vh
+  heightMode?: 'auto' | 'fixed' | 'full';
   height: number;
 }
 
@@ -60,16 +62,28 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ section, onUpdate 
             onChange={(e) => handleChange('name', e.target.value)}
           />
         </div>
+
         <div className="editor-field">
-          <label>Height (px)</label>
-          <input 
-            type="number" 
-            value={section.height} 
-            onChange={(e) => handleChange('height', Number(e.target.value))}
-            min={0}
-            max={2000}
-          />
+          <label>Height Mode</label>
+          <select value={section.heightMode || (section.height === 0 ? 'auto' : section.height === -1 ? 'full' : 'fixed')} onChange={(e) => handleChange('heightMode', e.target.value as any)}>
+            <option value="auto">Auto (content-driven)</option>
+            <option value="fixed">Fixed (px)</option>
+            <option value="full">Full (100vh)</option>
+          </select>
         </div>
+
+        {((section.heightMode || (section.height === 0 ? 'auto' : section.height === -1 ? 'full' : 'fixed')) === 'fixed') && (
+          <div className="editor-field">
+            <label>Height (px)</label>
+            <input 
+              type="number" 
+              value={section.height} 
+              onChange={(e) => handleChange('height', Number(e.target.value))}
+              min={0}
+              max={2000}
+            />
+          </div>
+        )}
       </div>
 
       <div className="editor-group">

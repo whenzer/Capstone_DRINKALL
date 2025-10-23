@@ -4,8 +4,6 @@ This template provides a minimal setup to get React working in Vite with HMR and
 
 Currently, two official plugins are available:
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
 
 ## React Compiler
 
@@ -43,6 +41,21 @@ export default defineConfig([
 ])
 ```
 
+## Fixing native Rollup optional dependency errors
+
+If you see an error like "Cannot find module @rollup/rollup-linux-x64-gnu" during `npm install` or when building on your machine or on Vercel, npm may have attempted to install optional native bindings for Rollup. A simple workaround is to disable optional dependencies for the client install.
+
+Recommended steps (PowerShell):
+
+```powershell
+# from the project root (drink-all)
+Remove-Item -Recurse -Force node_modules
+Remove-Item -Force package-lock.json
+# ensure .npmrc contains `optional=false` (this repo includes it)
+npm install
+```
+
+This will skip optional native install attempts and avoid the rollup native module error. On CI (Vercel) you can also configure the build to run `npm ci` in a clean environment with the repository's `.npmrc` in place.
 You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
 
 ```js

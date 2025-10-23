@@ -10,7 +10,8 @@ const createButtonRenderer = (props: any) => {
     fontSize: `${props.fontSize || 16}px`,
     fontFamily: props.fontFamily || 'inherit',
     fontWeight: props.fontWeight || '500',
-    borderRadius: props.borderRadius || 4,
+    // Support per-corner radii via props.style.borderRadius as well as legacy props.borderRadius
+    borderRadius: props.borderRadius ?? 4,
     border: props.borderWidth ? `${props.borderWidth}px solid ${props.borderColor || '#000000'}` : 'none',
     cursor: 'pointer',
     textDecoration: 'none',
@@ -20,9 +21,24 @@ const createButtonRenderer = (props: any) => {
     minWidth: props.minWidth || 120
   };
 
+  // If per-corner radii are provided on props.style.borderRadius, apply them explicitly
+  const br = props?.style?.borderRadius || {};
+  if (br && (br.topLeft || br.topRight || br.bottomRight || br.bottomLeft)) {
+    (style as any).borderTopLeftRadius = typeof br.topLeft === 'number' ? `${br.topLeft}px` : undefined;
+    (style as any).borderTopRightRadius = typeof br.topRight === 'number' ? `${br.topRight}px` : undefined;
+    (style as any).borderBottomRightRadius = typeof br.bottomRight === 'number' ? `${br.bottomRight}px` : undefined;
+    (style as any).borderBottomLeftRadius = typeof br.bottomLeft === 'number' ? `${br.bottomLeft}px` : undefined;
+  }
+
   const content = (
     <div style={style}>
-      {props.text || 'Click me'}
+      {/* If children are provided (editor-added components), render them. Otherwise render the text label. */}
+      {props.children && React.Children.count(props.children) > 0 ? (
+        // Render children as-is (they will already be DynamicComponent instances)
+        React.createElement(React.Fragment, null, props.children)
+      ) : (
+        props.text || 'Click me'
+      )}
     </div>
   );
 
@@ -32,7 +48,8 @@ const createButtonRenderer = (props: any) => {
         href={props.url}
         target={props.openInNewTab ? '_blank' : '_self'}
         rel={props.openInNewTab ? 'noopener noreferrer' : undefined}
-        style={{ textDecoration: 'none' }}
+        // Ensure anchor carries same display and border radius so children and backgrounds clip correctly
+        style={{ textDecoration: 'none', display: 'inline-block', borderRadius: style.borderRadius, overflow: 'hidden' }}
       >
         {content}
       </a>
