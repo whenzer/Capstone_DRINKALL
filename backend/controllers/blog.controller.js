@@ -4,7 +4,7 @@ import cloudinary from '../config/cloudinary.js';
 
 export const getAllBlogs = async (req, res) => {
     try {
-        const blogs = await Blog.find().populate('author', 'firstname lastname').populate('product', 'name image price');
+        const blogs = await Blog.find().populate('author', 'firstname lastname').populate('product', 'name image price').populate('comments.user', 'firstname lastname').populate('likes', 'firstname lastname').populate('dislikes', 'firstname lastname');
         res.status(200).json({ success: true, data: blogs });
     }
     catch (error) {
@@ -121,7 +121,7 @@ export const deleteBlog = async (req, res) => {
         }
 
         // Only the author or an admin may delete
-        const isAuthor = blog.author && String(blog.author) === String(req.user.id);
+        const isAuthor = blog.author && String(blog.author) === String(req.user._id);
         const isAdmin = req.user && req.user.role === 'admin';
         if (!isAuthor && !isAdmin) {
             return res.status(403).json({ success: false, message: "Unauthorized" });
@@ -142,7 +142,7 @@ export const addComment = async (req, res) => {
         if (!blog) {
             return res.status(404).json({ success: false, message: "Blog not found" });
         }
-        blog.comments.push({ user: req.user.id, comment });
+        blog.comments.push({ user: req.user._id, comment });
         await blog.save();
         res.status(200).json({ success: true, message: "Comment added successfully", blog });
     } catch (error) {
@@ -157,11 +157,11 @@ export const likeBlog = async (req, res) => {
         if (!blog) {
             return res.status(404).json({ success: false, message: "Blog not found" });
         }
-        if (blog.likes.includes(req.user.id)) {
+        if (blog.likes.includes(req.user._id)) {
             return res.status(400).json({ success: false, message: "You have already liked this blog" });
         }
-        blog.likes.push(req.user.id);
-        blog.dislikes = blog.dislikes.filter(userId => userId.toString() !== req.user.id);
+        blog.likes.push(req.user._id);
+        blog.dislikes = blog.dislikes.filter(userId => userId.toString() !== req.user._id);
         await blog.save();
         res.status(200).json({ success: true, message: "Blog liked successfully", blog });
     } catch (error) {
@@ -176,11 +176,11 @@ export const dislikeBlog = async (req, res) => {
         if (!blog) {
             return res.status(404).json({ success: false, message: "Blog not found" });
         }
-        if (blog.dislikes.includes(req.user.id)) {
+        if (blog.dislikes.includes(req.user._id)) {
             return res.status(400).json({ success: false, message: "You have already disliked this blog" });
         }
-        blog.dislikes.push(req.user.id);
-        blog.likes = blog.likes.filter(userId => userId.toString() !== req.user.id);
+        blog.dislikes.push(req.user._id);
+        blog.likes = blog.likes.filter(userId => userId.toString() !== req.user._id);
         await blog.save();
         res.status(200).json({ success: true, message: "Blog disliked successfully", blog });
     } catch (error) {
@@ -195,7 +195,7 @@ export const unlikeBlog = async (req, res) => {
         if (!blog) {
             return res.status(404).json({ success: false, message: "Blog not found" });
         }
-        blog.likes = blog.likes.filter(userId => userId.toString() !== req.user.id);
+        blog.likes = blog.likes.filter(userId => userId.toString() !== req.user._id);
         await blog.save();
         res.status(200).json({ success: true, message: "Blog unliked successfully", blog });
     }
@@ -211,7 +211,7 @@ export const undislikeBlog = async (req, res) => {
         if (!blog) {
             return res.status(404).json({ success: false, message: "Blog not found" });
         }
-        blog.dislikes = blog.dislikes.filter(userId => userId.toString() !== req.user.id);
+        blog.dislikes = blog.dislikes.filter(userId => userId.toString() !== req.user._id);
         await blog.save();
         res.status(200).json({ success: true, message: "Blog undisliked successfully", blog });
     } catch (error) {
@@ -230,7 +230,12 @@ export const deleteComment = async (req, res) => {
         if (!comment) {
             return res.status(404).json({ success: false, message: "Comment not found" });
         }
-        comment.remove();
+        const isCommentAuthor = comment.user && String(comment.user) === String(req.user._id);
+        const isAdmin = req.user && req.user.role === 'admin';
+        if (!isCommentAuthor && !isAdmin) {
+            return res.status(403).json({ success: false, message: "Unauthorized" });
+        }
+        comment.deleteOne();
         await blog.save();
         res.status(200).json({ success: true, message: "Comment deleted successfully", blog });
     } catch (error) {
