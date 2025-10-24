@@ -221,6 +221,12 @@
   margin-bottom: 1rem;
 }
 
+.unit-display {
+  color: #d4af37;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
 .measurement-input {
   display: flex;
   align-items: center;

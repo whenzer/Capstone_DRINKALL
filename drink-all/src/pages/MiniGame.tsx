@@ -10,7 +10,7 @@ import '../styles/miniGame.css';
 interface Recipe {
   id: string;
   title: string;
-  ingredients: Array<{ name: string; measure: string }>;
+  ingredients: Array<{ name: string; measure: number; unit: string }>;
   postType: 'Recipe';
 }
 
@@ -101,13 +101,6 @@ const MiniGame: React.FC = () => {
     }));
   };
 
-  const toggleHints = () => {
-    setGameState(prev => ({
-      ...prev,
-      showHints: !prev.showHints
-    }));
-  };
-
   const createParticles = (colorOrCount: string | number, countOrX: number = 10, x?: number, y?: number) => {
     // Support two call signatures:
     //  - createParticles(color: string, count?: number)
@@ -154,12 +147,11 @@ const MiniGame: React.FC = () => {
 
     let correctCount = 0;
     currentIngredients.forEach(ingredient => {
-      const userAnswer = gameState.userAnswers[ingredient.name]?.toLowerCase().trim();
-      const correctAnswer = ingredient.measure?.toLowerCase().trim();
+      const userAnswer = parseFloat(gameState.userAnswers[ingredient.name]?.trim() || '0');
+      const correctAnswer = ingredient.measure;
 
-      // Simple matching - could be improved with more sophisticated comparison
-      if (userAnswer === correctAnswer ||
-          userAnswer?.replace(/\s+/g, '') === correctAnswer?.replace(/\s+/g, '')) {
+      // Compare numbers with small tolerance for floating point
+      if (Math.abs(userAnswer - correctAnswer) < 0.01) {
         correctCount++;
       }
     });
@@ -399,10 +391,11 @@ const MiniGame: React.FC = () => {
                   <div className="hints-content">
                     <h4>💡 Measurement Hints:</h4>
                     <ul>
-                      <li>Common measurements: oz (ounces), cup, tbsp (tablespoon), tsp (teaspoon)</li>
+                      <li>The unit is already shown next to each ingredient - just enter the number!</li>
+                      <li>Common measurements: oz (ounces), cup, tbsp (tablespoon), tsp (teaspoon), ml</li>
                       <li>Liquors are often measured in ounces (oz)</li>
                       <li>Sweeteners and juices are often in ounces or cups</li>
-                      <li>Check your spelling and use abbreviations!</li>
+                      <li>Use decimals for precise measurements (e.g., 0.5, 1.25)</li>
                     </ul>
                   </div>
                 </motion.div>
@@ -417,21 +410,24 @@ const MiniGame: React.FC = () => {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.1 }}
                   >
-                    <div className="ingredient-name">{ingredient.name}</div>
+                    <div className="ingredient-name">
+                      {ingredient.name} <span className="unit-display">({ingredient.unit})</span>
+                    </div>
                     <div className="measurement-input">
                       <input
-                        type="text"
-                        placeholder="e.g., 2 oz, 1 cup, 1 tsp..."
+                        type="number"
+                        placeholder="e.g., 2, 1.5, 0.25..."
                         value={gameState.userAnswers[ingredient.name] || ''}
                         onChange={(e) => handleAnswerChange(ingredient.name, e.target.value)}
                         disabled={gameState.showResults}
                         className={gameState.showResults ? 'disabled' : ''}
+                        min="0"
+                        step="0.01"
                       />
                       {gameState.showResults && (
                         <motion.div
                           className={`result-indicator ${
-                            gameState.userAnswers[ingredient.name]?.toLowerCase().trim() ===
-                            ingredient.measure?.toLowerCase().trim()
+                            Math.abs(parseFloat(gameState.userAnswers[ingredient.name]?.trim() || '0') - ingredient.measure) < 0.01
                               ? 'correct'
                               : 'incorrect'
                           }`}
@@ -439,8 +435,7 @@ const MiniGame: React.FC = () => {
                           animate={{ scale: 1 }}
                           transition={{ delay: 0.2 }}
                           onAnimationComplete={() => {
-                            if (gameState.userAnswers[ingredient.name]?.toLowerCase().trim() ===
-                                ingredient.measure?.toLowerCase().trim()) {
+                            if (Math.abs(parseFloat(gameState.userAnswers[ingredient.name]?.trim() || '0') - ingredient.measure) < 0.01) {
                               const rect = document.querySelector(`[data-ingredient="${ingredient.name}"]`)?.getBoundingClientRect();
                               if (rect) {
                                 createParticles(8, rect.left + rect.width / 2, rect.top + rect.height / 2);
@@ -448,8 +443,7 @@ const MiniGame: React.FC = () => {
                             }
                           }}
                         >
-                          {gameState.userAnswers[ingredient.name]?.toLowerCase().trim() ===
-                           ingredient.measure?.toLowerCase().trim() ? (
+                          {Math.abs(parseFloat(gameState.userAnswers[ingredient.name]?.trim() || '0') - ingredient.measure) < 0.01 ? (
                             <FiCheck />
                           ) : (
                             <FiX />
@@ -464,7 +458,7 @@ const MiniGame: React.FC = () => {
                         animate={{ opacity: 1 }}
                         transition={{ delay: 0.3 }}
                       >
-                        Correct: {ingredient.measure}
+                        Correct: {ingredient.measure} {ingredient.unit}
                       </motion.div>
                     )}
                   </motion.div>

@@ -30,7 +30,11 @@ const blogSchema = new mongoose.Schema({
     ingredients: [
         {
             name: { type: String },
-            measure: { type: String }
+            measure: { type: Number },
+            unit: { 
+                type: String,
+                enum: ['ml', 'oz', 'tsp', 'tbsp', 'cup', 'dash', 'part', 'slice', 'wedge', 'piece', 'pinch']
+            }
         }
     ],
     author: {

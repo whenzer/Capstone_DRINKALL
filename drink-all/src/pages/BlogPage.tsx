@@ -28,7 +28,7 @@ interface BlogPost {
   postType?: 'Review' | 'Recipe' | 'Other';
   images?: string[];
   product?: any;
-  ingredients?: Array<{ name: string; measure?: string }>;
+  ingredients?: Array<{ name: string; measure: number; unit: string }>;
   userReaction?: 'like' | 'dislike' | null;
 }
 
@@ -58,7 +58,7 @@ const BlogPage: React.FC = () => {
     postType: 'Review',
     product: '',
     otherProductName: '',
-    ingredients: [] as Array<{ name: string; measure: string }> ,
+    ingredients: [] as Array<{ name: string; measure: number; unit: string }> ,
     contentHtml: '' as string,
     images: [] as string[]
   });
@@ -1081,16 +1081,41 @@ const BlogPage: React.FC = () => {
                                 className="ingredient-input"
                               />
                               <input
-                                type="text"
+                                type="number"
                                 placeholder="Amount"
                                 value={ingredient.measure || ''}
                                 onChange={(e) => {
+                                  const value = parseFloat(e.target.value) || 0;
                                   const updatedIngredients = [...(newPost.ingredients || [])];
-                                  updatedIngredients[index] = { ...ingredient, measure: e.target.value };
+                                  updatedIngredients[index] = { ...ingredient, measure: value };
                                   setNewPost({ ...newPost, ingredients: updatedIngredients });
                                 }}
                                 className="ingredient-input measure"
+                                min="0"
+                                step="0.1"
                               />
+                              <select
+                                value={ingredient.unit || ''}
+                                onChange={(e) => {
+                                  const updatedIngredients = [...(newPost.ingredients || [])];
+                                  updatedIngredients[index] = { ...ingredient, unit: e.target.value };
+                                  setNewPost({ ...newPost, ingredients: updatedIngredients });
+                                }}
+                                className="ingredient-input unit"
+                              >
+                                <option value="">Unit</option>
+                                <option value="ml">ml</option>
+                                <option value="oz">oz</option>
+                                <option value="tsp">tsp</option>
+                                <option value="tbsp">tbsp</option>
+                                <option value="cup">cup</option>
+                                <option value="dash">dash</option>
+                                <option value="part">part</option>
+                                <option value="slice">slice</option>
+                                <option value="wedge">wedge</option>
+                                <option value="piece">piece</option>
+                                <option value="pinch">pinch</option>
+                              </select>
                               <button
                                 type="button"
                                 onClick={() => {
@@ -1106,7 +1131,7 @@ const BlogPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => {
-                              const updatedIngredients = [...(newPost.ingredients || []), { name: '', measure: '' }];
+                              const updatedIngredients = [...(newPost.ingredients || []), { name: '', measure: 0, unit: '' }];
                               setNewPost({ ...newPost, ingredients: updatedIngredients });
                             }}
                             className="add-ingredient"
@@ -1396,7 +1421,7 @@ const BlogPage: React.FC = () => {
                             {ing.name ? (
                               <button className="link-like" onClick={() => ingredientClick(ing.name)}>{ing.name}</button>
                             ) : null}
-                            {ing.measure ? ` — ${ing.measure}` : ''}
+                            {ing.measure && ing.unit ? ` — ${ing.measure} ${ing.unit}` : ing.measure ? ` — ${ing.measure}` : ing.unit ? ` — ${ing.unit}` : ''}
                           </li>
                         ))}
                       </ul>
