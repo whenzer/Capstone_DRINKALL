@@ -308,6 +308,15 @@ const BlogRichTextEditor: React.FC<BlogRichTextEditorProps> = ({
   // Font size input state
   const [fontSizeValue, setFontSizeValue] = React.useState('');
 
+  // Track if editor is empty to adjust height
+  const [isEmpty, setIsEmpty] = React.useState(!value || value.trim() === '');
+
+  // Update empty state when value prop changes
+  React.useEffect(() => {
+    const isEmptyNow = !value || value.trim() === '' || value === '<p></p>';
+    setIsEmpty(isEmptyNow);
+  }, [value]);
+
   // Initialize the editor with requested extensions
   const editor = useEditor({
     extensions: [
@@ -327,10 +336,16 @@ const BlogRichTextEditor: React.FC<BlogRichTextEditorProps> = ({
       Placeholder.configure({ placeholder })
     ],
     content: value || '',
-    onUpdate: ({ editor }) => onChange(editor.getHTML()),
+    onUpdate: ({ editor }) => {
+      onChange(editor.getHTML());
+      // Update empty state based on content
+      const html = editor.getHTML();
+      const isEmptyNow = !html || html === '<p></p>' || html.trim() === '';
+      setIsEmpty(isEmptyNow);
+    },
     editorProps: {
       attributes: {
-        style: `min-height: ${minHeight}px;`,
+        style: `min-height: ${isEmpty ? Math.max(400, minHeight * 2) : minHeight}px;`,
       },
     },
   });
@@ -895,7 +910,7 @@ const BlogRichTextEditor: React.FC<BlogRichTextEditorProps> = ({
             </RichTextEditor.Toolbar>
 
             <RichTextEditor.Content
-              style={{ padding: 16, minHeight: `${Math.max(100, minHeight)}px` }}
+              style={{ padding: 16, minHeight: `${isEmpty ? Math.max(400, minHeight * 2) : Math.max(100, minHeight)}px` }}
             />
           </RichTextEditor>
           </div>
@@ -906,7 +921,7 @@ const BlogRichTextEditor: React.FC<BlogRichTextEditorProps> = ({
               placeholder={placeholder}
               defaultValue={value}
               onChange={(e) => onChange(e.target.value)}
-              style={{ width: '100%', minHeight: minHeight, padding: 12 }}
+              style={{ width: '100%', minHeight: isEmpty ? Math.max(400, minHeight * 2) : minHeight, padding: 12 }}
             />
             <div style={{ marginTop: 8, color: '#666', fontSize: 13 }}>
               Rich editor loading... using fallback textarea
