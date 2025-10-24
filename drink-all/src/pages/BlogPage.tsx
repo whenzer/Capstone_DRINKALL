@@ -3,10 +3,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { FiMessageCircle, FiShare2, FiPlus, FiX, FiUpload, FiCopy, FiCheck, FiStar, FiUser, FiSearch, FiFilter } from 'react-icons/fi';
 import { BiLike, BiDislike } from 'react-icons/bi';
 import { MdOutlineRestaurantMenu } from 'react-icons/md';
-import { RichTextEditor } from '@mantine/rte';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
 import ProductModal from '../components/ProductModal';
+import BlogRichTextEditor from '../components/BlogRichTextEditor';
 import { useNavigate } from 'react-router-dom';
 import '../styles/blog.css';
 import { useProducts } from '../utils/productContext';
@@ -945,8 +945,8 @@ const BlogPage: React.FC = () => {
                           className="modern-select"
                         >
                           <option value="">Choose a product to review...</option>
-                          {allProducts.map((product) => (
-                            <option key={product.id} value={product.id}>
+                          {allProducts.map((product, index) => (
+                            <option key={product.id || `product-${index}`} value={product.id}>
                               {product.name}
                             </option>
                           ))}
@@ -1013,26 +1013,14 @@ const BlogPage: React.FC = () => {
                     <div className="content-section">
                       <label className="section-label">Description</label>
                       <div className="editor-wrapper">
-                        <RichTextEditor
+                        <BlogRichTextEditor
                           value={newPost.description}
                           onChange={(value) => {
                             setNewPost({ ...newPost, description: value, contentHtml: value });
                             validateContent(value);
                           }}
-                          controls={[
-                            ['bold', 'italic', 'underline', 'strike'],
-                            ['h1', 'h2', 'h3', 'h4'],
-                            ['unorderedList', 'orderedList'],
-                            ['alignLeft', 'alignCenter', 'alignRight'],
-                            ['link', 'blockquote', 'code'],
-                            ['sup', 'sub'],
-                            ['clean']
-                          ]}
-                          style={{
-                            minHeight: '200px',
-                            border: contentValidation.isValid ? '1px solid var(--border-color)' : '1px solid #ef4444',
-                            borderRadius: '12px'
-                          }}
+                          placeholder="Type here..."
+                          minHeight={200}
                         />
                         {!contentValidation.isValid && (
                           <div className="validation-error">
@@ -1082,9 +1070,9 @@ const BlogPage: React.FC = () => {
                 <p>No posts found matching "{searchTerm}"</p>
               </div>
             ) : (
-              filteredPosts.map((post) => (
+              filteredPosts.map((post, index) => (
                 <motion.article
-                key={post.id}
+                key={post.id || `post-${index}`}
                 className="post-card"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
