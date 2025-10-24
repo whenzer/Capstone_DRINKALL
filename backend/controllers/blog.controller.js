@@ -54,8 +54,12 @@ export const createBlog = async (req, res) => {
         };
 
         const newBlog = new Blog(payload);
-        await newBlog.save();
-        res.status(201).json({ success: true, message: "Blog created successfully", blog: newBlog });
+        const saved = await newBlog.save();
+        // Return populated author and product so UI can render immediately
+        const populated = await Blog.findById(saved._id)
+          .populate('author', 'firstname lastname')
+          .populate('product', 'name image price');
+        res.status(201).json({ success: true, message: "Blog created successfully", blog: populated });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
     }
@@ -157,13 +161,23 @@ export const likeBlog = async (req, res) => {
         if (!blog) {
             return res.status(404).json({ success: false, message: "Blog not found" });
         }
-        if (blog.likes.includes(req.user._id)) {
-            return res.status(400).json({ success: false, message: "You have already liked this blog" });
+        const uid = String(req.user._id);
+        const hasLiked = blog.likes.some(u => String(u) === uid);
+        const hasDisliked = blog.dislikes.some(u => String(u) === uid);
+
+        if (hasLiked) {
+            // Toggle off like
+            blog.likes = blog.likes.filter(u => String(u) !== uid);
+        } else {
+            // Apply like and remove any dislike
+            blog.likes.push(req.user._id);
+            if (hasDisliked) {
+                blog.dislikes = blog.dislikes.filter(u => String(u) !== uid);
+            }
         }
-        blog.likes.push(req.user._id);
-        blog.dislikes = blog.dislikes.filter(userId => userId.toString() !== req.user._id);
+
         await blog.save();
-        res.status(200).json({ success: true, message: "Blog liked successfully", blog });
+        res.status(200).json({ success: true, message: hasLiked ? "Like removed" : "Blog liked successfully", blog });
     } catch (error) {
         res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
     }
@@ -176,13 +190,23 @@ export const dislikeBlog = async (req, res) => {
         if (!blog) {
             return res.status(404).json({ success: false, message: "Blog not found" });
         }
-        if (blog.dislikes.includes(req.user._id)) {
-            return res.status(400).json({ success: false, message: "You have already disliked this blog" });
+        const uid = String(req.user._id);
+        const hasDisliked = blog.dislikes.some(u => String(u) === uid);
+        const hasLiked = blog.likes.some(u => String(u) === uid);
+
+        if (hasDisliked) {
+            // Toggle off dislike
+            blog.dislikes = blog.dislikes.filter(u => String(u) !== uid);
+        } else {
+            // Apply dislike and remove any like
+            blog.dislikes.push(req.user._id);
+            if (hasLiked) {
+                blog.likes = blog.likes.filter(u => String(u) !== uid);
+            }
         }
-        blog.dislikes.push(req.user._id);
-        blog.likes = blog.likes.filter(userId => userId.toString() !== req.user._id);
+
         await blog.save();
-        res.status(200).json({ success: true, message: "Blog disliked successfully", blog });
+        res.status(200).json({ success: true, message: hasDisliked ? "Dislike removed" : "Blog disliked successfully", blog });
     } catch (error) {
         res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
     }

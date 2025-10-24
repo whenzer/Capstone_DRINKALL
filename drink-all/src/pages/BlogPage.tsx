@@ -78,6 +78,26 @@ const BlogPage: React.FC = () => {
   const [isPostButtonDisabled, setIsPostButtonDisabled] = useState(false);
   const [contentValidation, setContentValidation] = useState({ isValid: true, message: '' });
   
+  // Helper to robustly derive the current user id
+  const getUserId = (): string | null => {
+    try {
+      const udRaw = localStorage.getItem('userData');
+      if (udRaw) {
+        const ud = JSON.parse(udRaw);
+        if (ud && (ud._id || ud.id)) return String(ud._id || ud.id);
+      }
+      const token = localStorage.getItem('accessToken');
+      if (token) {
+        const [, payload] = token.split('.');
+        if (payload) {
+          const json = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+          if (json && (json._id || json.id)) return String(json._id || json.id);
+        }
+      }
+    } catch {}
+    return currentUserId;
+  };
+
   // Search and filter states
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState<'recent' | 'liked'>('recent');
@@ -194,7 +214,13 @@ const BlogPage: React.FC = () => {
           postType: b.postType,
           images: b.images || [],
           product: b.product,
-          ingredients: b.ingredients || []
+          ingredients: b.ingredients || [],
+          userReaction: (() => {
+            const uid = getUserId();
+            const liked = Array.isArray(b.likes) && b.likes.some((u: any) => String((u && (u._id || u))) === String(uid));
+            const disliked = Array.isArray(b.dislikes) && b.dislikes.some((u: any) => String((u && (u._id || u))) === String(uid));
+            return liked ? 'like' : disliked ? 'dislike' : null;
+          })()
         } as BlogPost));
           setPosts(mapped);
           setFilteredPosts(mapped); // Initialize filtered posts
@@ -272,6 +298,12 @@ const BlogPage: React.FC = () => {
   const handleReaction = async (postId: string, reaction: 'like' | 'dislike') => {
     if (!isLoggedIn) return;
 
+    // Get current reaction state
+    const currentPost = posts.find(p => p.id === postId);
+    if (!currentPost) return;
+
+    const currentReaction = currentPost.userReaction;
+    
     // optimistic update
     const prevPosts = posts;
     const prevSelected = selectedPost;
@@ -279,17 +311,17 @@ const BlogPage: React.FC = () => {
     setPosts(prevPosts => 
       prevPosts.map(post => {
         if (post.id === postId) {
-          const currentReaction = post.userReaction;
           let newLikes = post.likes;
           let newDislikes = post.dislikes;
-          let newReaction: 'like' | 'dislike' | null = reaction;
+          let newReaction: 'like' | 'dislike' | null = null;
 
+          // Remove current reaction counts
           if (currentReaction === 'like') newLikes--;
           if (currentReaction === 'dislike') newDislikes--;
 
-          if (currentReaction === reaction) {
-            newReaction = null;
-          } else {
+          // Apply new reaction if different from current
+          if (currentReaction !== reaction) {
+            newReaction = reaction;
             if (reaction === 'like') newLikes++;
             if (reaction === 'dislike') newDislikes++;
           }
@@ -309,8 +341,31 @@ const BlogPage: React.FC = () => {
     );
 
     try {
-      const endpoint = reaction === 'like' ? `/protected/blog/${encodeURIComponent(postId)}/like` : `/protected/blog/${encodeURIComponent(postId)}/dislike`;
-      const res = await fetchWithRefresh(`${API_BASE_URL}${endpoint}`, { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+      let endpoint = '';
+      
+      if (reaction === 'like') {
+        if (currentReaction === 'like') {
+          // Currently liked, so unlike
+          endpoint = `/protected/blog/${encodeURIComponent(postId)}/unlike`;
+        } else {
+          // Not currently liked, so like
+          endpoint = `/protected/blog/${encodeURIComponent(postId)}/like`;
+        }
+      } else if (reaction === 'dislike') {
+        if (currentReaction === 'dislike') {
+          // Currently disliked, so undislike
+          endpoint = `/protected/blog/${encodeURIComponent(postId)}/undislike`;
+        } else {
+          // Not currently disliked, so dislike
+          endpoint = `/protected/blog/${encodeURIComponent(postId)}/dislike`;
+        }
+      }
+
+      const res = await fetchWithRefresh(`${API_BASE_URL}${endpoint}`, { 
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json' } 
+      });
+      
       const json = await res.json();
       if (json && json.success && json.blog) {
         // reconcile with server response
@@ -330,8 +385,27 @@ const BlogPage: React.FC = () => {
           images: updated.images || p.images,
           product: updated.product || p.product,
           ingredients: updated.ingredients || p.ingredients,
-          userReaction: (updated.likes && updated.likes.includes && updated.likes.includes((localStorage.getItem('userData') && JSON.parse(localStorage.getItem('userData') || '{}')._id) ? JSON.parse(localStorage.getItem('userData') || '{}')._id : null)) ? 'like' : (updated.dislikes && updated.dislikes.includes && updated.dislikes.includes((localStorage.getItem('userData') && JSON.parse(localStorage.getItem('userData') || '{}')._id) ? JSON.parse(localStorage.getItem('userData') || '{}')._id : null)) ? 'dislike' : null
+          userReaction: (() => {
+            const userId = getUserId();
+            const liked = Array.isArray(updated.likes) && updated.likes.some((u: any) => String((u && (u._id || u))) === String(userId));
+            const disliked = Array.isArray(updated.dislikes) && updated.dislikes.some((u: any) => String((u && (u._id || u))) === String(userId));
+            return liked ? 'like' : disliked ? 'dislike' : null;
+          })()
         } as BlogPost) : p));
+        
+        // Update selectedPost if it matches
+        if (selectedPost && selectedPost.id === (updated._id || updated.id)) {
+          const userId = getUserId();
+          const liked = Array.isArray(updated.likes) && updated.likes.some((u: any) => String((u && (u._id || u))) === String(userId));
+          const disliked = Array.isArray(updated.dislikes) && updated.dislikes.some((u: any) => String((u && (u._id || u))) === String(userId));
+          
+          setSelectedPost({
+            ...selectedPost,
+            likes: Array.isArray(updated.likes) ? updated.likes.length : selectedPost.likes,
+            dislikes: Array.isArray(updated.dislikes) ? updated.dislikes.length : selectedPost.dislikes,
+            userReaction: liked ? 'like' : disliked ? 'dislike' : null
+          });
+        }
       } else {
         // server rejected — revert optimistic
         setPosts(prevPosts);
@@ -570,12 +644,16 @@ const BlogPage: React.FC = () => {
           title: result.blog.title,
           description: result.blog.content || newPost.contentHtml, // Use the RTE content
           image: result.blog.images && result.blog.images[0] ? result.blog.images[0] : '',
-          author: currentUser,
+          author: (result.blog.author && (result.blog.author.firstname || result.blog.author.lastname)) ? `${result.blog.author.firstname || ''} ${result.blog.author.lastname || ''}`.trim() : currentUser,
           authorAvatar: currentUserAvatar || '',
           timestamp: 'Just now',
-          likes: 0,
-          dislikes: 0,
+          likes: Array.isArray(result.blog.likes) ? result.blog.likes.length : 0,
+          dislikes: Array.isArray(result.blog.dislikes) ? result.blog.dislikes.length : 0,
           comments: [],
+          postType: result.blog.postType || newPost.postType || 'Other',
+          images: result.blog.images || [],
+          product: result.blog.product || undefined,
+          ingredients: Array.isArray(result.blog.ingredients) ? result.blog.ingredients : (newPost.postType === 'Recipe' ? newPost.ingredients : []),
           userReaction: null
         };
         setPosts(prevPosts => [post, ...prevPosts]);
@@ -1122,8 +1200,8 @@ const BlogPage: React.FC = () => {
                 <div className="post-actions" onClick={(e) => e.stopPropagation()}>
                   <div className="reaction-buttons">
                     <button
-                      className={`reaction-btn ${post.userReaction === 'like' ? 'active' : ''}`}
-                      onClick={() => handleReaction(post.id, 'like')}
+                      className={`reaction-btn ${post.userReaction === 'like' ? 'active like-active' : ''}`}
+                      onClick={(e) => handleReaction(post.id, 'like')}
                       disabled={!isLoggedIn}
                     >
                       <BiLike />
@@ -1131,8 +1209,8 @@ const BlogPage: React.FC = () => {
                     </button>
                     
                     <button
-                      className={`reaction-btn ${post.userReaction === 'dislike' ? 'active' : ''}`}
-                      onClick={() => handleReaction(post.id, 'dislike')}
+                      className={`reaction-btn ${post.userReaction === 'dislike' ? 'active dislike-active' : ''}`}
+                      onClick={(e) => handleReaction(post.id, 'dislike')}
                       disabled={!isLoggedIn}
                     >
                       <BiDislike />
@@ -1301,7 +1379,7 @@ const BlogPage: React.FC = () => {
                 <div className="post-actions">
                   <div className="reaction-buttons">
                     <button
-                      className={`reaction-btn ${selectedPost.userReaction === 'like' ? 'active' : ''}`}
+                      className={`reaction-btn ${selectedPost.userReaction === 'like' ? 'active like-active' : ''}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         handleReaction(selectedPost.id, 'like');
@@ -1313,7 +1391,7 @@ const BlogPage: React.FC = () => {
                     </button>
                     
                     <button
-                      className={`reaction-btn ${selectedPost.userReaction === 'dislike' ? 'active' : ''}`}
+                      className={`reaction-btn ${selectedPost.userReaction === 'dislike' ? 'active dislike-active' : ''}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         handleReaction(selectedPost.id, 'dislike');
