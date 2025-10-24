@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import useIsMobile from '../utils/useIsMobile';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
-import { FiShoppingCart, FiSend, FiTruck, FiAward, FiShield, FiHeadphones } from 'react-icons/fi';
+import { FiShoppingCart, FiTruck, FiAward, FiShield, FiHeadphones } from 'react-icons/fi';
 import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
 import '../styles/landingPage.css';
 import GlobalHeader from '../components/GlobalHeader';
@@ -14,6 +14,11 @@ import cocktailImage from '../assets/images/cocktails.jpg';
 import blackLabelImage from '../assets/images/BlackLabel.jpg';
 import jagermeisterImage from '../assets/images/jagermeister.jpg';
 import blueLabelImage from '../assets/images/BlueLabel.jpg';
+import whiskeyLanding from '../assets/images/whiskey_landing.png';
+import vodkaLanding from '../assets/images/vodka_landing.png';
+import wineLanding from '../assets/images/wine_landing.png';
+import rumLanding from '../assets/images/rum_landing.png';
+import ginLanding from '../assets/images/gin_landing.png';
 import { API_BASE_URL } from '../utils/apiService';
 import ProductModal from '../components/ProductModal';
 import InfoModal from '../components/InfoModal';
@@ -279,6 +284,16 @@ interface LandingResponse {
             animate={{ x: [0, -30, 20, 0], y: [0, 25, -15, 0] }}
             transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
           />
+          <motion.div
+            className="orb orb-3"
+            animate={{ x: [0, 25, -15, 0], y: [0, -20, 25, 0] }}
+            transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut' }}
+          />
+          <motion.div
+            className="orb orb-4"
+            animate={{ x: [0, -25, 30, 0], y: [0, 35, -10, 0] }}
+            transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
+          />
         </div>
         <div className="hero-content-wrapper">
           <motion.div
@@ -483,8 +498,22 @@ interface LandingResponse {
                 Explore Whiskies
               </motion.button>
             </motion.div>
-            <motion.div className="liquor-image" variants={fadeUp}>
-              <img src="https://purepng.com/public/uploads/large/purepng.com-whiskey-bottlewhiskeyliquorspiritdrinkalcoholic-beverage-1701527762788q7q7y.png" alt="Premium Whiskey Bottle" className="bottle-image" />
+            <motion.div 
+              className="liquor-image" 
+              variants={fadeUp}
+              whileInView={{ 
+                rotate: [0, -2, 2, 0],
+                scale: [1, 1.05, 1],
+                transition: { duration: 3, repeat: Infinity, ease: "easeInOut" }
+              }}
+              viewport={{ once: true }}
+            >
+              <motion.img 
+                src={whiskeyLanding} 
+                alt="Premium Whiskey Bottle" 
+                className="bottle-image"
+                style={{ y: useTransform(useScroll().scrollYProgress, [0, 1], [0, -50]) }}
+              />
             </motion.div>
           </motion.div>
         </div>
@@ -497,7 +526,18 @@ interface LandingResponse {
         <div className="container">
           <motion.div className="liquor-content reverse" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
             <motion.div className="liquor-image" variants={fadeUp}>
-              <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Absolut_vodka_bottle.png/320px-Absolut_vodka_bottle.png" alt="Luxurious Vodka Bottle" className="bottle-image" />
+              <motion.img 
+                src={vodkaLanding} 
+                alt="Luxurious Vodka Bottle" 
+                className="bottle-image"
+                whileInView={{ 
+                  rotate: [0, 3, -3, 0],
+                  scale: [1, 1.08, 1],
+                  transition: { duration: 4, repeat: Infinity, ease: "easeInOut", delay: 0.5 }
+                }}
+                viewport={{ once: true }}
+                style={{ y: useTransform(useScroll().scrollYProgress, [0, 1], [0, -30]) }}
+              />
             </motion.div>
             <motion.div className="liquor-text" variants={fadeUp}>
               <h2 className="liquor-title">Luxurious Vodka Selection</h2>
@@ -523,8 +563,22 @@ interface LandingResponse {
                 Browse Wines
               </motion.button>
             </motion.div>
-            <motion.div className="liquor-image" variants={fadeUp}>
-              <img src="https://purepng.com/public/uploads/large/purepng.com-wine-bottlewinebottlewine-bottlewine-1701527843618q8q8q.png" alt="Classic Wine Bottle" className="bottle-image" />
+            <motion.div 
+              className="liquor-image" 
+              variants={fadeUp}
+              whileInView={{ 
+                rotate: [0, -1, 1, 0],
+                scale: [1, 1.03, 1],
+                transition: { duration: 5, repeat: Infinity, ease: "easeInOut", delay: 1 }
+              }}
+              viewport={{ once: true }}
+            >
+              <motion.img 
+                src={wineLanding} 
+                alt="Classic Wine Bottle" 
+                className="bottle-image"
+                style={{ y: useTransform(useScroll().scrollYProgress, [0, 1], [0, -40]) }}
+              />
             </motion.div>
           </motion.div>
         </div>
@@ -537,7 +591,18 @@ interface LandingResponse {
         <div className="container">
           <motion.div className="liquor-content reverse" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
             <motion.div className="liquor-image" variants={fadeUp}>
-              <img src="https://www.pngall.com/wp-content/uploads/2016/05/Liquor-Bottle-PNG.png" alt="Exotic Rum Bottle" className="bottle-image" />
+              <motion.img 
+                src={rumLanding} 
+                alt="Exotic Rum Bottle" 
+                className="bottle-image"
+                whileInView={{ 
+                  rotate: [0, 2, -2, 0],
+                  scale: [1, 1.06, 1],
+                  transition: { duration: 3.5, repeat: Infinity, ease: "easeInOut", delay: 0.8 }
+                }}
+                viewport={{ once: true }}
+                style={{ y: useTransform(useScroll().scrollYProgress, [0, 1], [0, -35]) }}
+              />
             </motion.div>
             <motion.div className="liquor-text" variants={fadeUp}>
               <h2 className="liquor-title">Exotic Rum Adventures</h2>
@@ -563,8 +628,22 @@ interface LandingResponse {
                 Find Gins
               </motion.button>
             </motion.div>
-            <motion.div className="liquor-image" variants={fadeUp}>
-              <img src="https://www.pngall.com/wp-content/uploads/2016/05/Liquor-Bottle-Free-Download-PNG.png" alt="Herbal Gin Bottle" className="bottle-image" />
+            <motion.div 
+              className="liquor-image" 
+              variants={fadeUp}
+              whileInView={{ 
+                rotate: [0, -3, 3, 0],
+                scale: [1, 1.07, 1],
+                transition: { duration: 4.5, repeat: Infinity, ease: "easeInOut", delay: 1.2 }
+              }}
+              viewport={{ once: true }}
+            >
+              <motion.img 
+                src={ginLanding} 
+                alt="Herbal Gin Bottle" 
+                className="bottle-image"
+                style={{ y: useTransform(useScroll().scrollYProgress, [0, 1], [0, -45]) }}
+              />
             </motion.div>
           </motion.div>
         </div>
@@ -573,11 +652,23 @@ interface LandingResponse {
       {/* Why Choose DrinkAll Section */}
       <section id="services" className="features-section">
         <div className="container">
-          <motion.div className="section-header" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
+          <motion.div 
+            className="section-header" 
+            initial="hidden" 
+            whileInView="visible" 
+            viewport={{ once: true }} 
+            variants={stagger}
+          >
             <motion.h2 className="section-title" variants={fadeUp}>Why Choose DrinkAll?</motion.h2>
             <motion.p className="section-description" variants={fadeUp}>Your trusted partner for premium liquors and exceptional service across the Philippines</motion.p>
           </motion.div>
-          <motion.div className="features-grid" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
+          <motion.div 
+            className="features-grid" 
+            initial="hidden" 
+            whileInView="visible" 
+            viewport={{ once: true }} 
+            variants={stagger}
+          >
             <motion.div
               className="feature-card glass-card"
               variants={fadeUp}
