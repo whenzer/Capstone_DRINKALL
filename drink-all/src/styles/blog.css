@@ -1281,6 +1281,9 @@
 
 .post-header {
   padding: 1.25rem 1.5rem 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
 }
 
 .author-info {
@@ -1310,6 +1313,25 @@
   font-size: 0.75rem;
   color: var(--text-muted);
   font-weight: 400;
+}
+
+.post-type-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.5rem;
+  background: var(--gradient-primary);
+  color: var(--primary-color);
+  border-radius: var(--radius-sm);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  margin-left: auto;
+}
+
+.post-type-badge svg {
+  font-size: 0.75rem;
 }
 
 .post-content {
