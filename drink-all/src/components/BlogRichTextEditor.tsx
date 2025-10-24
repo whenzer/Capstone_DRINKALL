@@ -5,7 +5,7 @@ import { TextStyle } from '@tiptap/extension-text-style';
 import { Color } from '@tiptap/extension-color';
 import { Image } from '@tiptap/extension-image';
 import { RichTextEditor } from '@mantine/tiptap';
-import { Popover, Button, SimpleGrid } from '@mantine/core';
+import { Popover, Button, SimpleGrid, ColorPicker, TextInput, Group, Tabs } from '@mantine/core';
 import { Extension } from '@tiptap/core';
 
 // Simple ErrorBoundary to prevent editor runtime errors from crashing the app
@@ -41,27 +41,38 @@ class ErrorBoundary extends React.Component<
   }
 }
 
-// Custom Color Picker component that renders within modal boundaries
+// Enhanced Color Picker component with color wheel, hex, RGB, etc.
 const CustomColorPicker: React.FC<{ editor: any }> = ({ editor }) => {
-  const colors = [
-    '#25262b',
-    '#868e96',
-    '#fa5252',
-    '#e64980',
-    '#be4bdb',
-    '#7950f2',
-    '#4c6ef5',
-    '#228be6',
-    '#15aabf',
-    '#12b886',
-    '#40c057',
-    '#82c91e',
-    '#fab005',
-    '#fd7e14',
+  const [color, setColor] = React.useState('#000000');
+
+  const presetColors = [
+    '#25262b', '#868e96', '#fa5252', '#e64980', '#be4bdb', '#7950f2',
+    '#4c6ef5', '#228be6', '#15aabf', '#12b886', '#40c057', '#82c91e',
+    '#fab005', '#fd7e14', '#ffffff', '#f8f9fa', '#e9ecef', '#dee2e6'
   ];
 
+  const applyColor = (newColor: string) => {
+    setColor(newColor);
+    editor?.chain().setColor(newColor).run();
+  };
+
+  const hexToRgb = (hex: string) => {
+    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return result ? {
+      r: parseInt(result[1], 16),
+      g: parseInt(result[2], 16),
+      b: parseInt(result[3], 16)
+    } : null;
+  };
+
+  const rgbToHex = (r: number, g: number, b: number) => {
+    return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  };
+
+  const rgb = hexToRgb(color);
+
   return (
-    <Popover width={200} position="bottom" shadow="md" withinPortal={false}>
+    <Popover width={320} position="bottom" shadow="md" withinPortal={false} zIndex={1200}>
       <Popover.Target>
         <Button
           variant="subtle"
@@ -79,29 +90,156 @@ const CustomColorPicker: React.FC<{ editor: any }> = ({ editor }) => {
             gap: '4px'
           }}
         >
-          🎨 Color
+          <div
+            style={{
+              width: 16,
+              height: 16,
+              borderRadius: 2,
+              backgroundColor: color,
+              border: '1px solid #ccc'
+            }}
+          />
+          Font Color
         </Button>
       </Popover.Target>
       <Popover.Dropdown>
-        <SimpleGrid cols={7} spacing={4}>
-          {colors.map((color) => (
-            <button
-              key={color}
-              type="button"
-              onClick={() => editor?.chain().focus().setColor(color).run()}
-              style={{
-                width: 24,
-                height: 24,
-                borderRadius: 4,
-                backgroundColor: color,
-                border: '2px solid #fff',
-                boxShadow: '0 0 0 1px #ccc',
-                cursor: 'pointer',
-              }}
-              title={`Set color to ${color}`}
-            />
-          ))}
-        </SimpleGrid>
+        <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <Tabs defaultValue="picker">
+            <Tabs.List>
+              <Tabs.Tab value="picker">Picker</Tabs.Tab>
+              <Tabs.Tab value="presets">Presets</Tabs.Tab>
+              <Tabs.Tab value="inputs">Inputs</Tabs.Tab>
+            </Tabs.List>
+
+            <Tabs.Panel value="picker" pt="md">
+              <ColorPicker
+                value={color}
+                onChange={applyColor}
+                size="lg"
+                withPicker={true}
+                swatches={presetColors}
+                swatchesPerRow={6}
+              />
+            </Tabs.Panel>
+
+            <Tabs.Panel value="presets" pt="md">
+              <SimpleGrid cols={6} spacing={4}>
+                {presetColors.map((presetColor) => (
+                  <button
+                    key={presetColor}
+                    type="button"
+                    onClick={() => applyColor(presetColor)}
+                    style={{
+                      width: 32,
+                      height: 32,
+                      borderRadius: 4,
+                      backgroundColor: presetColor,
+                      border: color === presetColor ? '2px solid #3b82f6' : '2px solid #fff',
+                      boxShadow: '0 0 0 1px #ccc',
+                      cursor: 'pointer',
+                    }}
+                    title={presetColor}
+                  />
+                ))}
+              </SimpleGrid>
+            </Tabs.Panel>
+
+            <Tabs.Panel value="inputs" pt="md">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <TextInput
+                  label="Hex"
+                  placeholder="#000000"
+                  value={color}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (/^#[0-9A-Fa-f]{0,6}$/.test(value)) {
+                      setColor(value);
+                      if (value.length === 7) {
+                        applyColor(value);
+                      }
+                    }
+                  }}
+                  size="sm"
+                />
+
+                {rgb && (
+                  <Group grow>
+                    <TextInput
+                      label="R"
+                      type="number"
+                      min="0"
+                      max="255"
+                      value={rgb.r}
+                      onChange={(e) => {
+                        const r = parseInt(e.target.value) || 0;
+                        const newColor = rgbToHex(r, rgb.g, rgb.b);
+                        applyColor(newColor);
+                      }}
+                      size="sm"
+                    />
+                    <TextInput
+                      label="G"
+                      type="number"
+                      min="0"
+                      max="255"
+                      value={rgb.g}
+                      onChange={(e) => {
+                        const g = parseInt(e.target.value) || 0;
+                        const newColor = rgbToHex(rgb.r, g, rgb.b);
+                        applyColor(newColor);
+                      }}
+                      size="sm"
+                    />
+                    <TextInput
+                      label="B"
+                      type="number"
+                      min="0"
+                      max="255"
+                      value={rgb.b}
+                      onChange={(e) => {
+                        const b = parseInt(e.target.value) || 0;
+                        const newColor = rgbToHex(rgb.r, rgb.g, b);
+                        applyColor(newColor);
+                      }}
+                      size="sm"
+                    />
+                  </Group>
+                )}
+
+                <TextInput
+                  label="HSL"
+                  placeholder="hsl(0, 0%, 0%)"
+                  value={rgb ? `hsl(${Math.round((Math.atan2(Math.sqrt(3) * (rgb.g - rgb.b), 2 * rgb.r - rgb.g - rgb.b) * 180) / Math.PI + 360) % 360}, ${Math.round((Math.max(rgb.r, rgb.g, rgb.b) - Math.min(rgb.r, rgb.g, rgb.b)) / Math.max(rgb.r, rgb.g, rgb.b) * 100)}%, ${Math.round((rgb.r + rgb.g + rgb.b) / 3 / 255 * 100)}%)` : ''}
+                  onChange={(e) => {
+                    // Basic HSL parsing - could be enhanced
+                    const hslMatch = e.target.value.match(/hsl\((\d+),\s*(\d+)%,\s*(\d+)%\)/);
+                    if (hslMatch) {
+                      const h = parseInt(hslMatch[1]);
+                      const s = parseInt(hslMatch[2]);
+                      const l = parseInt(hslMatch[3]);
+                      // Convert HSL to RGB (simplified)
+                      const c = (1 - Math.abs(2 * l / 100 - 1)) * s / 100;
+                      const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+                      const m = l / 100 - c / 2;
+                      let r = 0, g = 0, b = 0;
+
+                      if (0 <= h && h < 60) { r = c; g = x; b = 0; }
+                      else if (60 <= h && h < 120) { r = x; g = c; b = 0; }
+                      else if (120 <= h && h < 180) { r = 0; g = c; b = x; }
+                      else if (180 <= h && h < 240) { r = 0; g = x; b = c; }
+                      else if (240 <= h && h < 300) { r = x; g = 0; b = c; }
+                      else if (300 <= h && h < 360) { r = c; g = 0; b = x; }
+
+                      const newColor = rgbToHex(Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255));
+                      applyColor(newColor);
+                    }
+                  }}
+                  size="sm"
+                />
+              </div>
+            </Tabs.Panel>
+          </Tabs>
+        </div>
       </Popover.Dropdown>
     </Popover>
   );
@@ -204,6 +342,8 @@ const BlogRichTextEditor: React.FC<BlogRichTextEditorProps> = ({
 }) => {
   // File input ref for image uploads
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  // Font size input state
+  const [fontSizeValue, setFontSizeValue] = React.useState('');
 
   // Initialize the editor with requested extensions
   const editor = useEditor({
@@ -234,8 +374,7 @@ const BlogRichTextEditor: React.FC<BlogRichTextEditorProps> = ({
     }
   };
 
-  // Font size and font family options
-  const fontSizes = ['12px', '14px', '16px', '20px', '24px', '32px'];
+  // Font family options
   const fontFamilies = [
     { label: 'Arial', value: 'Arial, sans-serif' },
     { label: 'Times New Roman', value: 'Times New Roman, serif' },
@@ -324,31 +463,43 @@ const BlogRichTextEditor: React.FC<BlogRichTextEditorProps> = ({
                 />
               </RichTextEditor.ControlsGroup>
 
-              {/* Color picker (Custom - renders within modal) */}
+              {/* Font Color picker (Custom - renders within modal) */}
               <RichTextEditor.ControlsGroup>
                 <CustomColorPicker editor={editor} />
               </RichTextEditor.ControlsGroup>
 
-              {/* Font size selector */}
+              {/* Font size input */}
               <RichTextEditor.ControlsGroup>
-                <select
-                  defaultValue=""
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (!val) return;
-                    editor?.chain().focus().setFontSize(val).run();
-                    e.currentTarget.value = '';
+                <input
+                  type="number"
+                  placeholder="Font size (px)"
+                  min="8"
+                  max="72"
+                  step="1"
+                  value={fontSizeValue}
+                  onChange={(e) => setFontSizeValue(e.target.value)}
+                  onBlur={() => {
+                    const val = fontSizeValue;
+                    if (val && parseInt(val) > 0) {
+                      editor?.chain().setFontSize(`${val}px`).run();
+                      setFontSizeValue(''); // Clear after applying
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.currentTarget.blur();
+                    }
                   }}
                   aria-label="Font size"
-                  style={{ padding: '4px 8px', borderRadius: 6 }}
-                >
-                  <option value="">Font size</option>
-                  {fontSizes.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
+                  style={{
+                    padding: '4px 8px',
+                    border: '1px solid #ccc',
+                    borderRadius: 6,
+                    width: '100px',
+                    fontSize: '14px',
+                    background: 'white'
+                  }}
+                />
               </RichTextEditor.ControlsGroup>
 
               {/* Font family selector */}
@@ -358,7 +509,7 @@ const BlogRichTextEditor: React.FC<BlogRichTextEditorProps> = ({
                   onChange={(e) => {
                     const val = e.target.value;
                     if (!val) return;
-                    editor?.chain().focus().setFontFamily(val).run();
+                    editor?.chain().setFontFamily(val).run();
                     e.currentTarget.value = '';
                   }}
                   aria-label="Font family"
