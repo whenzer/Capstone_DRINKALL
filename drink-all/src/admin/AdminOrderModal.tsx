@@ -74,6 +74,24 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
                 <div>{order.user?.firstname} {order.user?.lastname}</div>
                 <div className="muted">{order.user?.email} · {order.user?.contact} · Age: {order.user?.age} </div>
                 <div style={{ marginTop: 8 }}><strong>Customer address:</strong> {order.user?.address || '—'}</div>
+                {order.user?.idcard && (
+                  <div style={{ marginTop: 12 }}>
+                    <strong>ID Card:</strong>
+                    <div style={{ marginTop: 8 }}>
+                      <img
+                        src={order.user.idcard}
+                        alt="Customer ID Card"
+                        style={{
+                          maxWidth: '100%',
+                          maxHeight: '300px',
+                          borderRadius: '8px',
+                          border: '1px solid #e5e7eb',
+                          boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
               </section>
 
               <section style={{ marginTop: 12 }}>

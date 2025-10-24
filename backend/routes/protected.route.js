@@ -5,6 +5,7 @@ import { addToCart, removeFromCart, viewCart, updateCartItem, deleteCart} from '
 import { checkout, getUserOrders, trackShipment, payExistingOrder, getOrderReceipt } from '../controllers/order.controller.js';
 import { rateProduct } from '../controllers/product.controller.js';
 import { createBlog, deleteBlog, addComment, likeBlog, dislikeBlog, undislikeBlog, unlikeBlog, deleteComment } from '../controllers/blog.controller.js';
+import { uploadIDCard } from '../controllers/user.controller.js';
 
 const router = express.Router();
 
@@ -34,5 +35,7 @@ router.post('/blog/:id/dislike', dislikeBlog);
 router.post('/blog/:id/unlike', unlikeBlog);
 router.post('/blog/:id/undislike', undislikeBlog);
 router.delete('/blog/:blogId/comment/:commentId', deleteComment);
+
+router.post('/upload-id-card', uploadIDCard);
 
 export default router;

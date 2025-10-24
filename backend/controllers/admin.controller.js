@@ -54,7 +54,7 @@ export const shipOrder = async (req, res) => {
 export const getAllOrders = async (req, res) => {
     try {
         const orders = await Order.find()
-            .populate('user', 'firstname middlename lastname email contact address age')
+            .populate('user', 'firstname middlename lastname email contact address age idcard')
             .populate('items.productId', 'name price measurement image category');
         res.status(200).json({ success: true, orders });
     } catch (error) {
@@ -67,7 +67,7 @@ export const getOrderById = async (req, res) => {
     const { id } = req.params;
     try {
         const order = await Order.findById(id)
-            .populate('user', 'firstname middlename lastname email contact address age')
+            .populate('user', 'firstname middlename lastname email contact address age idcard')
             .populate('items.productId', 'name price measurement image category');
         if (!order) {
             return res.status(404).json({ success: false, message: "Order not found" });

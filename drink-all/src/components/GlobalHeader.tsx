@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { FiMenu, FiUser, FiMail, FiLock, FiPhone, FiShoppingBag, FiBook } from 'react-icons/fi';
+import { FiMenu, FiUser, FiMail, FiLock, FiPhone, FiShoppingBag, FiBook, FiUpload } from 'react-icons/fi';
 import { BiLogOut, BiPurchaseTagAlt } from 'react-icons/bi';
 import { IoIosClose, IoMdArrowRoundBack } from 'react-icons/io';
 import { IoCartOutline } from 'react-icons/io5';
@@ -51,6 +51,8 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [currentUserName, setCurrentUserName] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isUploadingId, setIsUploadingId] = useState(false);
+  const [uploadIdError, setUploadIdError] = useState<string | null>(null);
   // Cart badge count source
   const { items } = useCart() as any;
   const [cartItemCount, setCartItemCount] = useState<number>(0);
@@ -355,6 +357,69 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
     }
   };
 
+  const handleIdUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      setUploadIdError('Please select a valid image file.');
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadIdError('File size must be less than 5MB.');
+      return;
+    }
+
+    setIsUploadingId(true);
+    setUploadIdError(null);
+
+    try {
+      // Convert file to base64
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const base64String = reader.result as string;
+
+        // Send to backend
+        const response = await fetchWithRefresh('/protected/upload-id-card', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            idCard: base64String
+          }),
+        });
+
+        if (response.ok) {
+          alert('ID uploaded successfully!');
+          // Reset file input
+          event.target.value = '';
+        } else {
+          const errorData = await response.json().catch(() => ({}));
+          setUploadIdError(errorData.message || 'Failed to upload ID. Please try again.');
+        }
+      };
+
+      reader.onerror = () => {
+        setUploadIdError('Failed to read file. Please try again.');
+      };
+
+      reader.readAsDataURL(file);
+    } catch (error) {
+      setUploadIdError('Failed to upload ID. Please try again.');
+    } finally {
+      setIsUploadingId(false);
+    }
+  };
+
+  const triggerFileInput = () => {
+    const fileInput = document.getElementById('id-upload-input') as HTMLInputElement;
+    fileInput?.click();
+  };
+
   const validateRegister = () => {
     const newErrors: { email?: string; contact?: string; address?: string; firstName?: string; lastName?: string; dob?: string; password?: string; confirmPassword?: string } = {};
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -526,6 +591,12 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
                         </span>
                         <span>My Purchases</span>
                       </a>
+                      <button className="menu-item" role="menuitem" onClick={triggerFileInput} disabled={isUploadingId}>
+                        <span className="user-menu-icon">
+                          <FiUpload size={16} />
+                        </span>
+                        <span>{isUploadingId ? 'Uploading...' : 'Upload ID'}</span>
+                      </button>
                       {isAdmin && (
                         <a className="menu-item" role="menuitem" href="/admin">
                           <span className="user-menu-icon">
@@ -548,6 +619,25 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
                    Sign In
                  </button>
                )}
+
+              {/* Hidden file input for ID upload */}
+              <input
+                id="id-upload-input"
+                type="file"
+                accept="image/*"
+                onChange={handleIdUpload}
+                style={{ display: 'none' }}
+              />
+
+              {/* Upload error display */}
+              {uploadIdError && (
+                <div className="upload-error-toast">
+                  <span>{uploadIdError}</span>
+                  <button onClick={() => setUploadIdError(null)} aria-label="Close error">
+                    <IoIosClose size={16} />
+                  </button>
+                </div>
+              )}
 
               {/* Mobile Menu Toggle */}
               <button 

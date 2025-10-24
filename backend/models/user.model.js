@@ -17,6 +17,9 @@ const userSchema = new mongoose.Schema({
         required: true,
         unique: true
     },
+    idcard: {
+        type: String
+    },
     password: {
         type: String,
         required: true

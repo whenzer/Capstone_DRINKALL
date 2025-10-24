@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import Token from '../models/user.token.model.js';
 import nodemailer from 'nodemailer';
+import cloudinary from '../config/cloudinary.js';
 
 const transporter = nodemailer.createTransport({
     service: 'gmail',
@@ -13,6 +14,30 @@ const transporter = nodemailer.createTransport({
 });
 
 // User Registration
+export const uploadIDCard = async (req, res) => {
+    try {
+        const userId = req.user._id;
+        const idCard = req.body.idCard;
+        const user = await User.findById(userId);
+        if (!user) {
+            return res.status(404).json({ success: false, message: "User not found" });
+        }
+        // Upload to Cloudinary
+        const uploadResult = await cloudinary.uploader.upload(idCard, {
+            folder: 'drinkall/idcards',
+            use_filename: true,
+            unique_filename: false,
+            resource_type: 'image'
+        });
+
+        user.idcard = uploadResult.secure_url;
+        await user.save();
+        res.status(200).json({ success: true, message: "ID Card uploaded successfully", data: user.idcard });
+    } catch (error) {
+        console.error("Error in Uploading ID Card: ", error.message);
+        res.status(500).json({ success: false, message: error.message });
+    }
+}
 
 export const userRegister = async (req, res) => {
     const user = req.body;
