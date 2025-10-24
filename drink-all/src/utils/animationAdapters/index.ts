@@ -11,6 +11,22 @@ export interface AnimationConfig {
   once?: boolean;
   hoverReset?: boolean;
   engine?: string;
+  whileHover?: {
+    scale?: number;
+    rotate?: number;
+    x?: number;
+    y?: number;
+    opacity?: number;
+    [key: string]: any;
+  };
+  whileTap?: {
+    scale?: number;
+    rotate?: number;
+    x?: number;
+    y?: number;
+    opacity?: number;
+    [key: string]: any;
+  };
   engineConfig?: {
     easing?: string;
     damping?: string;
@@ -58,7 +74,7 @@ const isEngineAvailable = (engine: string): boolean => {
 export const createFramerMotionProps = (config: AnimationConfig): any => {
   if (!isEngineAvailable('framer-motion')) return null;
 
-  const { duration = 0.6, delay = 0, iteration = 1, engineConfig = {} } = config;
+  const { duration = 0.6, delay = 0, iteration = 1, engineConfig = {}, whileHover, whileTap } = config;
   const { easing = 'easeOut', damping, stiffness, mass } = engineConfig;
 
   const baseProps: any = {
@@ -87,6 +103,16 @@ export const createFramerMotionProps = (config: AnimationConfig): any => {
       stiffness: stiffness ? parseFloat(stiffness) : 100,
       mass: mass ? parseFloat(mass) : 1,
     };
+  }
+
+  // Add whileHover if specified
+  if (whileHover) {
+    baseProps.whileHover = whileHover;
+  }
+
+  // Add whileTap if specified
+  if (whileTap) {
+    baseProps.whileTap = whileTap;
   }
 
   // Map animation names to Framer Motion variants

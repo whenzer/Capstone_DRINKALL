@@ -29,6 +29,22 @@ interface Props {
         once?: boolean;
         hoverReset?: boolean;
         engine?: string;
+        whileHover?: {
+            scale?: number;
+            rotate?: number;
+            x?: number;
+            y?: number;
+            opacity?: number;
+            [key: string]: any;
+        };
+        whileTap?: {
+            scale?: number;
+            rotate?: number;
+            x?: number;
+            y?: number;
+            opacity?: number;
+            [key: string]: any;
+        };
         engineConfig?: Record<string, any>;
     };
     children?: Array<any>;

@@ -541,6 +541,170 @@ const ComponentEditor: React.FC<ComponentEditorProps> = ({
               </div>
             </div>
 
+            {/* While Hover Animation */}
+            {comp?.animation?.engine === 'framer-motion' && (
+              <div className="editor-group" style={{ marginTop: 8 }}>
+                <h5 style={{ margin: '6px 0 8px' }}>While Hover (Framer Motion)</h5>
+                <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, alignItems: 'center' }}>
+                  <div>
+                    <label>Scale</label>
+                    <input
+                      type="number"
+                      step={0.1}
+                      min={0}
+                      placeholder="1.0"
+                      value={comp.animation?.whileHover?.scale ?? ''}
+                      onChange={(e) => {
+                        const curr = comp.animation || {};
+                        const next = { ...curr, whileHover: { ...(curr.whileHover || {}), scale: e.target.value === '' ? undefined : Number(e.target.value) } };
+                        updateComponentById(comp.id, (c) => ({ ...c, animation: next }));
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label>Rotate</label>
+                    <input
+                      type="number"
+                      step={1}
+                      placeholder="0"
+                      value={comp.animation?.whileHover?.rotate ?? ''}
+                      onChange={(e) => {
+                        const curr = comp.animation || {};
+                        const next = { ...curr, whileHover: { ...(curr.whileHover || {}), rotate: e.target.value === '' ? undefined : Number(e.target.value) } };
+                        updateComponentById(comp.id, (c) => ({ ...c, animation: next }));
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label>X</label>
+                    <input
+                      type="number"
+                      step={1}
+                      placeholder="0"
+                      value={comp.animation?.whileHover?.x ?? ''}
+                      onChange={(e) => {
+                        const curr = comp.animation || {};
+                        const next = { ...curr, whileHover: { ...(curr.whileHover || {}), x: e.target.value === '' ? undefined : Number(e.target.value) } };
+                        updateComponentById(comp.id, (c) => ({ ...c, animation: next }));
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label>Y</label>
+                    <input
+                      type="number"
+                      step={1}
+                      placeholder="0"
+                      value={comp.animation?.whileHover?.y ?? ''}
+                      onChange={(e) => {
+                        const curr = comp.animation || {};
+                        const next = { ...curr, whileHover: { ...(curr.whileHover || {}), y: e.target.value === '' ? undefined : Number(e.target.value) } };
+                        updateComponentById(comp.id, (c) => ({ ...c, animation: next }));
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label>Opacity</label>
+                    <input
+                      type="number"
+                      step={0.1}
+                      min={0}
+                      max={1}
+                      placeholder="1.0"
+                      value={comp.animation?.whileHover?.opacity ?? ''}
+                      onChange={(e) => {
+                        const curr = comp.animation || {};
+                        const next = { ...curr, whileHover: { ...(curr.whileHover || {}), opacity: e.target.value === '' ? undefined : Number(e.target.value) } };
+                        updateComponentById(comp.id, (c) => ({ ...c, animation: next }));
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* While Tap Animation */}
+            {comp?.animation?.engine === 'framer-motion' && (
+              <div className="editor-group" style={{ marginTop: 8 }}>
+                <h5 style={{ margin: '6px 0 8px' }}>While Tap (Framer Motion)</h5>
+                <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, alignItems: 'center' }}>
+                  <div>
+                    <label>Scale</label>
+                    <input
+                      type="number"
+                      step={0.1}
+                      min={0}
+                      placeholder="1.0"
+                      value={comp.animation?.whileTap?.scale ?? ''}
+                      onChange={(e) => {
+                        const curr = comp.animation || {};
+                        const next = { ...curr, whileTap: { ...(curr.whileTap || {}), scale: e.target.value === '' ? undefined : Number(e.target.value) } };
+                        updateComponentById(comp.id, (c) => ({ ...c, animation: next }));
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label>Rotate</label>
+                    <input
+                      type="number"
+                      step={1}
+                      placeholder="0"
+                      value={comp.animation?.whileTap?.rotate ?? ''}
+                      onChange={(e) => {
+                        const curr = comp.animation || {};
+                        const next = { ...curr, whileTap: { ...(curr.whileTap || {}), rotate: e.target.value === '' ? undefined : Number(e.target.value) } };
+                        updateComponentById(comp.id, (c) => ({ ...c, animation: next }));
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label>X</label>
+                    <input
+                      type="number"
+                      step={1}
+                      placeholder="0"
+                      value={comp.animation?.whileTap?.x ?? ''}
+                      onChange={(e) => {
+                        const curr = comp.animation || {};
+                        const next = { ...curr, whileTap: { ...(curr.whileTap || {}), x: e.target.value === '' ? undefined : Number(e.target.value) } };
+                        updateComponentById(comp.id, (c) => ({ ...c, animation: next }));
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label>Y</label>
+                    <input
+                      type="number"
+                      step={1}
+                      placeholder="0"
+                      value={comp.animation?.whileTap?.y ?? ''}
+                      onChange={(e) => {
+                        const curr = comp.animation || {};
+                        const next = { ...curr, whileTap: { ...(curr.whileTap || {}), y: e.target.value === '' ? undefined : Number(e.target.value) } };
+                        updateComponentById(comp.id, (c) => ({ ...c, animation: next }));
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label>Opacity</label>
+                    <input
+                      type="number"
+                      step={0.1}
+                      min={0}
+                      max={1}
+                      placeholder="1.0"
+                      value={comp.animation?.whileTap?.opacity ?? ''}
+                      onChange={(e) => {
+                        const curr = comp.animation || {};
+                        const next = { ...curr, whileTap: { ...(curr.whileTap || {}), opacity: e.target.value === '' ? undefined : Number(e.target.value) } };
+                        updateComponentById(comp.id, (c) => ({ ...c, animation: next }));
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Engine-specific quick options (safe UI only - stored in animation.engineConfig) */}
             {comp?.animation?.engine && (
               <div className="editor-group" style={{ marginTop: 8 }}>
@@ -1413,6 +1577,130 @@ const QuickEditor: React.FC<QuickEditorProps> = ({ section, onUpdate, onSave }) 
             </label>
           </div>
         </div>
+
+        {/* Section While Hover Animation */}
+        {section?.animation?.engine === 'framer-motion' && (
+          <div className="editor-group" style={{ marginTop: 8 }}>
+            <h5 style={{ margin: '6px 0 8px' }}>While Hover (Framer Motion)</h5>
+            <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, alignItems: 'center' }}>
+              <div>
+                <label>Scale</label>
+                <input
+                  type="number"
+                  step={0.1}
+                  min={0}
+                  placeholder="1.0"
+                  value={section.animation?.whileHover?.scale ?? ''}
+                  onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), whileHover: { ...(section.animation?.whileHover || {}), scale: e.target.value === '' ? undefined : Number(e.target.value) } } })}
+                />
+              </div>
+              <div>
+                <label>Rotate</label>
+                <input
+                  type="number"
+                  step={1}
+                  placeholder="0"
+                  value={section.animation?.whileHover?.rotate ?? ''}
+                  onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), whileHover: { ...(section.animation?.whileHover || {}), rotate: e.target.value === '' ? undefined : Number(e.target.value) } } })}
+                />
+              </div>
+              <div>
+                <label>X</label>
+                <input
+                  type="number"
+                  step={1}
+                  placeholder="0"
+                  value={section.animation?.whileHover?.x ?? ''}
+                  onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), whileHover: { ...(section.animation?.whileHover || {}), x: e.target.value === '' ? undefined : Number(e.target.value) } } })}
+                />
+              </div>
+              <div>
+                <label>Y</label>
+                <input
+                  type="number"
+                  step={1}
+                  placeholder="0"
+                  value={section.animation?.whileHover?.y ?? ''}
+                  onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), whileHover: { ...(section.animation?.whileHover || {}), y: e.target.value === '' ? undefined : Number(e.target.value) } } })}
+                />
+              </div>
+              <div>
+                <label>Opacity</label>
+                <input
+                  type="number"
+                  step={0.1}
+                  min={0}
+                  max={1}
+                  placeholder="1.0"
+                  value={section.animation?.whileHover?.opacity ?? ''}
+                  onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), whileHover: { ...(section.animation?.whileHover || {}), opacity: e.target.value === '' ? undefined : Number(e.target.value) } } })}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Section While Tap Animation */}
+        {section?.animation?.engine === 'framer-motion' && (
+          <div className="editor-group" style={{ marginTop: 8 }}>
+            <h5 style={{ margin: '6px 0 8px' }}>While Tap (Framer Motion)</h5>
+            <div className="editor-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, alignItems: 'center' }}>
+              <div>
+                <label>Scale</label>
+                <input
+                  type="number"
+                  step={0.1}
+                  min={0}
+                  placeholder="1.0"
+                  value={section.animation?.whileTap?.scale ?? ''}
+                  onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), whileTap: { ...(section.animation?.whileTap || {}), scale: e.target.value === '' ? undefined : Number(e.target.value) } } })}
+                />
+              </div>
+              <div>
+                <label>Rotate</label>
+                <input
+                  type="number"
+                  step={1}
+                  placeholder="0"
+                  value={section.animation?.whileTap?.rotate ?? ''}
+                  onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), whileTap: { ...(section.animation?.whileTap || {}), rotate: e.target.value === '' ? undefined : Number(e.target.value) } } })}
+                />
+              </div>
+              <div>
+                <label>X</label>
+                <input
+                  type="number"
+                  step={1}
+                  placeholder="0"
+                  value={section.animation?.whileTap?.x ?? ''}
+                  onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), whileTap: { ...(section.animation?.whileTap || {}), x: e.target.value === '' ? undefined : Number(e.target.value) } } })}
+                />
+              </div>
+              <div>
+                <label>Y</label>
+                <input
+                  type="number"
+                  step={1}
+                  placeholder="0"
+                  value={section.animation?.whileTap?.y ?? ''}
+                  onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), whileTap: { ...(section.animation?.whileTap || {}), y: e.target.value === '' ? undefined : Number(e.target.value) } } })}
+                />
+              </div>
+              <div>
+                <label>Opacity</label>
+                <input
+                  type="number"
+                  step={0.1}
+                  min={0}
+                  max={1}
+                  placeholder="1.0"
+                  value={section.animation?.whileTap?.opacity ?? ''}
+                  onChange={(e) => onUpdate({ animation: { ...(section.animation || {}), whileTap: { ...(section.animation?.whileTap || {}), opacity: e.target.value === '' ? undefined : Number(e.target.value) } } })}
+                />
+              </div>
+            </div>
+          </div>
+        )}
         {section?.animation?.engine && (
           <div className="editor-group" style={{ marginTop: 8 }}>
             <h5 style={{ margin: '6px 0 8px' }}>Engine: {section.animation.engine}</h5>
