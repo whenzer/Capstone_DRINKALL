@@ -100,7 +100,7 @@ const BlogPage: React.FC = () => {
 
   // Search and filter states
   const [searchTerm, setSearchTerm] = useState('');
-  const [sortBy, setSortBy] = useState<'recent' | 'liked'>('recent');
+  const [sortBy, setSortBy] = useState<'recent' | 'liked' | 'Review' | 'Recipe' | 'Other'>('recent');
   const [filteredPosts, setFilteredPosts] = useState<BlogPost[]>([]);
 
   // Scroll lock using body/html style to fully prevent background scroll
@@ -262,11 +262,21 @@ const BlogPage: React.FC = () => {
       );
     }
 
-    // Apply sorting
-    if (sortBy === 'recent') {
-      filtered = [...filtered].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-    } else if (sortBy === 'liked') {
-      filtered = [...filtered].sort((a, b) => b.likes - a.likes);
+    // Apply sorting/filtering
+    switch (sortBy) {
+      case 'recent':
+        filtered = [...filtered].sort((a, b) => 
+          new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+        );
+        break;
+      case 'liked':
+        filtered = [...filtered].sort((a, b) => b.likes - a.likes);
+        break;
+      case 'Review':
+      case 'Recipe':
+      case 'Other':
+        filtered = filtered.filter(post => post.postType === sortBy);
+        break;
     }
 
     setFilteredPosts(filtered);
@@ -876,11 +886,15 @@ const BlogPage: React.FC = () => {
               <FiFilter className="filter-icon" />
               <select
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as 'recent' | 'liked')}
+                onChange={(e) => setSortBy(e.target.value as 'recent' | 'liked' | 'Review' | 'Recipe' | 'Other')}
                 className="filter-select"
+                title="Sort and filter posts"
               >
                 <option value="recent">Most Recent</option>
                 <option value="liked">Most Liked</option>
+                <option value="Review">Reviews</option>
+                <option value="Recipe">Recipes</option>
+                <option value="Other">Other</option>
               </select>
             </div>
           </div>
