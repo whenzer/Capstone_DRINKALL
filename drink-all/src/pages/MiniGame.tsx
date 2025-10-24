@@ -375,15 +375,7 @@ const MiniGame: React.FC = () => {
                   <FiCoffee />
                   <span>Recipe</span>
                 </div>
-                <motion.button
-                  className={`hint-btn ${gameState.showHints ? 'active' : ''}`}
-                  onClick={toggleHints}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  title="Show measurement hints"
-                >
-                  <FiHelpCircle />
-                </motion.button>
+
               </div>
             </div>
 
