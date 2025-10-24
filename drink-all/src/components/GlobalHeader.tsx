@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { FiMenu, FiUser, FiMail, FiLock, FiPhone, FiShoppingBag, FiBook } from 'react-icons/fi';
+import { FiMenu, FiUser, FiMail, FiLock, FiPhone, FiShoppingBag, FiBook, FiCoffee } from 'react-icons/fi';
 import { BiLogOut, BiPurchaseTagAlt } from 'react-icons/bi';
 import { IoIosClose, IoMdArrowRoundBack } from 'react-icons/io';
 import { IoCartOutline } from 'react-icons/io5';
@@ -14,6 +14,7 @@ import zxcvbn from 'zxcvbn';
 import logo from '../assets/images/Drink-all-Yellow.png';
 import yellowLogo from '../assets/images/Drink-all-Yellow.png';
 import { GrUserAdmin } from 'react-icons/gr';
+import { IoGameControllerOutline } from "react-icons/io5";
 
 interface GlobalHeaderProps {
   onMenuToggle?: () => void;
@@ -483,6 +484,16 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
                     <span className="nav-text">Blogs</span>
                   </a>
                 </li>
+                <li>
+                  <a
+                    href="/mini-game"
+                    className={`nav-link ${pathname === '/mini-game' ? 'active' : ''}`}
+                    aria-current={pathname === '/mini-game' ? 'page' : undefined}
+                  >
+                    <IoGameControllerOutline size={16} />
+                    <span className="nav-text">Mini Game</span>
+                  </a>
+                </li>
               </ul>
             </nav>
 
@@ -592,6 +603,17 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
               >
                 <FiBook size={16} />
                 <span className="nav-text">Blogs</span>
+              </a>
+            </li>
+            <li>
+              <a
+                href="/mini-game"
+                className={`mobile-nav-link ${pathname === '/mini-game' ? 'active' : ''}`}
+                onClick={() => setNavOpen(false)}
+                aria-current={pathname === '/mini-game' ? 'page' : undefined}
+              >
+                <FiCoffee size={16} />
+                <span className="nav-text">Mini Game</span>
               </a>
             </li>
           </ul>

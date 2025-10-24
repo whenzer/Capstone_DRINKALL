@@ -549,27 +549,7 @@
   transform: scale(1.02);
 }
 
-/* Loading States */
-.game-actions button:disabled {
-  position: relative;
-}
-
-.game-actions button:disabled::after {
-  content: '';
-  position: absolute;
-  width: 20px;
-  height: 20px;
-  margin: auto;
-  border: 2px solid transparent;
-  border-top-color: #1a1a1a;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
+/* Loading States: disabled buttons show reduced opacity only (no spinner) */
 
 /* Hints Panel */
 .hints-panel {
