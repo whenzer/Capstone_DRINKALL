@@ -204,7 +204,7 @@
 .admin-user-menu-dropdown {
   position: absolute;
   top: calc(100% + 8px);
-  right: 0;
+  left: 0;
   min-width: 200px;
   background: #2d2d2d;
   border: 1px solid rgba(255, 215, 0, 0.3);
@@ -446,7 +446,7 @@
   }
   
   .admin-user-menu-dropdown {
-    right: -0.5rem;
+    left: -0.5rem;
     min-width: 180px;
   }
 }

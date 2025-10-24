@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { FiMenu, FiUser, FiMail, FiLock, FiPhone, FiShoppingBag, FiBook, FiCoffee, FiUpload } from 'react-icons/fi';
+import { FiMenu, FiUser, FiMail, FiLock, FiPhone, FiShoppingBag, FiBook, FiUpload } from 'react-icons/fi';
 import { BiLogOut, BiPurchaseTagAlt } from 'react-icons/bi';
 import { IoIosClose, IoMdArrowRoundBack } from 'react-icons/io';
 import { IoCartOutline } from 'react-icons/io5';
@@ -565,7 +565,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
             {/* Header Actions */}
             <div className="header-actions">
               {/* Cart icon with dynamic badge */}
-              <a href="/cart" className="cart-icon-link" aria-label="View cart">
+              <a href="/cart" className="cart-icon-link desktop-only" aria-label="View cart">
                 <IoCartOutline size={18} />
                 {cartItemCount > 0 && <span className="cart-badge">{cartItemCount}</span>}
               </a>
@@ -573,7 +573,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
               {/* User Menu or Sign In */}
               {currentUserName ? (
                 <div
-                  className={`user-menu ${userMenuOpen ? 'open' : ''}`}
+                  className={`user-menu ${userMenuOpen ? 'open' : ''} desktop-only`}
                   onMouseEnter={openUserMenuWithDelay}
                   onMouseLeave={closeUserMenuWithDelay}
                   onFocus={onUserAreaFocus}
@@ -626,7 +626,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
                   )}
                 </div>
               ) : (
-                 <button className="sign-in-button" onClick={openSignIn}>
+                 <button className="sign-in-button desktop-only" onClick={openSignIn}>
                    Sign In
                  </button>
                )}
@@ -671,7 +671,16 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
           role="navigation" 
           aria-label="Mobile navigation"
           aria-hidden={!navOpen}
+          onClick={(e) => e.stopPropagation()}
         >
+          {/* Close button */}
+          <button 
+            className="mobile-nav-close"
+            onClick={() => setNavOpen(false)}
+            aria-label="Close mobile menu"
+          >
+            <IoIosClose size={24} />
+          </button>
           <ul className="mobile-nav-links">
             <li>
               <a
@@ -702,18 +711,62 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
                 onClick={() => setNavOpen(false)}
                 aria-current={pathname === '/mini-game' ? 'page' : undefined}
               >
-                <FiCoffee size={16} />
+                <IoGameControllerOutline size={16} />
                 <span className="nav-text">Mini Game</span>
               </a>
             </li>
           </ul>
+          <div className="mobile-user-section">
+            {currentUserName ? (
+              <div className="mobile-user-menu">
+                <div className="mobile-user-info">
+                  <FiUser size={16} />
+                  <span>{currentUserName}</span>
+                </div>
+                <a href="/cart" className="mobile-cart-link" onClick={() => setNavOpen(false)}>
+                  <IoCartOutline size={18} />
+                  <span>Cart</span>
+                  {cartItemCount > 0 && <span className="mobile-cart-badge">{cartItemCount}</span>}
+                </a>
+                <a className="mobile-menu-item" href="/purchases" onClick={() => setNavOpen(false)}>
+                  <BiPurchaseTagAlt size={16} />
+                  <span>My Purchases</span>
+                </a>
+                <button className="mobile-menu-item" onClick={() => { triggerFileInput(); setNavOpen(false); }} disabled={isUploadingId}>
+                  <FiUpload size={16} />
+                  <span>{isUploadingId ? 'Uploading...' : 'Upload ID'}</span>
+                </button>
+                {isAdmin && (
+                  <a className="mobile-menu-item" href="/admin" onClick={() => setNavOpen(false)}>
+                    <GrUserAdmin size={16} />
+                    <span>Admin Dashboard</span>
+                  </a>
+                )}
+                <button className="mobile-menu-item logout" onClick={() => { openLogoutConfirm(); setNavOpen(false); }}>
+                  <BiLogOut size={16} />
+                  <span>Logout</span>
+                </button>
+              </div>
+            ) : (
+              <>
+                <a href="/cart" className="mobile-cart-link" onClick={() => setNavOpen(false)}>
+                  <IoCartOutline size={18} />
+                  <span>Cart</span>
+                  {cartItemCount > 0 && <span className="mobile-cart-badge">{cartItemCount}</span>}
+                </a>
+                <button className="mobile-sign-in-button" onClick={() => { openSignIn(); setNavOpen(false); }}>
+                  Sign In
+                </button>
+              </>
+            )}
+          </div>
         </nav>
       </motion.header>
 
       {/* Mobile Overlay */}
       {navOpen && (
         <div 
-          className="mobile-overlay"
+          className="mobile-overlay active"
           onClick={() => setNavOpen(false)}
           aria-hidden="true"
         />
