@@ -233,13 +233,13 @@ const GlobalHeaderAdmin: React.FC<GlobalHeaderAdminProps> = ({ user, onMenuToggl
               <a href="/admin" className="admin-header-logo-link" aria-label="Go to admin dashboard">
                 <LazyLoadImage 
                   src={logo} 
-                  alt="DrinkAll Admin Logo" 
+                  alt="DrinkALL Admin Logo" 
                   className="admin-header-logo" 
                   effect="blur" 
                 />
               </a>
               <div className="admin-brand-text">
-                <span className="admin-brand-name">DrinkAll</span>
+                <span className="admin-brand-name">DrinkALL</span>
                 <span className="admin-brand-subtitle">Admin Panel</span>
               </div>
             </div>

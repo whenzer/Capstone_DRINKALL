@@ -1,11 +1,11 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { FiMenu, FiUser, FiMail, FiLock, FiPhone, FiShoppingBag, FiBook, FiSettings, FiStar } from 'react-icons/fi';
+import { FiMenu, FiUser, FiMail, FiLock, FiPhone, FiShoppingBag, FiBook } from 'react-icons/fi';
 import { BiLogOut, BiPurchaseTagAlt } from 'react-icons/bi';
 import { IoIosClose, IoMdArrowRoundBack } from 'react-icons/io';
 import { IoCartOutline } from 'react-icons/io5';
-import { MdOutlineInventory2 } from 'react-icons/md';
+// import removed: MdOutlineInventory2
 import { useCart } from '../utils/cartContext';
 import { BiHide, BiShow } from 'react-icons/bi';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
@@ -73,7 +73,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
     }
   }, [items]);
   // Active route detection
-  const { pathname, hash } = useLocation();
+  const { pathname } = useLocation();
 
   // Handle scroll event to change header appearance
   useEffect(() => {
@@ -469,16 +469,6 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
                     className={`nav-link ${pathname === '/shop' ? 'active' : ''}`}
                     aria-current={pathname === '/shop' ? 'page' : undefined}
                   >
-                    <MdOutlineInventory2 size={16} />
-                    <span className="nav-text">Products</span>
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/shop"
-                    className={`nav-link ${pathname === '/shop' ? 'active' : ''}`}
-                    aria-current={pathname === '/shop' ? 'page' : undefined}
-                  >
                     <FiShoppingBag size={16} />
                     <span className="nav-text">Shop</span>
                   </a>
@@ -491,26 +481,6 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
                   >
                     <FiBook size={16} />
                     <span className="nav-text">Blogs</span>
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/#services"
-                    className={`nav-link ${pathname === '/' && hash === '#services' ? 'active' : ''}`}
-                    aria-current={pathname === '/' && hash === '#services' ? 'page' : undefined}
-                  >
-                    <FiSettings size={16} />
-                    <span className="nav-text">Services</span>
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/#testimonials"
-                    className={`nav-link ${pathname === '/' && hash === '#testimonials' ? 'active' : ''}`}
-                    aria-current={pathname === '/' && hash === '#testimonials' ? 'page' : undefined}
-                  >
-                    <FiStar size={16} />
-                    <span className="nav-text">Testimonials</span>
                   </a>
                 </li>
               </ul>
@@ -609,17 +579,6 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
                 onClick={() => setNavOpen(false)}
                 aria-current={pathname === '/shop' ? 'page' : undefined}
               >
-                <MdOutlineInventory2 size={16} />
-                <span className="nav-text">Products</span>
-              </a>
-            </li>
-            <li>
-              <a
-                href="/shop"
-                className={`mobile-nav-link ${pathname === '/shop' ? 'active' : ''}`}
-                onClick={() => setNavOpen(false)}
-                aria-current={pathname === '/shop' ? 'page' : undefined}
-              >
                 <FiShoppingBag size={16} />
                 <span className="nav-text">Shop</span>
               </a>
@@ -633,28 +592,6 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
               >
                 <FiBook size={16} />
                 <span className="nav-text">Blogs</span>
-              </a>
-            </li>
-            <li>
-              <a
-                href="/#services"
-                className={`mobile-nav-link ${pathname === '/' && hash === '#services' ? 'active' : ''}`}
-                onClick={() => setNavOpen(false)}
-                aria-current={pathname === '/' && hash === '#services' ? 'page' : undefined}
-              >
-                <FiSettings size={16} />
-                <span className="nav-text">Services</span>
-              </a>
-            </li>
-            <li>
-              <a
-                href="/#testimonials"
-                className={`mobile-nav-link ${pathname === '/' && hash === '#testimonials' ? 'active' : ''}`}
-                onClick={() => setNavOpen(false)}
-                aria-current={pathname === '/' && hash === '#testimonials' ? 'page' : undefined}
-              >
-                <FiStar size={16} />
-                <span className="nav-text">Testimonials</span>
               </a>
             </li>
           </ul>

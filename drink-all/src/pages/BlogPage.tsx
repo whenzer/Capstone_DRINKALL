@@ -103,19 +103,16 @@ const BlogPage: React.FC = () => {
   const [sortBy, setSortBy] = useState<'recent' | 'liked'>('recent');
   const [filteredPosts, setFilteredPosts] = useState<BlogPost[]>([]);
 
-  // Disable body scroll when modal is open
+  // Scroll lock using body class (more robust across devices)
   useEffect(() => {
-    if (selectedPost || showCreatePost) {
-      document.body.style.overflow = 'hidden';
+    const body = document.body;
+    if (selectedPost || showCreatePost || showShareModal) {
+      body.classList.add('modal-open');
     } else {
-      document.body.style.overflow = 'unset';
+      body.classList.remove('modal-open');
     }
-
-    // Cleanup function to restore scroll when component unmounts
-    return () => {
-      document.body.style.overflow = 'unset';
-    };
-  }, [selectedPost, showCreatePost]);
+    return () => body.classList.remove('modal-open');
+  }, [selectedPost, showCreatePost, showShareModal]);
 
   // Content validation helper
   const validateContent = (content: string): { isValid: boolean; message: string } => {
@@ -1175,9 +1172,7 @@ const BlogPage: React.FC = () => {
                       <img src={post.image} alt={post.title} />
                     </div>
                   )}
-                  <div className="post-description">
-                    <SafeContent html={post.description || ''} />
-                  </div>
+                  {/* Description hidden in feed */}
                   {post.postType === 'Review' && (post as any).product && (
                     <div style={{ marginTop: 8 }}>
                       <button className="btn-secondary small" onClick={(e) => { e.stopPropagation(); openProductFromPost((post as any).product._id || (post as any).product); }}>View Product</button>
@@ -1188,22 +1183,22 @@ const BlogPage: React.FC = () => {
                 <div className="post-actions" onClick={(e) => e.stopPropagation()}>
                   <div className="reaction-buttons">
                     <button
-                      className={`reaction-btn ${post.userReaction === 'like' ? 'active like-active' : ''}`}
-                      onClick={(e) => handleReaction(post.id, 'like')}
-                      disabled={!isLoggedIn}
-                    >
-                      <BiLike />
-                      <span>{post.likes}</span>
-                    </button>
-                    
-                    <button
-                      className={`reaction-btn ${post.userReaction === 'dislike' ? 'active dislike-active' : ''}`}
-                      onClick={(e) => handleReaction(post.id, 'dislike')}
-                      disabled={!isLoggedIn}
-                    >
-                      <BiDislike />
-                      <span>{post.dislikes}</span>
-                    </button>
+                       className={`reaction-btn ${post.userReaction === 'like' ? 'active like-active' : ''}`}
+                       onClick={() => handleReaction(post.id, 'like')}
+                       disabled={!isLoggedIn}
+                     >
+                       <BiLike />
+                       <span>{post.likes}</span>
+                     </button>
+                     
+                     <button
+                       className={`reaction-btn ${post.userReaction === 'dislike' ? 'active dislike-active' : ''}`}
+                       onClick={() => handleReaction(post.id, 'dislike')}
+                       disabled={!isLoggedIn}
+                     >
+                       <BiDislike />
+                       <span>{post.dislikes}</span>
+                     </button>
                     
                     <button 
                       className="reaction-btn"

@@ -1314,6 +1314,8 @@
 
 .post-content {
   padding: 1rem 1.5rem;
+  /* Ensure content doesn't overflow card border */
+  max-width: 100%;
 }
 
 .post-title {
@@ -1323,6 +1325,10 @@
   margin-bottom: 0.75rem;
   line-height: 1.4;
   letter-spacing: -0.01em;
+  /* Break very long words/strings to avoid overflow */
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
 }
 
 .post-image {
@@ -1367,6 +1373,10 @@
   margin: 0;
   font-size: 0.875rem;
   font-weight: 400;
+  /* Break very long words/strings to avoid overflow */
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
 }
 
 .post-actions {
@@ -2171,4 +2181,82 @@
   .full-post-modal .post-timestamp {
     font-size: 0.8rem;
   }
+}
+
+/* Modal behavior enhancements: scroll lock, text wrapping, containment */
+body.modal-open {
+  overflow: hidden !important;
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+
+/* Ensure overlay prevents background interaction and keeps modal fixed */
+.modal-overlay {
+  pointer-events: auto;
+}
+
+/* Keep modals contained and internally scrollable */
+.post-detail-modal,
+.create-post-modal {
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+/* Text content handling within modals */
+.post-detail-modal .modal-body,
+.post-detail-modal .post-content,
+.post-detail-modal .post-title,
+.post-detail-modal .safe-content,
+.create-post-modal .simplified-modal-content,
+.create-post-modal .ProseMirror {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+  text-wrap: wrap;
+}
+
+/* Readability constraint for long text blocks (centered) */
+.post-detail-modal .safe-content {
+  max-width: 200ch;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Prevent content from touching edges inside post detail modal */
+.post-detail-modal .post-modal-body {
+  padding: 1.5rem;
+}
+
+/* Images scale within modal bounds */
+.post-detail-modal .modal-image img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  border-radius: var(--radius-lg);
+}
+
+/* Mobile containment */
+@media (max-width: 768px) {
+  .post-detail-modal .safe-content {
+    max-width: calc(100% - 2rem);
+  }
+}
+
+/* Center and scale images inserted via RTE inside post/detail modals */
+.post-detail-modal .safe-content img,
+.create-post-modal .safe-content img,
+.mantine-RichTextEditor-content img.rte-image {
+  display: block !important;
+  margin: 1rem auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  object-fit: contain !important;
+}
+
+/* Ensure paragraphs that only contain an image don't add extra spacing or misalignment */
+.post-detail-modal .safe-content p:has(img),
+.create-post-modal .safe-content p:has(img) {
+  text-align: center;
 }
