@@ -55,7 +55,7 @@
   background: radial-gradient(circle at center, var(--secondary-color) 45%, #fff 46%);
 }
 .cart-select-radio:focus-visible { outline: 2px solid var(--secondary-color); outline-offset: 2px; }
-.cart-item-image { width: 100%; height: 100px; object-fit: cover; background: #f3f4f6; border-radius: var(--radius-sm); }
+.cart-item-image { width: 100%; height: 100px; object-fit: contain; object-position: center; background: #f3f4f6; border-radius: var(--radius-sm); }
 .cart-item-image.placeholder { background: #f3f4f6; }
 .cart-item-name { font-size: 1.05rem; color: var(--primary-color); }
 .cart-item-meta { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }

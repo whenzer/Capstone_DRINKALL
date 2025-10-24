@@ -578,27 +578,6 @@ const ShopPage: React.FC = () => {
                             );
                           })()
                         )}
-                        {(() => {
-                          const desc = p.description || '';
-                          const MAX = 140;
-                          const isLong = typeof desc === 'string' && desc.length > MAX;
-                          return (
-                            <>
-                              <p className="product-description shop-product-desc">{!isLong ? desc : `${desc.slice(0, MAX).trim()}…`}</p>
-                              {isLong && (
-                                <button
-                                  className="lp-read-more"
-                                  onClick={(e) => { if (!isOutOfStock) { e.stopPropagation(); openModal(p); } }}
-                                  aria-label={`Read more about ${p.name}`}
-                                  disabled={isOutOfStock}
-                                  aria-disabled={isOutOfStock}
-                                >
-                                  Read more
-                                </button>
-                              )}
-                            </>
-                          );
-                        })()}
                         <div className="shop-product-footer">
                           <div className="product-price shop-price">₱{p.price.toFixed(2)}</div>
                           <button

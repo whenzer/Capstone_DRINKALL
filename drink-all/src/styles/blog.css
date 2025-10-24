@@ -2428,7 +2428,7 @@ body.modal-open {
 
 .ingredient-link {
   text-decoration: none;
-  color: inherit;
+  color: black;
   transition: all var(--transition-fast);
   position: relative;
 }
