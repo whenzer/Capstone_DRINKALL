@@ -209,12 +209,6 @@ const GlobalHeaderAdmin: React.FC<GlobalHeaderAdminProps> = ({ user, onMenuToggl
       icon: <AiOutlineReconciliation size={18} />,
       label: 'Products',
       end: false
-    },
-    {
-      to: '/admin/landing',
-      icon: <AiOutlineReconciliation size={18} />,
-      label: 'Manage Landing',
-      end: false
     }
   ];
 
