@@ -380,6 +380,7 @@ interface Testimonial {
                 aria-label="Play Mini Game"
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.98 }}
+                onClick={() => navigate('/mini-game')}
               >
                 Play Mini Game
               </motion.button>
