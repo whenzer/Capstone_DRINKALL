@@ -4,6 +4,7 @@ import StarterKit from '@tiptap/starter-kit';
 import { TextStyle } from '@tiptap/extension-text-style';
 import { Color } from '@tiptap/extension-color';
 import { Image } from '@tiptap/extension-image';
+import { TextAlign } from '@tiptap/extension-text-align';
 import { RichTextEditor } from '@mantine/tiptap';
 import { Popover, Button, SimpleGrid, ColorPicker, TextInput, Group, Tabs } from '@mantine/core';
 import { Extension } from '@tiptap/core';
@@ -253,6 +254,40 @@ const FontFamily = Extension.create({
   },
 });
 
+// Custom Image extension with sizing support
+const ResizableImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      width: {
+        default: null,
+        parseHTML: element => element.getAttribute('width'),
+        renderHTML: attributes => {
+          if (!attributes.width) return {};
+          return { width: attributes.width };
+        },
+      },
+      height: {
+        default: null,
+        parseHTML: element => element.getAttribute('height'),
+        renderHTML: attributes => {
+          if (!attributes.height) return {};
+          return { height: attributes.height };
+        },
+      },
+    };
+  },
+
+  addCommands() {
+    return {
+      ...this.parent?.(),
+      setImageSize: (width: string | number, height?: string | number) => ({ commands }: { commands: any }) => {
+        return commands.updateAttributes('image', { width, height });
+      },
+    };
+  },
+});
+
 interface BlogRichTextEditorProps {
   value: string;
   onChange: (value: string) => void;
@@ -281,8 +316,12 @@ const BlogRichTextEditor: React.FC<BlogRichTextEditorProps> = ({
       Color,
       FontSize,
       FontFamily,
+      TextAlign.configure({
+        types: ['heading', 'paragraph'],
+        alignments: ['left', 'center', 'right', 'justify'],
+      }),
       // Ensure inserted images carry a class we can style for centering and responsiveness
-      Image.configure({
+      ResizableImage.configure({
         HTMLAttributes: { class: 'rte-image' }
       }),
       Placeholder.configure({ placeholder })
@@ -460,6 +499,151 @@ const BlogRichTextEditor: React.FC<BlogRichTextEditorProps> = ({
                     </option>
                   ))}
                 </select>
+              </RichTextEditor.ControlsGroup>
+
+              {/* Text Alignment */}
+              <RichTextEditor.ControlsGroup>
+                <button
+                  type="button"
+                  onClick={() => editor?.chain().setTextAlign('left').run()}
+                  className={editor?.isActive({ textAlign: 'left' }) ? 'is-active' : ''}
+                  style={{
+                    padding: '4px 8px',
+                    border: '1px solid #ccc',
+                    borderRadius: 4,
+                    background: editor?.isActive({ textAlign: 'left' }) ? '#e3f2fd' : 'white',
+                    cursor: 'pointer',
+                    fontSize: '14px'
+                  }}
+                  title="Align Left"
+                >
+                  ⬅️ Left
+                </button>
+                <button
+                  type="button"
+                  onClick={() => editor?.chain().setTextAlign('center').run()}
+                  className={editor?.isActive({ textAlign: 'center' }) ? 'is-active' : ''}
+                  style={{
+                    padding: '4px 8px',
+                    border: '1px solid #ccc',
+                    borderRadius: 4,
+                    background: editor?.isActive({ textAlign: 'center' }) ? '#e3f2fd' : 'white',
+                    cursor: 'pointer',
+                    fontSize: '14px'
+                  }}
+                  title="Align Center"
+                >
+                  ⬌ Center
+                </button>
+                <button
+                  type="button"
+                  onClick={() => editor?.chain().setTextAlign('right').run()}
+                  className={editor?.isActive({ textAlign: 'right' }) ? 'is-active' : ''}
+                  style={{
+                    padding: '4px 8px',
+                    border: '1px solid #ccc',
+                    borderRadius: 4,
+                    background: editor?.isActive({ textAlign: 'right' }) ? '#e3f2fd' : 'white',
+                    cursor: 'pointer',
+                    fontSize: '14px'
+                  }}
+                  title="Align Right"
+                >
+                  ➡️ Right
+                </button>
+                <button
+                  type="button"
+                  onClick={() => editor?.chain().setTextAlign('justify').run()}
+                  className={editor?.isActive({ textAlign: 'justify' }) ? 'is-active' : ''}
+                  style={{
+                    padding: '4px 8px',
+                    border: '1px solid #ccc',
+                    borderRadius: 4,
+                    background: editor?.isActive({ textAlign: 'justify' }) ? '#e3f2fd' : 'white',
+                    cursor: 'pointer',
+                    fontSize: '14px'
+                  }}
+                  title="Justify"
+                >
+                  ⬌ Justify
+                </button>
+              </RichTextEditor.ControlsGroup>
+
+              {/* Image Size Controls */}
+              <RichTextEditor.ControlsGroup>
+                <Popover width={280} position="top" shadow="md" withinPortal={false} zIndex={1200}>
+                  <Popover.Target>
+                    <button
+                      type="button"
+                      style={{
+                        padding: '4px 8px',
+                        border: '1px solid #ccc',
+                        borderRadius: 4,
+                        background: 'white',
+                        cursor: 'pointer',
+                        fontSize: '14px'
+                      }}
+                      title="Adjust Image Size"
+                    >
+                      📏 Size
+                    </button>
+                  </Popover.Target>
+                  <Popover.Dropdown>
+                    <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                      <div>
+                        <label style={{ display: 'block', marginBottom: 8, fontSize: '14px', fontWeight: 500 }}>
+                          Image Width (px)
+                        </label>
+                        <input
+                          type="number"
+                          placeholder="Auto"
+                          min="50"
+                          max="800"
+                          onChange={(e) => {
+                            const width = e.target.value ? `${e.target.value}px` : null;
+                            if (editor?.isActive('image')) {
+                              editor.chain().updateAttributes('image', { width }).run();
+                            }
+                          }}
+                          style={{
+                            width: '100%',
+                            padding: '6px 8px',
+                            border: '1px solid #ccc',
+                            borderRadius: 4,
+                            fontSize: '14px'
+                          }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ display: 'block', marginBottom: 8, fontSize: '14px', fontWeight: 500 }}>
+                          Image Height (px)
+                        </label>
+                        <input
+                          type="number"
+                          placeholder="Auto"
+                          min="50"
+                          max="600"
+                          onChange={(e) => {
+                            const height = e.target.value ? `${e.target.value}px` : null;
+                            if (editor?.isActive('image')) {
+                              editor.chain().updateAttributes('image', { height }).run();
+                            }
+                          }}
+                          style={{
+                            width: '100%',
+                            padding: '6px 8px',
+                            border: '1px solid #ccc',
+                            borderRadius: 4,
+                            fontSize: '14px'
+                          }}
+                        />
+                      </div>
+                      <div style={{ fontSize: '12px', color: '#666', marginTop: 8 }}>
+                        Select an image first, then adjust its size
+                      </div>
+                    </div>
+                  </Popover.Dropdown>
+                </Popover>
               </RichTextEditor.ControlsGroup>
 
               {/* Clear formatting */}
