@@ -103,15 +103,34 @@ const BlogPage: React.FC = () => {
   const [sortBy, setSortBy] = useState<'recent' | 'liked'>('recent');
   const [filteredPosts, setFilteredPosts] = useState<BlogPost[]>([]);
 
-  // Scroll lock using body class (more robust across devices)
+  // Scroll lock using body/html style to fully prevent background scroll
   useEffect(() => {
     const body = document.body;
+    const html = document.documentElement;
     if (selectedPost || showCreatePost || showShareModal) {
       body.classList.add('modal-open');
+      html.classList.add('modal-open');
+      body.style.overflow = 'hidden';
+      html.style.overflow = 'hidden';
+      // iOS/Safari containment
+      (body.style as any).touchAction = 'none';
+      (html.style as any).touchAction = 'none';
     } else {
       body.classList.remove('modal-open');
+      html.classList.remove('modal-open');
+      body.style.overflow = '';
+      html.style.overflow = '';
+      (body.style as any).touchAction = '';
+      (html.style as any).touchAction = '';
     }
-    return () => body.classList.remove('modal-open');
+    return () => {
+      body.classList.remove('modal-open');
+      html.classList.remove('modal-open');
+      body.style.overflow = '';
+      html.style.overflow = '';
+      (body.style as any).touchAction = '';
+      (html.style as any).touchAction = '';
+    };
   }, [selectedPost, showCreatePost, showShareModal]);
 
   // Content validation helper

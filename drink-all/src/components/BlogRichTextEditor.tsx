@@ -105,7 +105,7 @@ const CustomColorPicker: React.FC<{ editor: any }> = ({ editor }) => {
         </Button>
       </Popover.Target>
       <Popover.Dropdown>
-        <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: 16, maxHeight: 260, overflowY: 'auto' }}>
+        <div style={{ padding: '10px', display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 260, overflowY: 'auto' }}>
           <Tabs defaultValue="picker">
             <Tabs.List>
               <Tabs.Tab value="picker">Picker</Tabs.Tab>
