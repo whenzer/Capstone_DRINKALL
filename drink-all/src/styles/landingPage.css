@@ -825,6 +825,175 @@ body {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
 }
 
+/* Liquor Sections */
+.liquor-section {
+  position: relative;
+  padding: var(--spacing-4xl) 0;
+  overflow: hidden;
+  min-height: 500px;
+  display: flex;
+  align-items: center;
+}
+
+.liquor-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  z-index: 0;
+}
+
+.liquor-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 1;
+}
+
+.liquor-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3xl);
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 var(--spacing-lg);
+}
+
+.liquor-content.reverse {
+  flex-direction: row-reverse;
+}
+
+.liquor-text {
+  flex: 1;
+  color: var(--accent-color);
+  max-width: 500px;
+}
+
+.liquor-title {
+  font-size: 2.5rem;
+  font-weight: var(--font-weight-extrabold);
+  margin-bottom: var(--spacing-lg);
+  line-height: 1.2;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.liquor-description {
+  font-size: 1.25rem;
+  margin-bottom: var(--spacing-xl);
+  line-height: 1.6;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  font-weight: var(--font-weight-normal);
+}
+
+.liquor-button {
+  display: inline-block;
+  padding: 16px 32px;
+  background: linear-gradient(135deg, var(--secondary-color) 0%, var(--hover-color) 100%);
+  color: var(--primary-color);
+  text-decoration: none;
+  border-radius: var(--radius-lg);
+  font-weight: var(--font-weight-semibold);
+  font-size: 1.125rem;
+  transition: all var(--transition-normal);
+  box-shadow: 0 4px 16px rgba(212, 175, 55, 0.3);
+  border: none;
+  cursor: pointer;
+}
+
+.liquor-button:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(212, 175, 55, 0.4);
+}
+
+.liquor-image {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 400px;
+}
+
+.bottle-image {
+  max-width: 100%;
+  max-height: 400px;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.3));
+}
+
+/* Section specific styles */
+.whiskey-section .liquor-overlay {
+  background: linear-gradient(135deg, rgba(139, 69, 19, 0.7), rgba(101, 67, 33, 0.6));
+}
+
+.vodka-section .liquor-overlay {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(192, 192, 192, 0.2));
+}
+
+.wine-section .liquor-overlay {
+  background: linear-gradient(135deg, rgba(128, 0, 32, 0.7), rgba(139, 0, 0, 0.6));
+}
+
+.rum-section .liquor-overlay {
+  background: linear-gradient(135deg, rgba(255, 140, 0, 0.7), rgba(210, 105, 30, 0.6));
+}
+
+.gin-section .liquor-overlay {
+  background: linear-gradient(135deg, rgba(34, 139, 34, 0.7), rgba(50, 205, 50, 0.6));
+}
+
+/* Responsive for liquor sections */
+@media (max-width: 991px) {
+  .liquor-content {
+    flex-direction: column;
+    text-align: center;
+    gap: var(--spacing-xl);
+  }
+  
+  .liquor-content.reverse {
+    flex-direction: column;
+  }
+  
+  .liquor-title {
+    font-size: 2rem;
+  }
+  
+  .liquor-description {
+    font-size: 1.125rem;
+  }
+  
+  .bottle-image {
+    max-height: 300px;
+  }
+}
+
+@media (max-width: 767px) {
+  .liquor-section {
+    padding: var(--spacing-3xl) 0;
+    min-height: 400px;
+  }
+  
+  .liquor-title {
+    font-size: 1.75rem;
+  }
+  
+  .liquor-description {
+    font-size: 1rem;
+  }
+  
+  .bottle-image {
+    max-height: 250px;
+  }
+}
+
 /* Responsive Styles */
 @media (max-width: 1199px) {
   .section-title {
@@ -1157,8 +1326,8 @@ body {
   gap: 8px;
   margin-top: 0;
 }
-.lp-rating .stars { color: #d4af37; }
-.lp-rating .rating-count { color: #666; font-size: 0.95rem; margin-left: 0; }
+.lp_rating .stars { color: #d4af37; }
+.lp_rating .rating-count { color: #666; font-size: 0.95rem; margin-left: 0; }
 
 @media (max-width: 480px) {
   .lp-price { max-width: calc(100% - 96px); font-size: 1rem; }

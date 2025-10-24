@@ -35,23 +35,7 @@ interface LandingResponse {
   categoryProducts: Record<string, BackendProduct[]>;
 }
 
-interface Testimonial {
-  id: number;
-  name: string;
-  role: string;
-  content: string;
-  avatar: string;
-}
-
   const LandingPage: React.FC = () => {
-  // State for countdown timer
-  const [countdown, setCountdown] = useState({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0
-  });
-  
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [topProducts, setTopProducts] = useState<BackendProduct[]>([]);
@@ -129,59 +113,6 @@ interface Testimonial {
     };
     loadLanding();
     return () => { alive = false; };
-  }, []);
-
-  // Sample testimonials
-  const testimonials: Testimonial[] = [
-    {
-      id: 1,
-      name: 'Sarah Johnson',
-      role: 'Spirits Collector',
-      content: 'DrinkAll has transformed my collection with their exceptional curation. Every bottle tells a story of craftsmanship and heritage.',
-      avatar: 'https://randomuser.me/api/portraits/women/44.jpg'
-    },
-    {
-      id: 2,
-      name: 'Michael Chen',
-      role: 'Master Sommelier',
-      content: 'The expertise and attention to detail at DrinkAll is unparalleled. They understand the nuances that make each spirit special.',
-      avatar: 'https://randomuser.me/api/portraits/men/32.jpg'
-    },
-    {
-      id: 3,
-      name: 'Emily Rodriguez',
-      role: 'Luxury Hospitality',
-      content: 'Our guests consistently praise the quality and presentation. DrinkAll has elevated our service to new heights.',
-      avatar: 'https://randomuser.me/api/portraits/women/68.jpg'
-    }
-  ];
-
-  // Calculate countdown timer (stable end time)
-  useEffect(() => {
-    // Lock the end time so the countdown decreases in real time
-    const endTime = Date.now() + 31 * 24 * 60 * 60 * 1000; // 31 days from mount
-
-    const calculateCountdown = () => {
-      const now = Date.now();
-      const difference = endTime - now;
-
-      if (difference <= 0) {
-        setCountdown({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-        return;
-      }
-
-      setCountdown({
-        days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
-        minutes: Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60)),
-        seconds: Math.floor((difference % (1000 * 60)) / 1000)
-      });
-    };
-
-    const timer = setInterval(calculateCountdown, 1000);
-    calculateCountdown();
-
-    return () => clearInterval(timer);
   }, []);
 
   // Remove simulated loader; now tied to API fetch
@@ -279,7 +210,6 @@ interface Testimonial {
   const [activeProduct, setActiveProduct] = useState<BackendProduct | null>(null);
   const [ratingProduct, setRatingProduct] = useState<BackendProduct | null>(null);
   const [featureModal, setFeatureModal] = useState<{ title: string; content: string; icon?: React.ReactNode } | null>(null);
-  const [activeTestimonial, setActiveTestimonial] = useState<Testimonial | null>(null);
   const navigate = useNavigate();
   const isMobile = useIsMobile();
 
@@ -319,7 +249,6 @@ interface Testimonial {
 
   const openFeatureInfo = (title: string, content: string, icon?: React.ReactNode) => setFeatureModal({ title, content, icon });
   const closeFeatureInfo = () => setFeatureModal(null);
-  const closeTestimonialModal = () => setActiveTestimonial(null);
 
   
 
@@ -540,57 +469,113 @@ interface Testimonial {
         <InfoModal title={featureModal.title} content={featureModal.content} icon={featureModal.icon} onClose={closeFeatureInfo} />
       )}
 
-      {/* Testimonial modal */}
-      {activeTestimonial && (
-        <InfoModal
-          title={activeTestimonial.name}
-          subtitle={activeTestimonial.role}
-          content={`"${activeTestimonial.content}"`}
-          avatar={activeTestimonial.avatar}
-          icon={<FiAward />}
-          onClose={closeTestimonialModal}
-        />
-      )}
 
-      {/* Promotions Section */}
-      <section id="promotions" className="promotions-section">
+      {/* Premium Whiskey Section */}
+      <section className="liquor-section whiskey-section">
+        <div className="liquor-bg" style={{ backgroundImage: `url('https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80')` }}></div>
+        <div className="liquor-overlay"></div>
         <div className="container">
-          <motion.div className="promotion-banner" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.div className="promotion-content" variants={fadeUp}>
-              <h2 className="promotion-title">Exclusive Collection</h2>
-              <p className="promotion-description">Discover rare and limited-edition spirits from renowned distilleries worldwide</p>
-              <div className="countdown-timer">
-                <div className="countdown-item">
-                  <div className="countdown-number">{countdown.days}</div>
-                  <div className="countdown-label">Days</div>
-                </div>
-                <div className="countdown-item">
-                  <div className="countdown-number">{countdown.hours}</div>
-                  <div className="countdown-label">Hours</div>
-                </div>
-                <div className="countdown-item">
-                  <div className="countdown-number">{countdown.minutes}</div>
-                  <div className="countdown-label">Minutes</div>
-                </div>
-                <div className="countdown-item">
-                  <div className="countdown-number">{countdown.seconds}</div>
-                  <div className="countdown-label">Seconds</div>
-                </div>
-              </div>
-              <motion.button className="promotion-button" aria-label="Explore Collection" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }} onClick={() => document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })}>
-                Explore Collection
+          <motion.div className="liquor-content" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
+            <motion.div className="liquor-text" variants={fadeUp}>
+              <h2 className="liquor-title">Premium Whiskey Collection</h2>
+              <p className="liquor-description">Discover the finest whiskies from Scotland, Ireland, and beyond. Aged to perfection in oak barrels, each sip tells a story of tradition and craftsmanship available right here in the Philippines.</p>
+              <motion.button className="liquor-button" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }} onClick={() => navigate('/shop')}>
+                Explore Whiskies
+              </motion.button>
+            </motion.div>
+            <motion.div className="liquor-image" variants={fadeUp}>
+              <img src="https://purepng.com/public/uploads/large/purepng.com-whiskey-bottlewhiskeyliquorspiritdrinkalcoholic-beverage-1701527762788q7q7y.png" alt="Premium Whiskey Bottle" className="bottle-image" />
+            </motion.div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Luxurious Vodka Section */}
+      <section className="liquor-section vodka-section">
+        <div className="liquor-bg" style={{ backgroundImage: `url('https://images.unsplash.com/photo-1551538827-9c037cb4f32a?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80')` }}></div>
+        <div className="liquor-overlay"></div>
+        <div className="container">
+          <motion.div className="liquor-content reverse" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
+            <motion.div className="liquor-image" variants={fadeUp}>
+              <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Absolut_vodka_bottle.png/320px-Absolut_vodka_bottle.png" alt="Luxurious Vodka Bottle" className="bottle-image" />
+            </motion.div>
+            <motion.div className="liquor-text" variants={fadeUp}>
+              <h2 className="liquor-title">Luxurious Vodka Selection</h2>
+              <p className="liquor-description">Experience the purity and elegance of premium vodkas. Distilled multiple times for exceptional smoothness, perfect for cocktails or sipping neat in the vibrant Philippine nightlife scene.</p>
+              <motion.button className="liquor-button" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }} onClick={() => navigate('/shop')}>
+                Discover Vodkas
               </motion.button>
             </motion.div>
           </motion.div>
         </div>
       </section>
 
-      {/* Key Features Section */}
+      {/* Classic Wine Section */}
+      <section className="liquor-section wine-section">
+        <div className="liquor-bg" style={{ backgroundImage: `url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80')` }}></div>
+        <div className="liquor-overlay"></div>
+        <div className="container">
+          <motion.div className="liquor-content" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
+            <motion.div className="liquor-text" variants={fadeUp}>
+              <h2 className="liquor-title">Classic Wines of Distinction</h2>
+              <p className="liquor-description">From the vineyards of France, Italy, and Spain to your table in the Philippines. Red, white, and rosé wines that complement Filipino cuisine and create unforgettable dining experiences.</p>
+              <motion.button className="liquor-button" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }} onClick={() => navigate('/shop')}>
+                Browse Wines
+              </motion.button>
+            </motion.div>
+            <motion.div className="liquor-image" variants={fadeUp}>
+              <img src="https://purepng.com/public/uploads/large/purepng.com-wine-bottlewinebottlewine-bottlewine-1701527843618q8q8q.png" alt="Classic Wine Bottle" className="bottle-image" />
+            </motion.div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Exotic Rum Section */}
+      <section className="liquor-section rum-section">
+        <div className="liquor-bg" style={{ backgroundImage: `url('https://images.unsplash.com/photo-1544145945-f90425340c7e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80')` }}></div>
+        <div className="liquor-overlay"></div>
+        <div className="container">
+          <motion.div className="liquor-content reverse" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
+            <motion.div className="liquor-image" variants={fadeUp}>
+              <img src="https://www.pngall.com/wp-content/uploads/2016/05/Liquor-Bottle-PNG.png" alt="Exotic Rum Bottle" className="bottle-image" />
+            </motion.div>
+            <motion.div className="liquor-text" variants={fadeUp}>
+              <h2 className="liquor-title">Exotic Rum Adventures</h2>
+              <p className="liquor-description">Journey through the Caribbean and beyond with our collection of aged rums. From light and crisp to dark and robust, find the perfect rum for tropical evenings in the Philippines.</p>
+              <motion.button className="liquor-button" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }} onClick={() => navigate('/shop')}>
+                Explore Rums
+              </motion.button>
+            </motion.div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Herbal Gin Section */}
+      <section className="liquor-section gin-section">
+        <div className="liquor-bg" style={{ backgroundImage: `url('https://images.unsplash.com/photo-1558642891-54be33d52b1d?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80')` }}></div>
+        <div className="liquor-overlay"></div>
+        <div className="container">
+          <motion.div className="liquor-content" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
+            <motion.div className="liquor-text" variants={fadeUp}>
+              <h2 className="liquor-title">Artisanal Gin Creations</h2>
+              <p className="liquor-description">Botanical masterpieces crafted with juniper, citrus, and exotic herbs. Discover gins that capture the essence of nature, perfect for sophisticated cocktails in Manila's vibrant scene.</p>
+              <motion.button className="liquor-button" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }} onClick={() => navigate('/shop')}>
+                Find Gins
+              </motion.button>
+            </motion.div>
+            <motion.div className="liquor-image" variants={fadeUp}>
+              <img src="https://www.pngall.com/wp-content/uploads/2016/05/Liquor-Bottle-Free-Download-PNG.png" alt="Herbal Gin Bottle" className="bottle-image" />
+            </motion.div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Why Choose DrinkAll Section */}
       <section id="services" className="features-section">
         <div className="container">
           <motion.div className="section-header" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.h2 className="section-title" variants={fadeUp}>The DrinkAll Difference</motion.h2>
-            <motion.p className="section-description" variants={fadeUp}>Uncompromising quality, exceptional service, and unparalleled expertise</motion.p>
+            <motion.h2 className="section-title" variants={fadeUp}>Why Choose DrinkAll?</motion.h2>
+            <motion.p className="section-description" variants={fadeUp}>Your trusted partner for premium liquors and exceptional service across the Philippines</motion.p>
           </motion.div>
           <motion.div className="features-grid" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
             <motion.div
@@ -599,25 +584,12 @@ interface Testimonial {
               whileHover={{ y: -6 }}
               role="button"
               tabIndex={0}
-              onClick={() => openFeatureInfo('Premium Delivery', 'Temperature-controlled delivery ensuring perfect condition', <FiTruck />)}
-              onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Premium Delivery', 'Temperature-controlled delivery ensuring perfect condition', <FiTruck />); }}
-            >
-              <div className="feature-icon"><FiTruck /></div>
-              <h3 className="feature-title">Premium Delivery</h3>
-              <p className="feature-description">Temperature-controlled delivery ensuring perfect condition</p>
-            </motion.div>
-            <motion.div
-              className="feature-card glass-card"
-              variants={fadeUp}
-              whileHover={{ y: -6 }}
-              role="button"
-              tabIndex={0}
-              onClick={() => openFeatureInfo('Master Curation', 'Handpicked by spirits experts and master sommeliers', <FiAward />)}
-              onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Master Curation', 'Handpicked by spirits experts and master sommeliers', <FiAward />); }}
+              onClick={() => openFeatureInfo('Premium Selection', 'Curated collection of whiskies, vodkas, wines, rums, and gins from around the world', <FiAward />)}
+              onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Premium Selection', 'Curated collection of whiskies, vodkas, wines, rums, and gins from around the world', <FiAward />); }}
             >
               <div className="feature-icon"><FiAward /></div>
-              <h3 className="feature-title">Master Curation</h3>
-              <p className="feature-description">Handpicked by spirits experts and master sommeliers</p>
+              <h3 className="feature-title">Premium Selection</h3>
+              <p className="feature-description">Curated collection of whiskies, vodkas, wines, rums, and gins from around the world</p>
             </motion.div>
             <motion.div
               className="feature-card glass-card"
@@ -625,12 +597,25 @@ interface Testimonial {
               whileHover={{ y: -6 }}
               role="button"
               tabIndex={0}
-              onClick={() => openFeatureInfo('Authenticity Guaranteed', 'Every bottle verified for authenticity and provenance', <FiShield />)}
-              onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Authenticity Guaranteed', 'Every bottle verified for authenticity and provenance', <FiShield />); }}
+              onClick={() => openFeatureInfo('Nationwide Delivery', 'Fast and reliable delivery to all major cities and provinces in the Philippines', <FiTruck />)}
+              onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Nationwide Delivery', 'Fast and reliable delivery to all major cities and provinces in the Philippines', <FiTruck />); }}
+            >
+              <div className="feature-icon"><FiTruck /></div>
+              <h3 className="feature-title">Nationwide Delivery</h3>
+              <p className="feature-description">Fast and reliable delivery to all major cities and provinces in the Philippines</p>
+            </motion.div>
+            <motion.div
+              className="feature-card glass-card"
+              variants={fadeUp}
+              whileHover={{ y: -6 }}
+              role="button"
+              tabIndex={0}
+              onClick={() => openFeatureInfo('Authentic Products', '100% genuine products with certificates of authenticity and proper documentation', <FiShield />)}
+              onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Authentic Products', '100% genuine products with certificates of authenticity and proper documentation', <FiShield />); }}
             >
               <div className="feature-icon"><FiShield /></div>
-              <h3 className="feature-title">Authenticity Guaranteed</h3>
-              <p className="feature-description">Every bottle verified for authenticity and provenance</p>
+              <h3 className="feature-title">Authentic Products</h3>
+              <p className="feature-description">100% genuine products with certificates of authenticity and proper documentation</p>
             </motion.div>
             <motion.div
               className="feature-card glass-card"
@@ -638,62 +623,12 @@ interface Testimonial {
               whileHover={{ y: -6 }}
               role="button"
               tabIndex={0}
-              onClick={() => openFeatureInfo('Concierge Service', 'Personal spirits consultant for every customer', <FiHeadphones />)}
-              onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Concierge Service', 'Personal spirits consultant for every customer', <FiHeadphones />); }}
+              onClick={() => openFeatureInfo('Expert Guidance', 'Personalized recommendations from spirits experts to match your preferences', <FiHeadphones />)}
+              onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Expert Guidance', 'Personalized recommendations from spirits experts to match your preferences', <FiHeadphones />); }}
             >
               <div className="feature-icon"><FiHeadphones /></div>
-              <h3 className="feature-title">Concierge Service</h3>
-              <p className="feature-description">Personal spirits consultant for every customer</p>
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Testimonials Section */}
-      <section id="testimonials" className="testimonials-section">
-        <div className="container">
-          <motion.div className="section-header" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.h2 className="section-title" variants={fadeUp}>Trusted by Connoisseurs</motion.h2>
-            <motion.p className="section-description" variants={fadeUp}>Discover why discerning spirits enthusiasts choose DrinkAll</motion.p>
-          </motion.div>
-          <motion.div className="testimonials-grid" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            {testimonials.map(testimonial => (
-              <motion.div
-                key={testimonial.id}
-                className="testimonial-card"
-                variants={fadeUp}
-                role="button"
-                tabIndex={0}
-                onClick={() => setActiveTestimonial(testimonial)}
-                onKeyDown={(e) => { if (e.key === 'Enter') setActiveTestimonial(testimonial); }}
-              >
-                <div className="testimonial-content">
-                  <div className="testimonial-text">"{testimonial.content}"</div>
-                  <div className="testimonial-author">
-                    <LazyLoadImage src={testimonial.avatar} alt={testimonial.name} className="testimonial-avatar" effect="blur" />
-                    <div className="author-info">
-                      <div className="author-name">{testimonial.name}</div>
-                      <div className="author-role">{testimonial.role}</div>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Newsletter Section */}
-      <section className="newsletter-section">
-        <div className="container">
-          <motion.div className="newsletter-content" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.h2 className="newsletter-title" variants={fadeUp}>Join the Connoisseur Circle</motion.h2>
-            <motion.p className="newsletter-description" variants={fadeUp}>Exclusive access to rare releases, expert insights, and member-only events</motion.p>
-            <motion.div className="newsletter-form" variants={fadeUp}>
-              <input type="email" placeholder="Enter your email address" aria-label="Email address" />
-              <motion.button className="subscribe-button" aria-label="Subscribe" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }}>
-                <FiSend style={{ marginRight: 8 }} /> Subscribe
-              </motion.button>
+              <h3 className="feature-title">Expert Guidance</h3>
+              <p className="feature-description">Personalized recommendations from spirits experts to match your preferences</p>
             </motion.div>
           </motion.div>
         </div>
