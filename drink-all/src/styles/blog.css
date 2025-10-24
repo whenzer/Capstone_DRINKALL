@@ -1408,10 +1408,31 @@
   cursor: not-allowed;
 }
 
+/* Base active style */
 .reaction-btn.active {
   background: rgba(212, 175, 55, 0.1);
   color: var(--secondary-color);
   border-color: var(--secondary-color);
+  animation: pulseReaction 160ms ease;
+}
+
+/* Distinct active styles */
+.reaction-btn.active.like-active {
+  background: rgba(34, 197, 94, 0.12);
+  color: #16a34a;
+  border-color: #16a34a;
+}
+
+.reaction-btn.active.dislike-active {
+  background: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+  border-color: #dc2626;
+}
+
+@keyframes pulseReaction {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+  100% { transform: scale(1); }
 }
 
 .reaction-btn svg {
