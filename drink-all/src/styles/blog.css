@@ -2265,20 +2265,279 @@ body.modal-open {
   }
 }
 
-/* Center and scale images inserted via RTE inside post/detail modals */
-.post-detail-modal .safe-content img,
-.create-post-modal .safe-content img,
-.mantine-RichTextEditor-content img.rte-image {
-  display: block !important;
-  margin: 1rem auto !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  height: auto !important;
-  object-fit: contain !important;
+/* Enhanced Post Title in Modal */
+.post-title-container {
+  text-align: center;
+  margin-bottom: 2rem;
+  padding: 1.5rem 0;
+  position: relative;
 }
 
-/* Ensure paragraphs that only contain an image don't add extra spacing or misalignment */
-.post-detail-modal .safe-content p:has(img),
-.create-post-modal .safe-content p:has(img) {
-  text-align: center;
+.post-title-main {
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+  margin: 0;
+  background: linear-gradient(135deg, var(--secondary-color) 0%, var(--hover-color) 50%, #8b5a2b 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  letter-spacing: -0.02em;
+  position: relative;
+  z-index: 2;
+}
+
+.post-title-decoration {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 120px;
+  height: 4px;
+  background: linear-gradient(90deg, transparent 0%, var(--secondary-color) 20%, var(--secondary-color) 80%, transparent 100%);
+  border-radius: 2px;
+  box-shadow: 0 2px 8px rgba(212, 175, 55, 0.3);
+}
+
+.post-title-decoration::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: -10px;
+  right: -10px;
+  height: 8px;
+  background: linear-gradient(90deg, transparent 0%, rgba(212, 175, 55, 0.1) 20%, rgba(212, 175, 55, 0.1) 80%, transparent 100%);
+  border-radius: 4px;
+}
+
+/* Enhanced Recipe Ingredients Section */
+.recipe-ingredients-section {
+  margin: 2.5rem 0;
+  background: linear-gradient(145deg, rgba(212, 175, 55, 0.03) 0%, rgba(212, 175, 55, 0.08) 100%);
+  border-radius: var(--radius-xl);
+  padding: 2rem;
+  border: 1px solid rgba(212, 175, 55, 0.1);
+  box-shadow: 0 4px 20px rgba(212, 175, 55, 0.08);
+  position: relative;
+  overflow: hidden;
+}
+
+.recipe-ingredients-section::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--secondary-color) 0%, var(--hover-color) 50%, #8b5a2b 100%);
+}
+
+.recipe-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2rem;
+  position: relative;
+}
+
+.recipe-icon {
+  font-size: 2rem;
+  color: var(--secondary-color);
+  margin-right: 1rem;
+  background: rgba(212, 175, 55, 0.1);
+  padding: 0.75rem;
+  border-radius: 50%;
+  border: 2px solid rgba(212, 175, 55, 0.2);
+}
+
+.recipe-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--primary-color);
+  margin: 0;
+  background: linear-gradient(135deg, var(--primary-color) 0%, #4a5568 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.recipe-decoration {
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, var(--secondary-color) 50%, transparent 100%);
+}
+
+.ingredients-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.ingredient-card {
+  background: var(--card-background);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+  border: 1px solid rgba(212, 175, 55, 0.15);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  transition: all var(--transition-normal);
+  position: relative;
+  overflow: hidden;
+}
+
+.ingredient-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(212, 175, 55, 0.15);
+  border-color: rgba(212, 175, 55, 0.3);
+}
+
+.ingredient-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  background: linear-gradient(180deg, var(--secondary-color) 0%, var(--hover-color) 100%);
+  opacity: 0;
+  transition: opacity var(--transition-normal);
+}
+
+.ingredient-card:hover::before {
+  opacity: 1;
+}
+
+.ingredient-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+  z-index: 2;
+}
+
+.ingredient-name {
+  flex: 1;
+  font-weight: 600;
+  color: var(--primary-color);
+  font-size: 1.1rem;
+}
+
+.ingredient-link {
+  text-decoration: none;
+  color: inherit;
+  transition: all var(--transition-fast);
+  position: relative;
+}
+
+.ingredient-link:hover {
+  color: var(--secondary-color);
+  transform: translateY(-1px);
+}
+
+.ingredient-link::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: var(--secondary-color);
+  transition: width var(--transition-fast);
+}
+
+.ingredient-link:hover::after {
+  width: 100%;
+}
+
+.ingredient-measure {
+  font-weight: 700;
+  color: var(--secondary-color);
+  font-size: 1rem;
+  background: rgba(212, 175, 55, 0.1);
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  white-space: nowrap;
+}
+
+.ingredient-divider {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(212, 175, 55, 0.3) 50%, transparent 100%);
+  opacity: 0.5;
+}
+
+/* Responsive adjustments for enhanced title and ingredients */
+@media (max-width: 768px) {
+  .post-title-main {
+    font-size: 2rem;
+  }
+  
+  .post-title-decoration {
+    width: 100px;
+  }
+  
+  .recipe-ingredients-section {
+    padding: 1.5rem;
+    margin: 2rem 0;
+  }
+  
+  .recipe-header {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  
+  .recipe-title {
+    font-size: 1.5rem;
+  }
+  
+  .ingredients-grid {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+  
+  .ingredient-card {
+    padding: 1rem;
+  }
+  
+  .ingredient-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  
+  .ingredient-measure {
+    align-self: flex-end;
+  }
+}
+
+@media (max-width: 480px) {
+  .post-title-main {
+    font-size: 1.75rem;
+  }
+  
+  .recipe-ingredients-section {
+    padding: 1rem;
+  }
+  
+  .recipe-title {
+    font-size: 1.25rem;
+  }
+  
+  .ingredient-name {
+    font-size: 1rem;
+  }
+  
+  .ingredient-measure {
+    font-size: 0.9rem;
+    padding: 0.25rem 0.5rem;
+  }
 }

@@ -1397,7 +1397,10 @@ const BlogPage: React.FC = () => {
                 </div>
 
                 <div className="post-content">
-                  <h2 className="post-title">{selectedPost.title}</h2>
+                  <div className="post-title-container">
+                    <h1 className="post-title-main">{selectedPost.title}</h1>
+                    <div className="post-title-decoration"></div>
+                  </div>
                   {selectedPost.image && (
                     <div className="post-image modal-image">
                       <img src={selectedPost.image} alt={selectedPost.title} />
@@ -1413,18 +1416,33 @@ const BlogPage: React.FC = () => {
                   )}
 
                   {selectedPost.postType === 'Recipe' && selectedPost.ingredients && Array.isArray((selectedPost as any).ingredients) && (
-                    <div className="recipe-ingredients">
-                      <h4>Ingredients</h4>
-                      <ul>
+                    <div className="recipe-ingredients-section">
+                      <div className="recipe-header">
+                        <div className="recipe-icon">
+                          <MdOutlineRestaurantMenu />
+                        </div>
+                        <h3 className="recipe-title">Ingredients</h3>
+                        <div className="recipe-decoration"></div>
+                      </div>
+                      <div className="ingredients-grid">
                         {selectedPost.ingredients.map((ing: any, idx: number) => (
-                          <li key={idx}>
-                            {ing.name ? (
-                              <button className="link-like" onClick={() => ingredientClick(ing.name)}>{ing.name}</button>
-                            ) : null}
-                            {ing.measure && ing.unit ? ` — ${ing.measure} ${ing.unit}` : ing.measure ? ` — ${ing.measure}` : ing.unit ? ` — ${ing.unit}` : ''}
-                          </li>
+                          <div key={idx} className="ingredient-card">
+                            <div className="ingredient-content">
+                              <div className="ingredient-name">
+                                {ing.name ? (
+                                  <button className="link-like ingredient-link" onClick={() => ingredientClick(ing.name)}>
+                                    {ing.name}
+                                  </button>
+                                ) : null}
+                              </div>
+                              <div className="ingredient-measure">
+                                {ing.measure && ing.unit ? `${ing.measure} ${ing.unit}` : ing.measure ? `${ing.measure}` : ing.unit ? `${ing.unit}` : ''}
+                              </div>
+                            </div>
+                            <div className="ingredient-divider"></div>
+                          </div>
                         ))}
-                      </ul>
+                      </div>
                     </div>
                   )}
                 </div>

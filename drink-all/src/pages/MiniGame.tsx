@@ -102,6 +102,9 @@ const MiniGame: React.FC = () => {
   };
 
   const createParticles = (colorOrCount: string | number, countOrX: number = 10, x?: number, y?: number) => {
+    // Prevent particle creation if game is not in playing phase
+    if (gameState.gamePhase !== 'playing') return;
+    
     // Support two call signatures:
     //  - createParticles(color: string, count?: number)
     //  - createParticles(count: number, x?: number, y?: number)
@@ -120,6 +123,9 @@ const MiniGame: React.FC = () => {
       posX = countOrX;
       posY = x;
     }
+
+    // Limit particle count to prevent performance issues
+    count = Math.min(count, 50);
 
     const newParticles = Array.from({ length: count }, (_, i) => ({
       id: Date.now() + i,
@@ -143,7 +149,7 @@ const MiniGame: React.FC = () => {
   };
 
   const checkAnswers = () => {
-    if (!currentRecipe) return;
+    if (!currentRecipe || gameState.showResults) return;
 
     let correctCount = 0;
     currentIngredients.forEach(ingredient => {
@@ -180,6 +186,9 @@ const MiniGame: React.FC = () => {
   };
 
   const nextRecipe = () => {
+    // Prevent accidental advancement if results aren't shown
+    if (!gameState.showResults) return;
+    
     if (gameState.currentRecipe < recipes.length - 1) {
       setGameState(prev => ({
         ...prev,
@@ -359,6 +368,7 @@ const MiniGame: React.FC = () => {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -50 }}
             transition={{ duration: 0.3 }}
+            onClick={(e) => e.stopPropagation()}
           >
             <div className="recipe-header">
               <h2 className="recipe-title">{currentRecipe?.title}</h2>
@@ -375,7 +385,10 @@ const MiniGame: React.FC = () => {
               <h3>Guess the Measurements!</h3>
               <button
                 className={`toggle-hints-btn ${gameState.showHints ? 'active' : ''}`}
-                onClick={() => setGameState(prev => ({ ...prev, showHints: !prev.showHints }))}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setGameState(prev => ({ ...prev, showHints: !prev.showHints }));
+                }}
               >
                 <FiHelpCircle />
                 {gameState.showHints ? 'Hide Hints' : 'Show Hints'}
@@ -418,7 +431,10 @@ const MiniGame: React.FC = () => {
                         type="number"
                         placeholder="e.g., 2, 1.5, 0.25..."
                         value={gameState.userAnswers[ingredient.name] || ''}
-                        onChange={(e) => handleAnswerChange(ingredient.name, e.target.value)}
+                        onChange={(e) => {
+                          e.stopPropagation();
+                          handleAnswerChange(ingredient.name, e.target.value);
+                        }}
                         disabled={gameState.showResults}
                         className={gameState.showResults ? 'disabled' : ''}
                         min="0"
@@ -436,9 +452,14 @@ const MiniGame: React.FC = () => {
                           transition={{ delay: 0.2 }}
                           onAnimationComplete={() => {
                             if (Math.abs(parseFloat(gameState.userAnswers[ingredient.name]?.trim() || '0') - ingredient.measure) < 0.01) {
-                              const rect = document.querySelector(`[data-ingredient="${ingredient.name}"]`)?.getBoundingClientRect();
-                              if (rect) {
-                                createParticles(8, rect.left + rect.width / 2, rect.top + rect.height / 2);
+                              try {
+                                const rect = document.querySelector(`[data-ingredient="${ingredient.name}"]`)?.getBoundingClientRect();
+                                if (rect) {
+                                  createParticles(8, rect.left + rect.width / 2, rect.top + rect.height / 2);
+                                }
+                              } catch (error) {
+                                // Silently handle any DOM query errors
+                                console.warn('Particle creation failed:', error);
                               }
                             }
                           }}
@@ -470,7 +491,10 @@ const MiniGame: React.FC = () => {
               {!gameState.showResults ? (
                 <motion.button
                   className="check-btn"
-                  onClick={checkAnswers}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    checkAnswers();
+                  }}
                   disabled={Object.keys(gameState.userAnswers).length === 0}
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
@@ -480,7 +504,10 @@ const MiniGame: React.FC = () => {
               ) : (
                 <motion.button
                   className="next-btn"
-                  onClick={nextRecipe}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    nextRecipe();
+                  }}
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                 >
