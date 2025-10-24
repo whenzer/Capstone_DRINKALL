@@ -350,13 +350,143 @@ const BlogRichTextEditor: React.FC<BlogRichTextEditorProps> = ({
     try { if (fileInputRef.current) fileInputRef.current.value = ''; } catch {}
   };
 
-  // Font family options
+  // Font family options - expanded with exciting and aesthetic fonts
   const fontFamilies = [
-    { label: 'Arial', value: 'Arial, sans-serif' },
-    { label: 'Times New Roman', value: 'Times New Roman, serif' },
-    { label: 'Courier New', value: 'Courier New, monospace' },
-    { label: 'Roboto', value: 'Roboto, sans-serif' },
+    // Standard Web Fonts
+    { label: 'Arial', value: 'Arial, sans-serif', category: 'standard' },
+    { label: 'Times New Roman', value: 'Times New Roman, serif', category: 'standard' },
+    { label: 'Georgia', value: 'Georgia, serif', category: 'standard' },
+    { label: 'Verdana', value: 'Verdana, sans-serif', category: 'standard' },
+    { label: 'Helvetica', value: 'Helvetica, sans-serif', category: 'standard' },
+    { label: 'Courier New', value: 'Courier New, monospace', category: 'standard' },
+    { label: 'Trebuchet MS', value: 'Trebuchet MS, sans-serif', category: 'standard' },
+    { label: 'Comic Sans MS', value: 'Comic Sans MS, cursive', category: 'standard' },
+    { label: 'Impact', value: 'Impact, sans-serif', category: 'standard' },
+    { label: 'Lucida Console', value: 'Lucida Console, monospace', category: 'standard' },
+    
+    // Modern & Clean
+    { label: 'Inter', value: 'Inter, sans-serif', category: 'modern' },
+    { label: 'Roboto', value: 'Roboto, sans-serif', category: 'modern' },
+    { label: 'Open Sans', value: 'Open Sans, sans-serif', category: 'modern' },
+    { label: 'Lato', value: 'Lato, sans-serif', category: 'modern' },
+    { label: 'Montserrat', value: 'Montserrat, sans-serif', category: 'modern' },
+    { label: 'Poppins', value: 'Poppins, sans-serif', category: 'modern' },
+    { label: 'Nunito', value: 'Nunito, sans-serif', category: 'modern' },
+    { label: 'Raleway', value: 'Raleway, sans-serif', category: 'modern' },
+    { label: 'Ubuntu', value: 'Ubuntu, sans-serif', category: 'modern' },
+    { label: 'Source Sans Pro', value: 'Source Sans Pro, sans-serif', category: 'modern' },
+    
+    // Elegant & Serif
+    { label: 'Playfair Display', value: 'Playfair Display, serif', category: 'elegant' },
+    { label: 'Crimson Text', value: 'Crimson Text, serif', category: 'elegant' },
+    { label: 'Libre Baskerville', value: 'Libre Baskerville, serif', category: 'elegant' },
+    { label: 'Merriweather', value: 'Merriweather, serif', category: 'elegant' },
+    { label: 'Lora', value: 'Lora, serif', category: 'elegant' },
+    { label: 'Gentium Book Basic', value: 'Gentium Book Basic, serif', category: 'elegant' },
+    { label: 'Cormorant Garamond', value: 'Cormorant Garamond, serif', category: 'elegant' },
+    { label: 'EB Garamond', value: 'EB Garamond, serif', category: 'elegant' },
+    { label: 'Vollkorn', value: 'Vollkorn, serif', category: 'elegant' },
+    { label: 'Cinzel', value: 'Cinzel, serif', category: 'elegant' },
+    
+    // Display & Exciting
+    { label: 'Bebas Neue', value: 'Bebas Neue, cursive', category: 'display' },
+    { label: 'Oswald', value: 'Oswald, sans-serif', category: 'display' },
+    { label: 'Anton', value: 'Anton, sans-serif', category: 'display' },
+    { label: 'Righteous', value: 'Righteous, cursive', category: 'display' },
+    { label: 'Bungee', value: 'Bungee, cursive', category: 'display' },
+    { label: 'Orbitron', value: 'Orbitron, sans-serif', category: 'display' },
+    { label: 'Black Ops One', value: 'Black Ops One, cursive', category: 'display' },
+    { label: 'Chewy', value: 'Chewy, cursive', category: 'display' },
+    { label: 'Fredoka One', value: 'Fredoka One, cursive', category: 'display' },
+    { label: 'Comfortaa', value: 'Comfortaa, cursive', category: 'display' },
+    
+    // Aesthetic & Unique
+    { label: 'Caveat', value: 'Caveat, cursive', category: 'aesthetic' },
+    { label: 'Dancing Script', value: 'Dancing Script, cursive', category: 'aesthetic' },
+    { label: 'Great Vibes', value: 'Great Vibes, cursive', category: 'aesthetic' },
+    { label: 'Satisfy', value: 'Satisfy, cursive', category: 'aesthetic' },
+    { label: 'Allura', value: 'Allura, cursive', category: 'aesthetic' },
+    { label: 'Amatic SC', value: 'Amatic SC, cursive', category: 'aesthetic' },
+    { label: 'Kaushan Script', value: 'Kaushan Script, cursive', category: 'aesthetic' },
+    { label: 'Sacramento', value: 'Sacramento, cursive', category: 'aesthetic' },
+    { label: 'Tangerine', value: 'Tangerine, cursive', category: 'aesthetic' },
+    { label: 'Parisienne', value: 'Parisienne, cursive', category: 'aesthetic' },
+    
+    // Vintage & Retro
+    { label: 'Old Standard TT', value: 'Old Standard TT, serif', category: 'vintage' },
+    { label: 'Libre Caslon Text', value: 'Libre Caslon Text, serif', category: 'vintage' },
+    { label: 'Crimson Pro', value: 'Crimson Pro, serif', category: 'vintage' },
+    { label: 'Vollkorn SC', value: 'Vollkorn SC, serif', category: 'vintage' },
+    { label: 'Gentium Plus', value: 'Gentium Plus, serif', category: 'vintage' },
+    { label: 'Cormorant', value: 'Cormorant, serif', category: 'vintage' },
+    { label: 'EB Garamond', value: 'EB Garamond, serif', category: 'vintage' },
+    { label: 'Libre Baskerville', value: 'Libre Baskerville, serif', category: 'vintage' },
+    { label: 'Merriweather Sans', value: 'Merriweather Sans, sans-serif', category: 'vintage' },
+    { label: 'Cinzel Decorative', value: 'Cinzel Decorative, cursive', category: 'vintage' },
+    
+    // Tech & Futuristic
+    { label: 'JetBrains Mono', value: 'JetBrains Mono, monospace', category: 'tech' },
+    { label: 'Fira Code', value: 'Fira Code, monospace', category: 'tech' },
+    { label: 'Source Code Pro', value: 'Source Code Pro, monospace', category: 'tech' },
+    { label: 'Roboto Mono', value: 'Roboto Mono, monospace', category: 'tech' },
+    { label: 'Space Mono', value: 'Space Mono, monospace', category: 'tech' },
+    { label: 'IBM Plex Mono', value: 'IBM Plex Mono, monospace', category: 'tech' },
+    { label: 'Courier Prime', value: 'Courier Prime, monospace', category: 'tech' },
+    { label: 'Anonymous Pro', value: 'Anonymous Pro, monospace', category: 'tech' },
+    { label: 'Inconsolata', value: 'Inconsolata, monospace', category: 'tech' },
+    { label: 'PT Mono', value: 'PT Mono, monospace', category: 'tech' },
+    
+    // Rounded & Friendly
+    { label: 'Quicksand', value: 'Quicksand, sans-serif', category: 'rounded' },
+    { label: 'Nunito Sans', value: 'Nunito Sans, sans-serif', category: 'rounded' },
+    { label: 'Muli', value: 'Muli, sans-serif', category: 'rounded' },
+    { label: 'Rounded Mplus 1c', value: 'Rounded Mplus 1c, sans-serif', category: 'rounded' },
+    { label: 'Viga', value: 'Viga, sans-serif', category: 'rounded' },
+    { label: 'Baloo 2', value: 'Baloo 2, cursive', category: 'rounded' },
+    { label: 'Comfortaa', value: 'Comfortaa, cursive', category: 'rounded' },
+    { label: 'Fredoka One', value: 'Fredoka One, cursive', category: 'rounded' },
+    { label: 'Righteous', value: 'Righteous, cursive', category: 'rounded' },
+    { label: 'Bubblegum Sans', value: 'Bubblegum Sans, cursive', category: 'rounded' },
+    
+    // Bold & Impactful
+    { label: 'Impact', value: 'Impact, sans-serif', category: 'bold' },
+    { label: 'Anton', value: 'Anton, sans-serif', category: 'bold' },
+    { label: 'Bebas Neue', value: 'Bebas Neue, cursive', category: 'bold' },
+    { label: 'Oswald', value: 'Oswald, sans-serif', category: 'bold' },
+    { label: 'Black Ops One', value: 'Black Ops One, cursive', category: 'bold' },
+    { label: 'Bungee', value: 'Bungee, cursive', category: 'bold' },
+    { label: 'Orbitron', value: 'Orbitron, sans-serif', category: 'bold' },
+    { label: 'Righteous', value: 'Righteous, cursive', category: 'bold' },
+    { label: 'Chewy', value: 'Chewy, cursive', category: 'bold' },
+    { label: 'Fredoka One', value: 'Fredoka One, cursive', category: 'bold' },
   ];
+
+  // Recently used fonts state with localStorage persistence
+  const [recentlyUsedFonts, setRecentlyUsedFonts] = React.useState<string[]>(() => {
+    try {
+      const stored = localStorage.getItem('blog-editor-recent-fonts');
+      return stored ? JSON.parse(stored) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Save recently used fonts to localStorage whenever it changes
+  React.useEffect(() => {
+    try {
+      localStorage.setItem('blog-editor-recent-fonts', JSON.stringify(recentlyUsedFonts));
+    } catch (error) {
+      console.warn('Failed to save recently used fonts to localStorage:', error);
+    }
+  }, [recentlyUsedFonts]);
+
+  // Add font to recently used
+  const addToRecentlyUsed = (fontValue: string) => {
+    setRecentlyUsedFonts(prev => {
+      const filtered = prev.filter(f => f !== fontValue);
+      return [fontValue, ...filtered].slice(0, 5); // Keep only 5 most recent
+    });
+  };
 
   return (
     <div className={`blog-rich-text-editor ${className}`}>
@@ -479,26 +609,138 @@ const BlogRichTextEditor: React.FC<BlogRichTextEditorProps> = ({
                 />
               </RichTextEditor.ControlsGroup>
 
-              {/* Font family selector */}
+              {/* Font family selector with recently used and categories */}
               <RichTextEditor.ControlsGroup>
-                <select
-                  defaultValue=""
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (!val) return;
-                    editor?.chain().setFontFamily(val).run();
-                    e.currentTarget.value = '';
-                  }}
-                  aria-label="Font family"
-                  style={{ padding: '4px 8px', borderRadius: 6 }}
-                >
-                  <option value="">Font family</option>
-                  {fontFamilies.map((f) => (
-                    <option key={f.value} value={f.value}>
-                      {f.label}
-                    </option>
-                  ))}
-                </select>
+                <Popover width={320} position="top" shadow="md" withinPortal={false} zIndex={1200}>
+                  <Popover.Target>
+                    <button
+                      type="button"
+                      style={{
+                        padding: '4px 8px',
+                        border: '1px solid #ccc',
+                        borderRadius: 6,
+                        background: 'white',
+                        cursor: 'pointer',
+                        fontSize: '14px',
+                        minWidth: '120px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between'
+                      }}
+                      title="Font Family"
+                    >
+                      <span>Font Family</span>
+                      <span style={{ fontSize: '12px', color: '#666' }}>▼</span>
+                    </button>
+                  </Popover.Target>
+                  <Popover.Dropdown style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                    <div style={{ padding: '8px' }}>
+                      {/* Recently Used */}
+                      {recentlyUsedFonts.length > 0 && (
+                        <div style={{ marginBottom: '16px' }}>
+                          <div style={{ fontSize: '12px', fontWeight: 'bold', color: '#666', marginBottom: '8px', textTransform: 'uppercase' }}>
+                            Recently Used
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                            {recentlyUsedFonts.map((fontValue) => {
+                              const font = fontFamilies.find(f => f.value === fontValue);
+                              return font ? (
+                                <button
+                                  key={`recent-${fontValue}`}
+                                  onClick={() => {
+                                    editor?.chain().setFontFamily(fontValue).run();
+                                    addToRecentlyUsed(fontValue);
+                                  }}
+                                  style={{
+                                    padding: '6px 8px',
+                                    border: '1px solid #e0e0e0',
+                                    borderRadius: 4,
+                                    background: 'white',
+                                    cursor: 'pointer',
+                                    fontSize: '14px',
+                                    fontFamily: fontValue,
+                                    textAlign: 'left',
+                                    transition: 'all 0.15s ease'
+                                  }}
+                                  onMouseEnter={(e) => {
+                                    e.currentTarget.style.background = '#f5f5f5';
+                                    e.currentTarget.style.borderColor = '#ccc';
+                                  }}
+                                  onMouseLeave={(e) => {
+                                    e.currentTarget.style.background = 'white';
+                                    e.currentTarget.style.borderColor = '#e0e0e0';
+                                  }}
+                                >
+                                  {font.label}
+                                </button>
+                              ) : null;
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Font Categories */}
+                      {[
+                        { name: 'Modern & Clean', category: 'modern' },
+                        { name: 'Elegant & Serif', category: 'elegant' },
+                        { name: 'Display & Exciting', category: 'display' },
+                        { name: 'Aesthetic & Unique', category: 'aesthetic' },
+                        { name: 'Vintage & Retro', category: 'vintage' },
+                        { name: 'Tech & Futuristic', category: 'tech' },
+                        { name: 'Rounded & Friendly', category: 'rounded' },
+                        { name: 'Bold & Impactful', category: 'bold' },
+                        { name: 'Standard', category: 'standard' },
+                      ].map(({ name, category }) => {
+                        const categoryFonts = fontFamilies.filter(f => f.category === category);
+                        if (categoryFonts.length === 0) return null;
+
+                        return (
+                          <div key={category} style={{ marginBottom: '16px' }}>
+                            <div style={{ fontSize: '12px', fontWeight: 'bold', color: '#666', marginBottom: '8px', textTransform: 'uppercase' }}>
+                              {name}
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
+                              {categoryFonts.map((font) => (
+                                <button
+                                  key={font.value}
+                                  onClick={() => {
+                                    editor?.chain().setFontFamily(font.value).run();
+                                    addToRecentlyUsed(font.value);
+                                  }}
+                                  style={{
+                                    padding: '6px 8px',
+                                    border: '1px solid #e0e0e0',
+                                    borderRadius: 4,
+                                    background: 'white',
+                                    cursor: 'pointer',
+                                    fontSize: '13px',
+                                    fontFamily: font.value,
+                                    textAlign: 'left',
+                                    transition: 'all 0.15s ease',
+                                    whiteSpace: 'nowrap',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis'
+                                  }}
+                                  onMouseEnter={(e) => {
+                                    e.currentTarget.style.background = '#f5f5f5';
+                                    e.currentTarget.style.borderColor = '#ccc';
+                                  }}
+                                  onMouseLeave={(e) => {
+                                    e.currentTarget.style.background = 'white';
+                                    e.currentTarget.style.borderColor = '#e0e0e0';
+                                  }}
+                                  title={font.label}
+                                >
+                                  {font.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </Popover.Dropdown>
+                </Popover>
               </RichTextEditor.ControlsGroup>
 
               {/* Text Alignment */}
