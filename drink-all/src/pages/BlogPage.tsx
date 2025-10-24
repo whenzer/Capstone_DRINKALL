@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiMessageCircle, FiShare2, FiPlus, FiX, FiUpload, FiCopy, FiCheck, FiStar, FiUser, FiSearch, FiFilter } from 'react-icons/fi';
+import { FiMessageCircle, FiShare2, FiPlus, FiX, FiUpload, FiCopy, FiCheck, FiStar, FiUser, FiSearch, FiFilter, FiFileText } from 'react-icons/fi';
 import { BiLike, BiDislike } from 'react-icons/bi';
 import { MdOutlineRestaurantMenu } from 'react-icons/md';
 import GlobalHeader from '../components/GlobalHeader';
@@ -1182,6 +1182,12 @@ const BlogPage: React.FC = () => {
                       <span className="post-timestamp">{post.timestamp}</span>
                     </div>
                   </div>
+                  <div className="post-type-badge">
+                    {post.postType === 'Review' && <FiStar />}
+                    {post.postType === 'Recipe' && <MdOutlineRestaurantMenu />}
+                    {post.postType === 'Other' && <FiFileText />}
+                    <span>{post.postType}</span>
+                  </div>
                 </div>
 
                 <div className="post-content">
@@ -1342,6 +1348,12 @@ const BlogPage: React.FC = () => {
                       <h4 className="author-name">{selectedPost.author}</h4>
                       <span className="post-timestamp">{selectedPost.timestamp}</span>
                     </div>
+                  </div>
+                  <div className="post-type-badge">
+                    {selectedPost.postType === 'Review' && <FiStar />}
+                    {selectedPost.postType === 'Recipe' && <MdOutlineRestaurantMenu />}
+                    {selectedPost.postType === 'Other' && <FiFileText />}
+                    <span>{selectedPost.postType}</span>
                   </div>
                 </div>
 
