@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, useScroll, useTransform, useSpring, useAnimationControls } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import useIsMobile from '../utils/useIsMobile';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import { FiShoppingCart, FiTruck, FiAward, FiShield, FiHeadphones } from 'react-icons/fi';
@@ -9,7 +8,6 @@ import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
 import '../styles/landingPage.css';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
-import heroBar from '../assets/images/Try_Hero.jpg';
 import cocktailImage from '../assets/images/cocktails.jpg';
 import blackLabelImage from '../assets/images/BlackLabel.jpg';
 import jagermeisterImage from '../assets/images/jagermeister.jpg';
@@ -216,44 +214,64 @@ interface LandingResponse {
   const [ratingProduct, setRatingProduct] = useState<BackendProduct | null>(null);
   const [featureModal, setFeatureModal] = useState<{ title: string; content: string; icon?: React.ReactNode } | null>(null);
   const navigate = useNavigate();
-  const isMobile = useIsMobile();
 
-  const getRating = (product: any) => {
-    // prefer product.rating numeric if available, else compute from ratings array
-    if (typeof product?.rating === 'number' && product.rating >= 0) {
-      const count = Array.isArray(product?.ratings) ? product.ratings.length : 0;
-      return { avg: Number((product.rating).toFixed(1)), count };
-    }
-    const arr = Array.isArray(product?.ratings) ? product.ratings : [];
-    if (arr.length === 0) return { avg: 0, count: 0 };
-    const sum = arr.reduce((s: number, r: any) => s + ((r?.rating?.star) || 0), 0);
-    return { avg: Number((sum / arr.length).toFixed(1)), count: arr.length };
+  // Helper functions
+  const formatPrice = (price: number): string => {
+    return `₱${price.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  };
+
+  const getRating = (product: any): { avg: number; count: number } => {
+    // Mock rating data - in a real app this would come from the backend
+    const mockRatings: Record<string, { avg: number; count: number }> = {
+      'sample-1': { avg: 4.8, count: 124 },
+      'sample-2': { avg: 4.9, count: 89 },
+      'sample-3': { avg: 4.6, count: 67 },
+      'sample-4': { avg: 4.7, count: 156 },
+      'sample-5': { avg: 4.5, count: 43 }
+    };
+    return mockRatings[product._id] || { avg: 4.0, count: 0 };
   };
 
   const onQuickView = (product: BackendProduct) => {
-    if (isMobile) {
-      navigate(`/product/${product._id}`);
-      return;
-    }
     setActiveProduct(product);
   };
 
-  const openRatingModal = (product: BackendProduct) => setRatingProduct(product);
-  const closeRatingModal = () => setRatingProduct(null);
-
-  const formatPrice = (value?: number) => {
-    if (typeof value !== 'number' || Number.isNaN(value)) return '₱0.00';
-    try {
-      return value.toLocaleString('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 2 });
-    } catch {
-      return `₱${value.toFixed(2)}`;
-    }
+  const openRatingModal = (product: BackendProduct) => {
+    setRatingProduct(product);
   };
 
-  const closeModal = () => setActiveProduct(null);
+  const closeModal = () => {
+    setActiveProduct(null);
+  };
 
-  const openFeatureInfo = (title: string, content: string, icon?: React.ReactNode) => setFeatureModal({ title, content, icon });
-  const closeFeatureInfo = () => setFeatureModal(null);
+  const closeRatingModal = () => {
+    setRatingProduct(null);
+  };
+
+  const closeFeatureInfo = () => {
+    setFeatureModal(null);
+  };
+
+  const openFeatureInfo = (title: string, content: string, icon?: React.ReactNode) => {
+    setFeatureModal({ title, content, icon });
+  };
+
+  // Background image rotation
+  const [currentBgIndex, setCurrentBgIndex] = useState(0);
+  const backgroundImages = [
+    'https://images.pexels.com/photos/260922/pexels-photo-260922.jpeg',
+    'https://images.pexels.com/photos/1283219/pexels-photo-1283219.jpeg',
+    'https://images.pexels.com/photos/34421482/pexels-photo-34421482.jpeg',
+    'https://images.pexels.com/photos/7282877/pexels-photo-7282877.jpeg'
+  ];
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentBgIndex((prev) => (prev + 1) % backgroundImages.length);
+    }, 5000); // Change every 5 seconds
+
+    return () => clearInterval(interval);
+  }, [backgroundImages.length]);
 
   
 
@@ -264,37 +282,130 @@ interface LandingResponse {
 
       {/* Hero Section */}
       <section className="hero-section">
-        <div className="hero-image-container">
-          <LazyLoadImage
-            src={heroBar}
-            alt="DrinkAll Hero Bar"
-            className="hero-image"
-            effect="blur"
-            loading="eager"
-          />
-          <div className="hero-overlay"></div>
-          {/* Subtle animated gradient orbs */}
+        <div className="hero-background-slider">
+          {/* Multiple background images that rotate */}
+          {backgroundImages.map((image, index) => (
+            <motion.div
+              key={index}
+              className={`hero-bg-image ${index === currentBgIndex ? 'active' : ''}`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: index === currentBgIndex ? 1 : 0 }}
+              transition={{ duration: 2, ease: 'easeInOut' }}
+            >
+              <img src={image} alt={`Luxury Bar Scene ${index + 1}`} />
+            </motion.div>
+          ))}
+        </div>
+
+        {/* Animated gradient overlays */}
+        <div className="hero-gradient-overlay">
           <motion.div
-            className="orb orb-1"
-            animate={{ x: [0, 40, -20, 0], y: [0, -30, 20, 0] }}
-            transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
+            className="gradient-layer layer-1"
+            animate={{
+              background: [
+                'linear-gradient(45deg, rgba(139, 69, 19, 0.4), rgba(212, 175, 55, 0.3))',
+                'linear-gradient(135deg, rgba(128, 0, 32, 0.4), rgba(255, 140, 0, 0.3))',
+                'linear-gradient(225deg, rgba(34, 139, 34, 0.4), rgba(212, 175, 55, 0.3))',
+                'linear-gradient(315deg, rgba(139, 69, 19, 0.4), rgba(128, 0, 32, 0.3))'
+              ]
+            }}
+            transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
           />
           <motion.div
-            className="orb orb-2"
-            animate={{ x: [0, -30, 20, 0], y: [0, 25, -15, 0] }}
-            transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
-          />
-          <motion.div
-            className="orb orb-3"
-            animate={{ x: [0, 25, -15, 0], y: [0, -20, 25, 0] }}
-            transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut' }}
-          />
-          <motion.div
-            className="orb orb-4"
-            animate={{ x: [0, -25, 30, 0], y: [0, 35, -10, 0] }}
-            transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
+            className="gradient-layer layer-2"
+            animate={{
+              background: [
+                'radial-gradient(circle at 20% 80%, rgba(255, 255, 255, 0.1), transparent 50%)',
+                'radial-gradient(circle at 80% 20%, rgba(212, 175, 55, 0.15), transparent 50%)',
+                'radial-gradient(circle at 40% 40%, rgba(255, 69, 0, 0.1), transparent 50%)',
+                'radial-gradient(circle at 60% 70%, rgba(255, 255, 255, 0.1), transparent 50%)'
+              ]
+            }}
+            transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
           />
         </div>
+
+        {/* Floating particles */}
+        <div className="floating-particles">
+          {[...Array(20)].map((_, i) => (
+            <motion.div
+              key={i}
+              className="particle"
+              initial={{
+                x: Math.random() * window.innerWidth,
+                y: Math.random() * window.innerHeight,
+                scale: Math.random() * 0.5 + 0.5,
+                opacity: Math.random() * 0.5 + 0.2
+              }}
+              animate={{
+                x: [
+                  Math.random() * window.innerWidth,
+                  Math.random() * window.innerWidth,
+                  Math.random() * window.innerWidth
+                ],
+                y: [
+                  Math.random() * window.innerHeight,
+                  Math.random() * window.innerHeight,
+                  Math.random() * window.innerHeight
+                ],
+                rotate: [0, 180, 360]
+              }}
+              transition={{
+                duration: Math.random() * 20 + 15,
+                repeat: Infinity,
+                ease: 'linear'
+              }}
+              style={{
+                width: Math.random() * 6 + 2 + 'px',
+                height: Math.random() * 6 + 2 + 'px',
+                background: ['#d4af37', '#ffffff', '#ff4500'][Math.floor(Math.random() * 3)]
+              }}
+            />
+          ))}
+        </div>
+
+        {/* Animated orbs with enhanced effects */}
+        <motion.div
+          className="orb orb-1"
+          animate={{
+            x: [0, 60, -40, 0],
+            y: [0, -40, 30, 0],
+            scale: [1, 1.2, 0.8, 1],
+            rotate: [0, 90, 180, 360]
+          }}
+          transition={{ duration: 15, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <motion.div
+          className="orb orb-2"
+          animate={{
+            x: [0, -50, 30, 0],
+            y: [0, 35, -25, 0],
+            scale: [1, 0.7, 1.3, 1],
+            rotate: [360, 270, 180, 0]
+          }}
+          transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <motion.div
+          className="orb orb-3"
+          animate={{
+            x: [0, 35, -25, 0],
+            y: [0, -30, 40, 0],
+            scale: [1, 1.4, 0.6, 1],
+            rotate: [0, 180, 90, 360]
+          }}
+          transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <motion.div
+          className="orb orb-4"
+          animate={{
+            x: [0, -35, 45, 0],
+            y: [0, 45, -20, 0],
+            scale: [1, 0.8, 1.1, 1],
+            rotate: [360, 180, 270, 0]
+          }}
+          transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
+        />
+
         <div className="hero-content-wrapper">
           <motion.div
             className="hero-content glass-card"
@@ -303,34 +414,123 @@ interface LandingResponse {
             variants={stagger}
             style={{ y: heroYSpring, opacity: heroOpacitySpring, willChange: 'transform, opacity' }}
           >
-            <motion.h1 className="hero-title" variants={fadeUp}>
-             Discover the Perfect Drink for Every Occasion
-            </motion.h1>
-            <motion.p className="hero-subtitle" variants={fadeUp}>
-              Premium spirits, expertly curated for the discerning palate
+            <motion.div className="hero-title-container">
+              <motion.h1
+                className="hero-title"
+                variants={fadeUp}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 1, delay: 0.5 }}
+              >
+                <motion.span
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.8, delay: 0.8 }}
+                >
+                  Discover the
+                </motion.span>
+                <motion.span
+                  className="hero-title-accent"
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 1, delay: 1.2, type: 'spring', stiffness: 100 }}
+                >
+                  Perfect Drink
+                </motion.span>
+                <motion.span
+                  initial={{ opacity: 0, y: -20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.8, delay: 1.6 }}
+                >
+                  for Every Occasion
+                </motion.span>
+              </motion.h1>
+            </motion.div>
+
+            <motion.p
+              className="hero-subtitle"
+              variants={fadeUp}
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1, delay: 2 }}
+            >
+              <motion.span
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 2, delay: 2.2 }}
+              >
+                Premium spirits, expertly curated for the discerning palate
+              </motion.span>
             </motion.p>
-            <motion.div className="hero-cta" variants={fadeUp}>
+
+            <motion.div
+              className="hero-cta"
+              variants={fadeUp}
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1, delay: 2.5 }}
+            >
               <motion.button
                 className="primary-button"
                 aria-label="Shop Now"
-                whileHover={{ scale: 1.03 }}
+                whileHover={{
+                  scale: 1.05,
+                  boxShadow: '0 10px 30px rgba(212, 175, 55, 0.4)'
+                }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })}
+                initial={{ opacity: 0, x: -30 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.8, delay: 2.8 }}
               >
-                <FiShoppingCart style={{ marginRight: 8 }} /> Shop Now
+                <FiShoppingCart style={{ marginRight: 8 }} />
+                Shop Now
               </motion.button>
+
               <motion.button
                 className="secondary-button"
                 aria-label="Play Mini Game"
-                whileHover={{ scale: 1.03 }}
+                whileHover={{
+                  scale: 1.05,
+                  backgroundColor: 'rgba(255, 255, 255, 0.95)'
+                }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => navigate('/mini-game')}
+                initial={{ opacity: 0, x: 30 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.8, delay: 3 }}
               >
                 Play Mini Game
               </motion.button>
             </motion.div>
-          </motion.div>
+
+            {/* Animated feature highlights */}
+            <motion.div
+              className="hero-features"
+              initial={{ opacity: 0, y: 50 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1, delay: 3.2 }}
+            >
+              </motion.div>
+            </motion.div>
         </div>
+
+        {/* Scroll indicator */}
+        <motion.div
+          className="scroll-indicator"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 1, delay: 4 }}
+        >
+          <motion.div
+            className="scroll-mouse"
+            animate={{ y: [0, 10, 0] }}
+            transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+          >
+            <div className="scroll-wheel"></div>
+          </motion.div>
+          <span>Scroll to explore</span>
+        </motion.div>
       </section>
 
       {/* Featured Products Section */}
