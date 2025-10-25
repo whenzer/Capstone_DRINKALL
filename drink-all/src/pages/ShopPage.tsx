@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
-import { FiStar, FiFilter, FiSearch } from 'react-icons/fi';
+import { FiStar, FiFilter, FiSearch, FiShoppingBag, FiAward, FiShield, FiTruck } from 'react-icons/fi';
 import { CiShop } from 'react-icons/ci';
 import { TbShoppingCartPlus } from "react-icons/tb";
 import { FiCheck } from 'react-icons/fi';
@@ -53,6 +53,8 @@ const ShopPage: React.FC = () => {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const isMobile = useIsMobile();
   const [mergeInfo, setMergeInfo] = useState<{ count?: number; total?: number } | null>(null);
+  // Filters visibility
+  const [showFilters, setShowFilters] = useState(false);
   // Pagination
   const [currentPage, setCurrentPage] = useState<number>(1);
   const PRODUCTS_PER_PAGE = 16; // 4 lanes x 4 rows
@@ -357,6 +359,136 @@ const ShopPage: React.FC = () => {
     <div className="shop-page">
       <Toaster position="top-right" />
       <GlobalHeader />
+
+      {/* Luxury Shop Hero Section */}
+      <motion.section
+        className="shop-hero"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 1 }}
+      >
+        <div className="shop-hero-background">
+          <motion.div
+            className="hero-gradient-overlay"
+            animate={{
+              background: [
+                'linear-gradient(45deg, rgba(139, 69, 19, 0.4), rgba(212, 175, 55, 0.3))',
+                'linear-gradient(135deg, rgba(128, 0, 32, 0.4), rgba(255, 140, 0, 0.3))',
+                'linear-gradient(225deg, rgba(34, 139, 34, 0.4), rgba(212, 175, 55, 0.3))',
+                'linear-gradient(315deg, rgba(139, 69, 19, 0.4), rgba(128, 0, 32, 0.3))'
+              ]
+            }}
+            transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+          />
+        </div>
+
+        <div className="shop-hero-content">
+          <motion.div
+            className="shop-hero-text"
+            initial="hidden"
+            animate="visible"
+            variants={stagger}
+          >
+            <motion.h1
+              className="shop-hero-title"
+              variants={fadeUp}
+            >
+              <motion.span
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, delay: 0.2 }}
+              >
+                Premium Spirits
+              </motion.span>
+              <motion.span
+                className="shop-hero-title-accent"
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 1, delay: 0.6, type: 'spring', stiffness: 100 }}
+              >
+                Collection
+              </motion.span>
+            </motion.h1>
+
+            <motion.p
+              className="shop-hero-subtitle"
+              variants={fadeUp}
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1, delay: 1 }}
+            >
+              Discover our meticulously curated selection of fine wines, whiskies, vodkas, and spirits
+              from renowned distilleries around the world.
+            </motion.p>
+
+            <motion.div
+              className="shop-trust-badges"
+              variants={fadeUp}
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1, delay: 1.2 }}
+            >
+              <div className="trust-badge">
+                <FiAward className="trust-icon" />
+                <span>Premium Quality</span>
+              </div>
+              <div className="trust-badge">
+                <FiShield className="trust-icon" />
+                <span>Authentic Products</span>
+              </div>
+              <div className="trust-badge">
+                <FiTruck className="trust-icon" />
+                <span>Fast Delivery</span>
+              </div>
+            </motion.div>
+          </motion.div>
+
+          <motion.div
+            className="shop-hero-stats"
+            initial={{ opacity: 0, x: 50 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 1, delay: 1.4 }}
+          >
+            <div className="stat-item">
+              <div className="stat-number">500+</div>
+              <div className="stat-label">Premium Products</div>
+            </div>
+            <div className="stat-item">
+              <div className="stat-number">50+</div>
+              <div className="stat-label">Worldwide Brands</div>
+            </div>
+            <div className="stat-item">
+              <div className="stat-number">4.9★</div>
+              <div className="stat-label">Customer Rating</div>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Floating decorative elements */}
+        <div className="shop-floating-elements">
+          <motion.div
+            className="floating-orb orb-1"
+            animate={{
+              x: [0, 60, -40, 0],
+              y: [0, -40, 30, 0],
+              scale: [1, 1.2, 0.8, 1],
+              rotate: [0, 90, 180, 360]
+            }}
+            transition={{ duration: 15, repeat: Infinity, ease: 'easeInOut' }}
+          />
+          <motion.div
+            className="floating-orb orb-2"
+            animate={{
+              x: [0, -50, 30, 0],
+              y: [0, 35, -25, 0],
+              scale: [1, 0.7, 1.3, 1],
+              rotate: [360, 270, 180, 0]
+            }}
+            transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
+          />
+        </div>
+      </motion.section>
+
       <main className="shop-content">
       <div className="shop-container">
         {cartError && (
@@ -406,10 +538,14 @@ const ShopPage: React.FC = () => {
                 <option value="name_desc">Name: Z to A</option>
               </select>
             </div>
+
+            <button className="shop-toggle-filters" onClick={() => setShowFilters(!showFilters)} aria-label={showFilters ? 'Hide filters' : 'Show filters'}>
+              <FiFilter /> {showFilters ? 'Hide' : 'Show'} Filters
+            </button>
           </section>
 
-          <section className="shop-body">
-            <aside className="shop-filters" aria-label="Filters">
+          <section className={`shop-body ${showFilters ? '' : 'filters-hidden'}`}>
+            <aside className={`shop-filters ${showFilters ? '' : 'hidden'}`} aria-label="Filters">
               <div className="shop-filters-header"><FiFilter /> Filters</div>
               <div className="shop-filter-group">
                 <h4 className="shop-filter-title">Category</h4>
