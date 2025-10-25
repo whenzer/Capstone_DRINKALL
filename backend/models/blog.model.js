@@ -1,5 +1,17 @@
 import mongoose from 'mongoose';
 
+const commentSchema = new mongoose.Schema({
+    user: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        required: true
+    },
+    comment: {
+        type: String,
+        required: true
+    }
+}, { timestamps: true });
+
 const blogSchema = new mongoose.Schema({
     title: {
         type: String,
@@ -52,10 +64,6 @@ const blogSchema = new mongoose.Schema({
             comment: {
                 type: String,
                 required: true
-            },
-            createdAt: {
-                type: Date,
-                default: Date.now
             }
         }
     ],
