@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
-import { FiStar, FiFilter, FiSearch, FiShoppingBag, FiAward, FiShield, FiTruck } from 'react-icons/fi';
-import { CiShop } from 'react-icons/ci';
+import { FiStar, FiFilter, FiSearch, FiAward, FiShield, FiTruck } from 'react-icons/fi';
+// import { CiShop } from 'react-icons/ci';
 import { TbShoppingCartPlus } from "react-icons/tb";
 import { FiCheck } from 'react-icons/fi';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -509,10 +509,6 @@ const ShopPage: React.FC = () => {
             </div>
           </div>
         )}
-          <header className="shop-header">
-            <h1 className="shop-title"><CiShop style={{ verticalAlign: 'middle', marginRight: 8 }} /> Shop</h1>
-            <p className="shop-subtitle">Explore our curated selection of premium beverages</p>
-          </header>
 
           <section className="shop-controls" aria-label="Search and sorting">
             <div className="shop-search-bar">
