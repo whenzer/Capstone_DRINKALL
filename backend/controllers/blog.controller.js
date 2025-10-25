@@ -275,24 +275,17 @@ export const editBlog = async (req, res) => {
         if (!blog) {
             return res.status(404).json({ success: false, message: "Blog not found" });
         }
-        // Only the author can edit
-        const isAuthor = blog.author && String(blog.author) === String(req.user._id);
-        if (!isAuthor) {
+        if (String(blog.author) !== String(req.user._id)) {
             return res.status(403).json({ success: false, message: "Unauthorized" });
         }
-        if (title) blog.title = title;
-        if (content) blog.content = content;
-        if (ingredients) blog.ingredients = ingredients;
-        if (product) blog.product = product;
-        
+        blog.title = title;
+        blog.content = content;
+        blog.ingredients = ingredients;
+        blog.product = product;
+
         if (image) {
             // reupload images to cloudinary
-            try{
-                // delete the old image from cloudinary first
-                if (blog.images && blog.images.length > 0) {
-                    const publicId = blog.images[0].split('/').pop().split('.')[0];
-                    await cloudinary.uploader.destroy(publicId, { folder: 'blog' });
-                }
+            try {
                 const result = await cloudinary.uploader.upload(image, { folder: 'blog' });
                 if (result && result.secure_url) {
                     blog.images = [result.secure_url];
