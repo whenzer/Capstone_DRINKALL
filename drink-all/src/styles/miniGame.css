@@ -1,12 +1,12 @@
 /* Mini Game Page Styles */
-.mini-game-page {
+.mg-mini-game-page {
   background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
   min-height: 100vh;
   font-family: 'Inter', 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
   color: #ffffff;
 }
 
-.game-container {
+.mg-game-container {
   max-width: 800px;
   margin: 0 auto;
   padding: 120px 1rem 4rem;
@@ -16,7 +16,7 @@
 }
 
 /* Loading Screen */
-.loading-screen {
+.mg-loading-screen {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -25,7 +25,7 @@
   text-align: center;
 }
 
-.loading-spinner {
+.mg-loading-spinner {
   width: 60px;
   height: 60px;
   border: 4px solid rgba(212, 175, 55, 0.3);
@@ -34,7 +34,7 @@
   margin-bottom: 2rem;
 }
 
-.loading-screen h2 {
+.mg-loading-screen h2 {
   font-size: 2rem;
   font-weight: 600;
   margin-bottom: 1rem;
@@ -44,13 +44,13 @@
   background-clip: text;
 }
 
-.loading-screen p {
+.mg-loading-screen p {
   color: #b0b0b0;
   font-size: 1.1rem;
 }
 
 /* Error Screen */
-.error-screen {
+.mg-error-screen {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -59,25 +59,25 @@
   text-align: center;
 }
 
-.error-icon {
+.mg-error-icon {
   font-size: 4rem;
   color: #ef4444;
   margin-bottom: 1rem;
 }
 
-.error-screen h2 {
+.mg-error-screen h2 {
   font-size: 2rem;
   font-weight: 600;
   margin-bottom: 1rem;
   color: #ffffff;
 }
 
-.error-screen p {
+.mg-error-screen p {
   color: #b0b0b0;
   margin-bottom: 2rem;
 }
 
-.retry-btn {
+.mg-retry-btn {
   background: linear-gradient(135deg, #d4af37 0%, #b8941f 100%);
   color: #1a1a1a;
   border: none;
@@ -88,13 +88,13 @@
   transition: all 0.3s ease;
 }
 
-.retry-btn:hover {
+.mg-retry-btn:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 25px rgba(212, 175, 55, 0.3);
 }
 
 /* Game Header */
-.game-header {
+.mg-game-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -106,12 +106,12 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.game-progress {
+.mg-game-progress {
   flex: 1;
   margin-right: 2rem;
 }
 
-.progress-bar {
+.mg-progress-bar {
   width: 100%;
   height: 8px;
   background: rgba(255, 255, 255, 0.2);
@@ -120,20 +120,20 @@
   margin-bottom: 0.5rem;
 }
 
-.progress-fill {
+.mg-progress-fill {
   height: 100%;
   background: linear-gradient(90deg, #d4af37 0%, #b8941f 100%);
   border-radius: 4px;
   transition: width 0.5s ease;
 }
 
-.progress-text {
+.mg-progress-text {
   font-size: 0.9rem;
   color: #b0b0b0;
   font-weight: 500;
 }
 
-.current-score {
+.mg-current-score {
   font-size: 1.5rem;
   font-weight: 700;
   color: #d4af37;
@@ -141,7 +141,7 @@
 }
 
 /* Recipe Card */
-.recipe-card {
+.mg-recipe-card {
   background: rgba(255, 255, 255, 0.08);
   border-radius: 16px;
   padding: 2rem;
@@ -151,23 +151,23 @@
   margin-bottom: 2rem;
 }
 
-.recipe-header {
+.mg-recipe-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   margin-bottom: 2rem;
 }
 
-.recipe-title {
+.mg-recipe-title {
   font-size: 2rem;
   font-weight: 700;
-  color: #ffffff;
+  color: white (!important);
   margin: 0;
   flex: 1;
   margin-right: 1rem;
 }
 
-.recipe-type-badge {
+.mg-recipe-type-badge {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -181,12 +181,12 @@
   letter-spacing: 0.5px;
 }
 
-.recipe-type-badge svg {
+.mg-recipe-type-badge svg {
   font-size: 1rem;
 }
 
 /* Ingredients Section */
-.ingredients-section h3 {
+.mg-ingredients-section h3 {
   font-size: 1.5rem;
   font-weight: 600;
   color: #ffffff;
@@ -194,13 +194,13 @@
   text-align: center;
 }
 
-.ingredients-list {
+.mg-ingredients-list {
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
 
-.ingredient-item {
+.mg-ingredient-item {
   background: rgba(255, 255, 255, 0.05);
   border-radius: 12px;
   padding: 1.5rem;
@@ -208,32 +208,32 @@
   transition: all 0.3s ease;
 }
 
-.ingredient-item:hover {
+.mg-ingredient-item:hover {
   background: rgba(255, 255, 255, 0.08);
   transform: translateY(-2px);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
 }
 
-.ingredient-name {
+.mg-ingredient-name {
   font-size: 1.1rem;
   font-weight: 600;
   color: #ffffff;
   margin-bottom: 1rem;
 }
 
-.unit-display {
+.mg-unit-display {
   color: #d4af37;
   font-weight: 500;
   font-size: 0.9rem;
 }
 
-.measurement-input {
+.mg-measurement-input {
   display: flex;
   align-items: center;
   gap: 1rem;
 }
 
-.measurement-input input {
+.mg-measurement-input input {
   flex: 1;
   padding: 0.75rem 1rem;
   background: rgba(255, 255, 255, 0.1);
@@ -244,23 +244,23 @@
   transition: all 0.3s ease;
 }
 
-.measurement-input input:focus {
+.mg-measurement-input input:focus {
   outline: none;
   border-color: #d4af37;
   background: rgba(255, 255, 255, 0.15);
   box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2);
 }
 
-.measurement-input input::placeholder {
+.mg-measurement-input input::placeholder {
   color: #b0b0b0;
 }
 
-.measurement-input input.disabled {
+.mg-measurement-input input.disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.result-indicator {
+.mg-result-indicator {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -271,17 +271,17 @@
   font-weight: bold;
 }
 
-.result-indicator.correct {
+.mg-result-indicator.correct {
   background: #10b981;
   color: white;
 }
 
-.result-indicator.incorrect {
+.mg-result-indicator.incorrect {
   background: #ef4444;
   color: white;
 }
 
-.correct-answer {
+.mg-correct-answer {
   margin-top: 0.5rem;
   font-size: 0.9rem;
   color: #d4af37;
@@ -289,14 +289,14 @@
 }
 
 /* Game Actions */
-.game-actions {
+.mg-game-actions {
   display: flex;
   justify-content: center;
   margin-top: 2rem;
 }
 
-.check-btn,
-.next-btn {
+.mg-check-btn,
+.mg-next-btn {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -312,13 +312,13 @@
   box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
 }
 
-.check-btn:hover:not(:disabled),
-.next-btn:hover {
+.mg-check-btn:hover:not(:disabled),
+.mg-next-btn:hover {
   transform: translateY(-3px);
   box-shadow: 0 8px 25px rgba(212, 175, 55, 0.4);
 }
 
-.check-btn:disabled {
+.mg-check-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
   transform: none;
@@ -326,7 +326,7 @@
 }
 
 /* Game Finished Screen */
-.game-finished {
+.mg-game-finished {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -339,7 +339,7 @@
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
 
-.final-score {
+.mg-final-score {
   margin-bottom: 2rem;
 }
 
@@ -369,7 +369,7 @@
   opacity: 0.8;
 }
 
-.finished-title {
+.mg-finished-title {
   font-size: 2.5rem;
   font-weight: 700;
   color: #ffffff;
@@ -380,123 +380,123 @@
   background-clip: text;
 }
 
-.finished-message {
+.mg-finished-message {
   font-size: 1.2rem;
   color: #b0b0b0;
   margin-bottom: 2rem;
   max-width: 400px;
 }
 
-.finished-stats {
+.mg-finished-stats {
   display: flex;
   gap: 2rem;
   margin-bottom: 2rem;
 }
 
-.stat {
+.mg-stat {
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
-.stat-label {
+.mg-stat-label {
   font-size: 0.9rem;
   color: #b0b0b0;
   margin-bottom: 0.25rem;
 }
 
-.stat-value {
+.mg-stat-value {
   font-size: 1.5rem;
   font-weight: 700;
   color: #d4af37;
 }
 
-.finished-actions {
+.mg-finished-actions {
   display: flex;
   gap: 1rem;
 }
 
 /* Responsive Design */
 @media (max-width: 768px) {
-  .game-container {
+  .mg-game-container {
     padding: 100px 1rem 2rem;
   }
 
-  .game-header {
+  .mg-game-header {
     flex-direction: column;
     gap: 1rem;
     text-align: center;
   }
 
-  .game-progress {
+  .mg-game-progress {
     margin-right: 0;
     width: 100%;
   }
 
-  .recipe-card {
+  .mg-recipe-card {
     padding: 1.5rem;
   }
 
-  .recipe-header {
+  .mg-recipe-header {
     flex-direction: column;
     gap: 1rem;
     text-align: center;
   }
 
-  .recipe-title {
+  .mg-recipe-title {
     font-size: 1.5rem;
   }
 
-  .ingredients-section h3 {
+  .mg-ingredients-section h3 {
     font-size: 1.25rem;
   }
 
-  .measurement-input {
+  .mg-measurement-input {
     flex-direction: column;
     gap: 0.5rem;
   }
 
-  .measurement-input input {
+  .mg-measurement-input input {
     width: 100%;
   }
 
-  .finished-stats {
+  .mg-finished-stats {
     flex-direction: column;
     gap: 1rem;
   }
 
-  .finished-actions {
+  .mg-finished-actions {
     flex-direction: column;
     width: 100%;
   }
 
-  .play-again-btn,
-  .home-btn {
+  .mg-play-again-btn,
+  .mg-home-btn {
     width: 100%;
     justify-content: center;
   }
 }
 
 @media (max-width: 480px) {
-  .recipe-title {
+  .mg-recipe-title {
     font-size: 1.25rem;
   }
 
-  .ingredients-section h3 {
+  .mg-ingredients-section h3 {
     font-size: 1.1rem;
   }
 
-  .ingredient-item {
+  .mg-ingredient-item {
     padding: 1rem;
   }
 
-  .check-btn,
-  .next-btn {
+  .mg-check-btn,
+  .mg-next-btn {
     padding: 0.875rem 1.5rem;
     font-size: 1rem;
   }
 
-  .finished-title {
+  .mg-finished-title {
     font-size: 2rem;
   }
 
@@ -532,33 +532,33 @@
   }
 }
 
-.animate-pulse {
+.mg-animate-pulse {
   animation: pulse 2s infinite;
 }
 
-.animate-bounce {
+.mg-animate-bounce {
   animation: bounce 1s infinite;
 }
 
 /* Hover Effects */
-.recipe-card:hover {
+.mg-recipe-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
 }
 
-.ingredient-item:hover {
+.mg-ingredient-item:hover {
   border-color: rgba(212, 175, 55, 0.3);
 }
 
 /* Focus States */
-.measurement-input input:focus {
+.mg-measurement-input input:focus {
   transform: scale(1.02);
 }
 
 /* Loading States: disabled buttons show reduced opacity only (no spinner) */
 
 /* Hints Panel */
-.hints-panel {
+.mg-hints-panel {
   background: rgba(212, 175, 55, 0.1);
   border: 1px solid rgba(212, 175, 55, 0.3);
   border-radius: 12px;
@@ -566,11 +566,11 @@
   overflow: hidden;
 }
 
-.hints-content {
+.mg-hints-content {
   padding: 1.5rem;
 }
 
-.hints-content h4 {
+.mg-hints-content h4 {
   color: #d4af37;
   font-size: 1.1rem;
   font-weight: 600;
@@ -580,13 +580,13 @@
   gap: 0.5rem;
 }
 
-.hints-content ul {
+.mg-hints-content ul {
   list-style: none;
   padding: 0;
   margin: 0;
 }
 
-.hints-content li {
+.mg-hints-content li {
   color: #e0e0e0;
   font-size: 0.95rem;
   margin-bottom: 0.5rem;
@@ -594,7 +594,7 @@
   position: relative;
 }
 
-.hints-content li::before {
+.mg-hints-content li::before {
   content: '•';
   color: #d4af37;
   font-weight: bold;
@@ -603,7 +603,7 @@
 }
 
 /* Particles */
-.particles-container {
+.mg-particles-container {
   position: fixed;
   top: 0;
   left: 0;
@@ -613,7 +613,7 @@
   z-index: 1000;
 }
 
-.particle {
+.mg-particle {
   position: absolute;
   width: 8px;
   height: 8px;
@@ -622,7 +622,7 @@
 }
 
 /* Toggle Hints Button */
-.toggle-hints-btn {
+.mg-toggle-hints-btn {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -638,12 +638,12 @@
   margin-bottom: 1rem;
 }
 
-.toggle-hints-btn:hover {
+.mg-toggle-hints-btn:hover {
   background: rgba(255, 255, 255, 0.15);
   border-color: rgba(212, 175, 55, 0.3);
 }
 
-.toggle-hints-btn.active {
+.mg-toggle-hints-btn.active {
   background: rgba(212, 175, 55, 0.2);
   border-color: #d4af37;
   color: #d4af37;

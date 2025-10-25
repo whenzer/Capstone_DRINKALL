@@ -758,11 +758,12 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  overflow: visible; /* ensure controls are not clipped */
 }
 
 .ingredient-row {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr auto;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; /* prevent horizontal overflow */
   gap: 0.75rem;
   align-items: center;
 }
@@ -789,16 +790,15 @@
   background: #fee2e2;
   color: #dc2626;
   border: none;
-  width: 32px;
-  height: 32px;
+  width: 36px; /* increase size to avoid cropping */
+  height: 36px;
   border-radius: 6px;
-  text-align: center;
-  padding-bottom: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   transition: all 0.2s ease;
+  padding: 0; /* remove excess padding causing overlap */
 }
 
 .remove-ingredient:hover {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useAnimation } from 'framer-motion';
 import { FiChevronRight, FiCheck, FiX, FiCoffee, FiRotateCcw, FiHome, FiHelpCircle } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
@@ -41,6 +41,9 @@ const MiniGame: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
   const controls = useAnimation();
+  const [pulseCheck, setPulseCheck] = useState(false);
+  const [bounceScore, setBounceScore] = useState(false);
+  const particleSeq = useRef(0);
 
   // Fetch recipes from blog API
   useEffect(() => {
@@ -102,50 +105,7 @@ const MiniGame: React.FC = () => {
   };
 
   const createParticles = (colorOrCount: string | number, countOrX: number = 10, x?: number, y?: number) => {
-    // Prevent particle creation if game is not in playing phase
-    if (gameState.gamePhase !== 'playing') return;
-    
-    // Support two call signatures:
-    //  - createParticles(color: string, count?: number)
-    //  - createParticles(count: number, x?: number, y?: number)
-    let color = '#10b981';
-    let count = 10;
-    let posX: number | undefined;
-    let posY: number | undefined;
-
-    if (typeof colorOrCount === 'string') {
-      color = colorOrCount;
-      count = typeof countOrX === 'number' ? countOrX : 10;
-      posX = x;
-      posY = y;
-    } else {
-      count = colorOrCount;
-      posX = countOrX;
-      posY = x;
-    }
-
-    // Limit particle count to prevent performance issues
-    count = Math.min(count, 50);
-
-    const newParticles = Array.from({ length: count }, (_, i) => ({
-      id: Date.now() + i,
-      x: typeof posX === 'number' ? posX : Math.random() * 100,
-      y: typeof posY === 'number' ? posY : Math.random() * 100,
-      color
-    }));
-
-    setGameState(prev => ({
-      ...prev,
-      particles: [...prev.particles, ...newParticles]
-    }));
-
-    // Remove particles after animation
-    setTimeout(() => {
-      setGameState(prev => ({
-        ...prev,
-        particles: prev.particles.filter(p => !newParticles.find(np => np.id === p.id))
-      }));
-    }, 2000);
+    return;
   };
 
   const checkAnswers = () => {
@@ -171,18 +131,22 @@ const MiniGame: React.FC = () => {
 
     // Create particles based on performance
     if (correctCount === currentIngredients.length) {
-      createParticles('#10b981', 20); // Green for perfect
+      createParticles('#10b981', 24); // Green for perfect
+      createParticles('#3b82f6', 16); // Blue accent
     } else if (correctCount > 0) {
-      createParticles('#f59e0b', 15); // Yellow for partial
+      createParticles('#f59e0b', 18); // Yellow for partial
     } else {
-      createParticles('#ef4444', 10); // Red for none correct
+      createParticles('#ef4444', 14); // Red for none correct
     }
 
     // Animate score update
     controls.start({
       scale: [1, 1.2, 1],
-      transition: { duration: 0.5 }
+      y: [0, -8, 0],
+      transition: { duration: 0.6 }
     });
+    setBounceScore(true);
+    setTimeout(() => setBounceScore(false), 1200);
   };
 
   const nextRecipe = () => {
@@ -231,12 +195,12 @@ const MiniGame: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="mini-game-page">
+      <div className="mg-mini-game-page">
         <GlobalHeader />
-        <div className="game-container">
-          <div className="loading-screen">
+        <div className="mg-game-container">
+          <div className="mg-loading-screen">
             <motion.div
-              className="loading-spinner"
+              className="mg-loading-spinner"
               animate={{ rotate: 360 }}
               transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
             />
@@ -251,14 +215,14 @@ const MiniGame: React.FC = () => {
 
   if (error) {
     return (
-      <div className="mini-game-page">
+      <div className="mg-mini-game-page">
         <GlobalHeader />
-        <div className="game-container">
-          <div className="error-screen">
-            <FiX className="error-icon" />
+        <div className="mg-game-container">
+          <div className="mg-error-screen">
+            <FiX className="mg-error-icon" />
             <h2>Oops! Something went wrong</h2>
             <p>{error}</p>
-            <button className="retry-btn" onClick={() => window.location.reload()}>
+            <button className="mg-retry-btn" onClick={() => window.location.reload()}>
               Try Again
             </button>
           </div>
@@ -271,47 +235,47 @@ const MiniGame: React.FC = () => {
   if (gameState.gamePhase === 'finished') {
     const finalScore = Math.round(gameState.score / gameState.totalQuestions);
     return (
-      <div className="mini-game-page">
+      <div className="mg-mini-game-page">
         <GlobalHeader />
-        <div className="game-container">
+        <div className="mg-game-container">
           <motion.div
-            className="game-finished"
+            className="mg-game-finished"
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5 }}
           >
             <motion.div
-              className="final-score"
+              className="mg-final-score"
               animate={controls}
             >
               <div
-                className="score-circle"
+                className="mg-score-circle"
                 style={{ borderColor: getScoreColor(finalScore) }}
               >
-                <div className="score-number" style={{ color: getScoreColor(finalScore) }}>
+                <div className="mg-score-number" style={{ color: getScoreColor(finalScore) }}>
                   {finalScore}
                 </div>
-                <div className="score-label">Points</div>
+                <div className="mg-score-label">Points</div>
               </div>
             </motion.div>
 
-            <h2 className="finished-title">Game Complete!</h2>
-            <p className="finished-message">{getScoreMessage(finalScore)}</p>
+            <h2 className="mg-finished-title">Game Complete!</h2>
+            <p className="mg-finished-message">{getScoreMessage(finalScore)}</p>
 
-            <div className="finished-stats">
-              <div className="stat">
-                <span className="stat-label">Recipes Mixed:</span>
-                <span className="stat-value">{gameState.totalQuestions}</span>
+            <div className="mg-finished-stats">
+              <div className="mg-stat">
+                <span className="mg-stat-label">Recipes Mixed:</span>
+                <span className="mg-stat-value">{gameState.totalQuestions}</span>
               </div>
-              <div className="stat">
-                <span className="stat-label">Total Score:</span>
-                <span className="stat-value">{gameState.score}</span>
+              <div className="mg-stat">
+                <span className="mg-stat-label">Total Score:</span>
+                <span className="mg-stat-value">{gameState.score}</span>
               </div>
             </div>
 
-            <div className="finished-actions">
+            <div className="mg-finished-actions">
               <motion.button
-                className="play-again-btn"
+                className="mg-play-again-btn"
                 onClick={restartGame}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
@@ -319,7 +283,7 @@ const MiniGame: React.FC = () => {
                 <FiRotateCcw /> Play Again
               </motion.button>
               <motion.button
-                className="home-btn"
+                className="mg-home-btn"
                 onClick={() => navigate('/')}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
@@ -335,25 +299,25 @@ const MiniGame: React.FC = () => {
   }
 
   return (
-    <div className="mini-game-page">
+    <div className="mg-mini-game-page">
       <GlobalHeader />
-      <div className="game-container">
-        <div className="game-header">
-          <div className="game-progress">
-            <div className="progress-bar">
+      <div className="mg-game-container">
+        <div className="mg-game-header">
+          <div className="mg-game-progress">
+            <div className="mg-progress-bar">
               <motion.div
-                className="progress-fill"
+                className="mg-progress-fill"
                 initial={{ width: 0 }}
                 animate={{ width: `${((gameState.currentRecipe + 1) / gameState.totalQuestions) * 100}%` }}
                 transition={{ duration: 0.5 }}
               />
             </div>
-            <span className="progress-text">
+            <span className="mg-progress-text">
               Recipe {gameState.currentRecipe + 1} of {gameState.totalQuestions}
             </span>
           </div>
           <motion.div
-            className="current-score"
+            className={`mg-current-score ${bounceScore ? 'mg-animate-bounce' : ''}`}
             animate={controls}
           >
             Score: {gameState.score}
@@ -363,17 +327,17 @@ const MiniGame: React.FC = () => {
         <AnimatePresence mode="wait">
           <motion.div
             key={gameState.currentRecipe}
-            className="recipe-card"
+            className="mg-recipe-card"
             initial={{ opacity: 0, x: 50 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -50 }}
             transition={{ duration: 0.3 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="recipe-header">
-              <h2 className="recipe-title">{currentRecipe?.title}</h2>
+            <div className="mg-recipe-header">
+              <h2 className="mg-recipe-title">{currentRecipe?.title}</h2>
               <div className="recipe-header-actions">
-                <div className="recipe-type-badge">
+                <div className="mg-recipe-type-badge">
                   <FiCoffee />
                   <span>Recipe</span>
                 </div>
@@ -381,10 +345,10 @@ const MiniGame: React.FC = () => {
               </div>
             </div>
 
-            <div className="ingredients-section">
+            <div className="mg-ingredients-section">
               <h3>Guess the Measurements!</h3>
               <button
-                className={`toggle-hints-btn ${gameState.showHints ? 'active' : ''}`}
+                className={`mg-toggle-hints-btn ${gameState.showHints ? 'active' : ''}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   setGameState(prev => ({ ...prev, showHints: !prev.showHints }));
@@ -395,13 +359,13 @@ const MiniGame: React.FC = () => {
               </button>
               {gameState.showHints && (
                 <motion.div
-                  className="hints-panel"
+                  className="mg-hints-panel"
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0 }}
                   transition={{ duration: 0.3 }}
                 >
-                  <div className="hints-content">
+                  <div className="mg-hints-content">
                     <h4>💡 Measurement Hints:</h4>
                     <ul>
                       <li>The unit is already shown next to each ingredient - just enter the number!</li>
@@ -413,20 +377,30 @@ const MiniGame: React.FC = () => {
                   </div>
                 </motion.div>
               )}
-              <div className="ingredients-list">
+              <div className="mg-ingredients-list">
                 {currentIngredients.map((ingredient, index) => (
                   <motion.div
                     key={ingredient.name}
-                    className="ingredient-item"
+                    className="mg-ingredient-item"
                     data-ingredient={ingredient.name}
                     initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
+                    animate={
+                      gameState.showResults && Math.abs(parseFloat(gameState.userAnswers[ingredient.name]?.trim() || '0') - ingredient.measure) >= 0.01
+                        ? { opacity: 1, y: 0, x: [0, -6, 6, -4, 4, 0] }
+                        : { opacity: 1, y: 0 }
+                    }
+                    style={{
+                      boxShadow:
+                        gameState.showResults && Math.abs(parseFloat(gameState.userAnswers[ingredient.name]?.trim() || '0') - ingredient.measure) < 0.01
+                          ? '0 0 12px rgba(16,185,129,0.35)'
+                          : undefined
+                    }}
                     transition={{ delay: index * 0.1 }}
                   >
-                    <div className="ingredient-name">
-                      {ingredient.name} <span className="unit-display">({ingredient.unit})</span>
+                    <div className="mg-ingredient-name">
+                      {ingredient.name} <span className="mg-unit-display">({ingredient.unit})</span>
                     </div>
-                    <div className="measurement-input">
+                    <div className="mg-measurement-input">
                       <input
                         type="number"
                         placeholder="e.g., 2, 1.5, 0.25..."
@@ -442,7 +416,7 @@ const MiniGame: React.FC = () => {
                       />
                       {gameState.showResults && (
                         <motion.div
-                          className={`result-indicator ${
+                          className={`mg-result-indicator ${
                             Math.abs(parseFloat(gameState.userAnswers[ingredient.name]?.trim() || '0') - ingredient.measure) < 0.01
                               ? 'correct'
                               : 'incorrect'
@@ -474,7 +448,7 @@ const MiniGame: React.FC = () => {
                     </div>
                     {gameState.showResults && (
                       <motion.div
-                        className="correct-answer"
+                        className="mg-correct-answer"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         transition={{ delay: 0.3 }}
@@ -487,12 +461,14 @@ const MiniGame: React.FC = () => {
               </div>
             </div>
 
-            <div className="game-actions">
+            <div className="mg-game-actions">
               {!gameState.showResults ? (
                 <motion.button
-                  className="check-btn"
+                  className={`mg-check-btn ${pulseCheck ? 'mg-animate-pulse' : ''}`}
                   onClick={(e) => {
                     e.stopPropagation();
+                    setPulseCheck(true);
+                    setTimeout(() => setPulseCheck(false), 600);
                     checkAnswers();
                   }}
                   disabled={Object.keys(gameState.userAnswers).length === 0}
@@ -503,7 +479,7 @@ const MiniGame: React.FC = () => {
                 </motion.button>
               ) : (
                 <motion.button
-                  className="next-btn"
+                  className="mg-next-btn"
                   onClick={(e) => {
                     e.stopPropagation();
                     nextRecipe();
@@ -518,6 +494,24 @@ const MiniGame: React.FC = () => {
             </div>
           </motion.div>
         </AnimatePresence>
+      </div>
+      {/* Particle Overlay */}
+      <div className="mg-particles-container">
+        {gameState.particles.map((p) => {
+          const dx = (Math.random() - 0.5) * 60;
+          const dy = - (20 + Math.random() * 60);
+          const rot = Math.random() * 180;
+          return (
+            <motion.div
+              key={p.id}
+              className="mg-particle"
+              style={{ left: `${p.x}vw`, top: `${p.y}vh`, backgroundColor: p.color }}
+              initial={{ scale: 0, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1, x: dx, y: dy, rotate: rot }}
+              transition={{ duration: 1.2, ease: 'easeOut' }}
+            />
+          );
+        })}
       </div>
       <GlobalFooter />
     </div>

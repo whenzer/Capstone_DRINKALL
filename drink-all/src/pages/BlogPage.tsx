@@ -102,6 +102,7 @@ const BlogPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState<'recent' | 'liked' | 'Review' | 'Recipe' | 'Other'>('recent');
   const [filteredPosts, setFilteredPosts] = useState<BlogPost[]>([]);
+  const [commentSort, setCommentSort] = useState<Record<string, 'newest' | 'all'>>({});
 
   // Scroll lock using body/html style to fully prevent background scroll
   useEffect(() => {
@@ -146,6 +147,17 @@ const BlogPage: React.FC = () => {
     }
     
     return { isValid: true, message: '' };
+  };
+
+  // New: Validate ingredients for recipe posts
+  const areIngredientsValid = (ingredients?: Array<{ name: string; measure: number; unit: string }>): boolean => {
+    if (!Array.isArray(ingredients) || ingredients.length === 0) return false;
+    return ingredients.every((ing) => {
+      const hasName = !!ing?.name && ing.name.trim().length > 0;
+      const hasMeasure = typeof ing?.measure === 'number' && ing.measure > 0;
+      const hasUnit = !!ing?.unit && ing.unit.trim().length > 0;
+      return hasName && hasMeasure && hasUnit;
+    });
   };
 
   // Function to generate initials avatar
@@ -467,27 +479,114 @@ const BlogPage: React.FC = () => {
       if (json && json.success && json.blog) {
         const updated = json.blog;
         // replace post comments with server comments
-        setPosts(prev => prev.map(p => p.id === (updated._id || updated.id) ? ({
-          ...p,
-          comments: Array.isArray(updated.comments) ? updated.comments.map((c: any) => ({ 
-            id: c._id || c.id || `${Date.now()}`, 
-            author: (c.user && (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name)) || 'User', 
-            authorAvatar: generateInitialsAvatar((c.user && (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name)) || 'User'), 
-            content: c.comment || c.content || '', 
-            timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : 'Just now' 
-          })) : p.comments
-        } as BlogPost) : p));
+        setPosts(prev => prev.map(p => {
+          const updatedId = (updated._id || updated.id);
+          if (p.id !== updatedId) return p;
+          const existingById = new Map(p.comments.map(c => [c.id, c]));
+          const mergedComments = Array.isArray(updated.comments) ? updated.comments.map((c: any) => {
+            const id = c._id || c.id || `${Date.now()}`;
+            const existing = existingById.get(id);
+
+            let name: string | undefined = undefined;
+            if (c.user && typeof c.user === 'object') {
+              name = (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name) || undefined;
+            }
+            // Fallbacks for APIs that return flat username fields
+            if (!name && (c as any).username) name = (c as any).username;
+            if (!name && (c as any).userName) name = (c as any).userName;
+            if (!name && (c as any).name) name = (c as any).name;
+            if (!name && existing) name = existing.author;
+            if (!name && c.user && String(c.user) === String(currentUserId)) name = currentUser;
+            const finalName = name || 'User';
+
+            const avatar = existing?.authorAvatar || generateInitialsAvatar(finalName);
+            return {
+              id,
+              author: finalName,
+              authorAvatar: avatar,
+              content: c.comment || c.content || '',
+              timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : (existing ? existing.timestamp : 'Just now')
+            } as Comment;
+          }) : p.comments;
+
+          return { ...p, comments: mergedComments } as BlogPost;
+        }));
         if (selectedPost && selectedPost.id === (updated._id || updated.id)) {
-          setSelectedPost(prev => prev ? { 
-            ...prev, 
-            comments: Array.isArray(updated.comments) ? updated.comments.map((c: any) => ({ 
-              id: c._id || c.id || `${Date.now()}`, 
-              author: (c.user && (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name)) || 'User', 
-              authorAvatar: generateInitialsAvatar((c.user && (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name)) || 'User'), 
-              content: c.comment || c.content || '', 
-              timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : 'Just now' 
-            })) : prev.comments 
-          } : prevSelected);
+          setSelectedPost(prev => {
+            if (!prev) return prevSelected;
+            const existingById = new Map(prev.comments.map(c => [c.id, c]));
+            const mergedComments = Array.isArray(updated.comments) ? updated.comments.map((c: any) => {
+              const id = c._id || c.id || `${Date.now()}`;
+              const existing = existingById.get(id);
+
+              let name: string | undefined = undefined;
+              if (c.user && typeof c.user === 'object') {
+                name = (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name) || undefined;
+              }
+              // Fallbacks for APIs that return flat username fields
+              if (!name && (c as any).username) name = (c as any).username;
+              if (!name && (c as any).userName) name = (c as any).userName;
+              if (!name && (c as any).name) name = (c as any).name;
+              if (!name && existing) name = existing.author;
+              if (!name && c.user && String(c.user) === String(currentUserId)) name = currentUser;
+              const finalName = name || 'User';
+
+              const avatar = existing?.authorAvatar || generateInitialsAvatar(finalName);
+              return {
+                id,
+                author: finalName,
+                authorAvatar: avatar,
+                content: c.comment || c.content || '',
+                timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : (existing ? existing.timestamp : 'Just now')
+              } as Comment;
+            }) : prev.comments;
+
+            return { ...prev, comments: mergedComments } as BlogPost;
+          });
+        }
+
+        // Follow-up: refresh the post from /api/blog to ensure comment user objects are populated
+        try {
+          const refRes = await fetchWithRefresh('/api/blog', { method: 'GET' });
+          const refJson = await refRes.json();
+          if (refJson && refJson.success && Array.isArray(refJson.data)) {
+            const fresh = refJson.data.find((b: any) => String(b._id || b.id) === String(updated._id || updated.id));
+            if (fresh) {
+              const mappedPost: BlogPost = {
+                id: fresh._id || fresh.id,
+                title: fresh.title,
+                description: fresh.content || '',
+                image: (fresh.images && fresh.images[0]) || (fresh.product && fresh.product.image) || '',
+                author: fresh.author ? ((fresh.author.firstname ? `${fresh.author.firstname} ${fresh.author.lastname || ''}` : fresh.author.name) || 'Unknown') : 'Unknown',
+                authorId: fresh.author && (fresh.author._id || fresh.author.id) ? String(fresh.author._id || fresh.author.id) : undefined,
+                authorAvatar: generateInitialsAvatar(fresh.author ? ((fresh.author.firstname ? `${fresh.author.firstname} ${fresh.author.lastname || ''}` : fresh.author.name) || 'Unknown') : 'Unknown'),
+                timestamp: fresh.createdAt ? new Date(fresh.createdAt).toLocaleString() : '',
+                likes: Array.isArray(fresh.likes) ? fresh.likes.length : 0,
+                dislikes: Array.isArray(fresh.dislikes) ? fresh.dislikes.length : 0,
+                comments: Array.isArray(fresh.comments) ? fresh.comments.map((c: any, i: number) => ({
+                  id: c._id || `c${i}`,
+                  author: (c.user && (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name)) || 'User',
+                  authorAvatar: generateInitialsAvatar((c.user && (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name)) || 'User'),
+                  content: c.comment || '',
+                  timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : ''
+                })) : [],
+                postType: fresh.postType,
+                images: fresh.images || [],
+                product: fresh.product,
+                ingredients: fresh.ingredients || [],
+                userReaction: (() => {
+                  const uid = getUserId();
+                  const liked = Array.isArray(fresh.likes) && fresh.likes.some((u: any) => String((u && (u._id || u))) === String(uid));
+                  const disliked = Array.isArray(fresh.dislikes) && fresh.dislikes.some((u: any) => String((u && (u._id || u))) === String(uid));
+                  return liked ? 'like' : disliked ? 'dislike' : null;
+                })()
+              };
+              setPosts(prev => prev.map(p => p.id === mappedPost.id ? mappedPost : p));
+              if (selectedPost && selectedPost.id === mappedPost.id) setSelectedPost(mappedPost);
+            }
+          }
+        } catch (e) {
+          console.warn('Failed to refresh post after comment', e);
         }
       } else {
         // revert optimistic
@@ -547,6 +646,13 @@ const BlogPage: React.FC = () => {
     if (!newPost.title.trim()) {
       setSubmitStatus('error');
       setSubmitMessage('Title is required.');
+      return;
+    }
+
+    // Validate recipe ingredients before allowing publish
+    if (newPost.postType === 'Recipe' && !areIngredientsValid(newPost.ingredients)) {
+      setSubmitStatus('error');
+      setSubmitMessage('Please add at least one ingredient with name, amount > 0, and unit.');
       return;
     }
     console.log("HELLO3");
@@ -1066,6 +1172,11 @@ const BlogPage: React.FC = () => {
                     {newPost.postType === 'Recipe' && (
                       <div className="ingredients-section">
                         <label className="section-label">Ingredients</label>
+                        {!areIngredientsValid(newPost.ingredients) && (
+                          <div className="modern-alert error" role="status">
+                            Add at least one ingredient with name, amount and unit.
+                          </div>
+                        )}
                         <div className="ingredients-list">
                           {newPost.ingredients?.map((ingredient, index) => (
                             <div key={index} className="ingredient-row">
@@ -1176,7 +1287,7 @@ const BlogPage: React.FC = () => {
                         type="button"
                         className="btn-publish"
                         onClick={handleCreatePost}
-                        disabled={isPostButtonDisabled || !contentValidation.isValid}
+                        disabled={isPostButtonDisabled || !contentValidation.isValid || (newPost.postType === 'Recipe' && !areIngredientsValid(newPost.ingredients))}
                       >
                         {submitStatus === 'submitting' ? (
                           <>
@@ -1495,8 +1606,27 @@ const BlogPage: React.FC = () => {
 
                 {/* Full Comments Section in Modal */}
                 <div className="comments-section">
-                  <h4>Comments ({selectedPost.comments.length})</h4>
-                  {selectedPost.comments.map((comment) => (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <h4>Comments ({selectedPost.comments.length})</h4>
+                    <select
+                      value={commentSort[selectedPost.id] || 'all'}
+                      onChange={(e) => setCommentSort(prev => ({ ...prev, [selectedPost.id]: e.target.value as 'newest' | 'all' }))}
+                      className="filter-select"
+                      title="Sort comments"
+                    >
+                      <option value="newest">Newest</option>
+                      <option value="all">All comments</option>
+                    </select>
+                  </div>
+                  {(((commentSort[selectedPost.id] || 'all') === 'newest'
+                    ? [...selectedPost.comments].sort((a, b) => {
+                        const taRaw: any = (a as any).createdAt || a.timestamp;
+                        const tbRaw: any = (b as any).createdAt || b.timestamp;
+                        const ta = taRaw ? new Date(String(taRaw)).getTime() : 0;
+                        const tb = tbRaw ? new Date(String(tbRaw)).getTime() : 0;
+                        return (isNaN(tb) ? 0 : tb) - (isNaN(ta) ? 0 : ta);
+                      })
+                    : selectedPost.comments)).map((comment) => (
                     <div key={comment.id} className="comment">
                       <img src={comment.authorAvatar} alt={comment.author} className="comment-avatar" />
                       <div className="comment-content">
