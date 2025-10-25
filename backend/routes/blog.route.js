@@ -3,7 +3,7 @@ import express from 'express';
 import {
   getAllBlogs,
   createBlog,
-  uploadImages,
+  uploadImages
 } from '../controllers/blog.controller.js';
 
 import authenticateToken from '../middleware/auth.token.js';

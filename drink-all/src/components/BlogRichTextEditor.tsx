@@ -294,6 +294,7 @@ interface BlogRichTextEditorProps {
   placeholder?: string;
   minHeight?: number;
   className?: string;
+  onImageUpload?: (file: File) => Promise<string>;
 }
 
 const BlogRichTextEditor: React.FC<BlogRichTextEditorProps> = ({
@@ -302,6 +303,7 @@ const BlogRichTextEditor: React.FC<BlogRichTextEditorProps> = ({
   placeholder = 'Type here...',
   minHeight = 200,
   className = '',
+  onImageUpload,
 }) => {
   // File input ref for image uploads
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -351,15 +353,44 @@ const BlogRichTextEditor: React.FC<BlogRichTextEditorProps> = ({
   });
 
   // Ensure image uploads insert with the configured class and reset input afterwards
-  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file && editor) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const result = reader.result as string;
-        editor.chain().focus().setImage({ src: result }).run();
-      };
-      reader.readAsDataURL(file);
+      try {
+        // Show loading state or placeholder
+        const placeholderSrc = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZGRkIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNCIgZmlsbD0iIzk5OSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPkxvYWRpbmcuLi48L3RleHQ+PC9zdmc+';
+        editor.chain().focus().setImage({ src: placeholderSrc }).run();
+        
+        let imageUrl = placeholderSrc;
+        
+        if (onImageUpload) {
+          // Use the provided upload callback
+          imageUrl = await onImageUpload(file);
+        } else {
+          // Fallback to base64 (original behavior)
+          const reader = new FileReader();
+          await new Promise<void>((resolve, reject) => {
+            reader.onload = () => {
+              imageUrl = reader.result as string;
+              resolve();
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+        }
+        
+        // Replace the placeholder with the actual image URL
+        const currentHtml = editor.getHTML();
+        const updatedHtml = currentHtml.replace(placeholderSrc, imageUrl);
+        editor.commands.setContent(updatedHtml);
+        
+      } catch (error) {
+        console.error('Image upload failed:', error);
+        // Remove the placeholder on error
+        const currentHtml = editor.getHTML();
+        const updatedHtml = currentHtml.replace(/<img[^>]*src="data:image\/svg\+xml[^"]*"[^>]*>/g, '');
+        editor.commands.setContent(updatedHtml);
+      }
     }
     // Reset the input
     try { if (fileInputRef.current) fileInputRef.current.value = ''; } catch {}

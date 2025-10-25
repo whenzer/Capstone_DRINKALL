@@ -266,3 +266,45 @@ export const deleteComment = async (req, res) => {
         res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
     }
 }
+
+export const editBlog = async (req, res) => {
+    const { id } = req.params;
+    const { title, content, ingredients, product, image } = req.body;
+    try {
+        const blog = await Blog.findById(id);
+        if (!blog) {
+            return res.status(404).json({ success: false, message: "Blog not found" });
+        }
+        // Only the author can edit
+        const isAuthor = blog.author && String(blog.author) === String(req.user._id);
+        if (!isAuthor) {
+            return res.status(403).json({ success: false, message: "Unauthorized" });
+        }
+        if (title) blog.title = title;
+        if (content) blog.content = content;
+        if (ingredients) blog.ingredients = ingredients;
+        if (product) blog.product = product;
+        
+        if (image) {
+            // reupload images to cloudinary
+            try{
+                // delete the old image from cloudinary first
+                if (blog.images && blog.images.length > 0) {
+                    const publicId = blog.images[0].split('/').pop().split('.')[0];
+                    await cloudinary.uploader.destroy(publicId, { folder: 'blog' });
+                }
+                const result = await cloudinary.uploader.upload(image, { folder: 'blog' });
+                if (result && result.secure_url) {
+                    blog.images = [result.secure_url];
+                }
+            } catch (err) {
+                console.error('cloudinary upload failed for blog edit', err);
+                return res.status(500).json({ success: false, message: 'Image upload failed', error: err.message });
+            }
+        }
+        await blog.save();
+        res.status(200).json({ success: true, message: "Blog updated successfully", blog });
+    } catch (error) {
+        res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
+    }
+}

@@ -66,7 +66,6 @@ const BlogPage: React.FC = () => {
   const [activeProduct, setActiveProduct] = useState<any | null>(null);
   const [showCommentInput] = useState<{ [key: string]: boolean }>({});
   const [newComment, setNewComment] = useState<{ [key: string]: string }>({});
-  const [draggedFiles, setDraggedFiles] = useState<File[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
   const [longPressTimer, setLongPressTimer] = useState<number | null>(null);
   const [isLongPressing, setIsLongPressing] = useState(false);
@@ -77,6 +76,41 @@ const BlogPage: React.FC = () => {
   const [submitMessage, setSubmitMessage] = useState<string>('');
   const [isPostButtonDisabled, setIsPostButtonDisabled] = useState(false);
   const [contentValidation, setContentValidation] = useState({ isValid: true, message: '' });
+  
+  // Handle image uploads for the RTE
+  const handleRTEImageUpload = async (file: File): Promise<string> => {
+    try {
+      // Convert file to base64
+      const base64Data = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+
+      // Upload to Cloudinary
+      const token = localStorage.getItem('accessToken');
+      if (!token) {
+        throw new Error('Not authenticated');
+      }
+
+      const response = await fetchWithRefresh(`${API_BASE_URL}/api/blog/upload-images`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ base64Images: [base64Data] })
+      });
+
+      const result = await response.json();
+      if (result && result.success && Array.isArray(result.urls) && result.urls[0]) {
+        return result.urls[0];
+      } else {
+        throw new Error(result?.message || 'Upload failed');
+      }
+    } catch (error) {
+      console.error('RTE image upload failed:', error);
+      throw error;
+    }
+  };
   
   // Helper to robustly derive the current user id
   const getUserId = (): string | null => {
@@ -664,61 +698,17 @@ const BlogPage: React.FC = () => {
     console.log("HELLO4");
     
     try {
-      // Upload images first (if any)
-      const uploadedImageUrls: string[] = [];
-      if (draggedFiles.length > 0) {
-        // Convert files to base64 data URLs and send as JSON to backend
-        const base64Images: string[] = await Promise.all(draggedFiles.map(file => new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => {
-            const result = reader.result as string;
-            resolve(result);
-          };
-          reader.onerror = (e) => reject(e);
-          reader.readAsDataURL(file);
-        })));
-
-        // set initial progress entries
-        const initialProgress: Record<string, number> = {};
-        draggedFiles.forEach(f => { initialProgress[f.name] = 0; });
-        const token = localStorage.getItem('accessToken');
-        console.log('Uploading images with token:', token);
-        try {
-          
-          if (!token) {
-            setSubmitStatus('error');
-            setSubmitMessage('You must be signed in to upload images.');
-            setIsPostButtonDisabled(false); // Re-enable button on error
-            return;
-          }
-
-          const res = await fetchWithRefresh(`${API_BASE_URL}/api/blog/upload-images`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ base64Images })
-          });
-          const json = await res.json();
-          if (json && json.success && Array.isArray(json.urls)) {
-            uploadedImageUrls.push(...json.urls);
-            // mark progress complete
-            const doneProgress: Record<string, number> = {};
-            draggedFiles.forEach(f => { doneProgress[f.name] = 100; });
-          } else {
-            console.error('Upload failed', json);
-            setSubmitStatus('error');
-            setSubmitMessage(json?.message || 'Image upload failed');
-            setIsPostButtonDisabled(false); // Re-enable button on error
-            // abort submission
-            return;
-          }
-        } catch (err) {
-          console.error('Upload error', err);
-          setSubmitStatus('error');
-          setSubmitMessage((err as any)?.message || 'Image upload failed');
-          setIsPostButtonDisabled(false); // Re-enable button on error
-          return;
+      // Extract image URLs from the content (they should already be Cloudinary URLs)
+      const tempDiv = document.createElement('div');
+      tempDiv.innerHTML = newPost.contentHtml;
+      const images = tempDiv.querySelectorAll('img');
+      const imageUrls: string[] = [];
+      images.forEach((img) => {
+        const src = img.getAttribute('src');
+        if (src && !src.startsWith('data:') && !src.includes('placeholder')) {
+          imageUrls.push(src);
         }
-      }
+      });
 
       // Resolve productId: newPost.product may be an id, an object, or a product name.
       let resolvedProductId: string | undefined = undefined;
@@ -746,7 +736,7 @@ const BlogPage: React.FC = () => {
         title: newPost.title.trim(),
         postType: newPost.postType,
         content: newPost.contentHtml,
-        images: uploadedImageUrls,
+        images: imageUrls,
         productId: resolvedProductId,
         otherProductName: newPost.postType === 'Review' && newPost.product === 'other' ? newPost.otherProductName : undefined,
         ingredients: newPost.postType === 'Recipe' ? newPost.ingredients : undefined
@@ -792,7 +782,6 @@ const BlogPage: React.FC = () => {
         
         // reset form
         setNewPost({ title: '', description: '', image: '', postType: 'Review', product: '', otherProductName: '', ingredients: [], contentHtml: '', images: [] });
-        setDraggedFiles([]);
         setContentValidation({ isValid: true, message: '' });
         
         // Auto-close modal after brief success display
@@ -834,7 +823,6 @@ const BlogPage: React.FC = () => {
     );
     
     if (files.length > 0) {
-      setDraggedFiles(files);
       setNewPost(prev => ({ ...prev, image: URL.createObjectURL(files[0]) }));
     }
   };
@@ -844,7 +832,6 @@ const BlogPage: React.FC = () => {
     if (files && files.length > 0) {
       const file = files[0];
       if (file.type.startsWith('image/')) {
-        setDraggedFiles([file]);
         setNewPost(prev => ({ ...prev, image: URL.createObjectURL(file) }));
       }
     }
@@ -855,7 +842,6 @@ const BlogPage: React.FC = () => {
   };
 
   const removeImage = () => {
-    setDraggedFiles([]);
     setNewPost(prev => ({ ...prev, image: '' }));
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -1263,6 +1249,7 @@ const BlogPage: React.FC = () => {
                             setNewPost({ ...newPost, description: value, contentHtml: value });
                             validateContent(value);
                           }}
+                          onImageUpload={handleRTEImageUpload}
                           placeholder="Type here..."
                           minHeight={200}
                         />
