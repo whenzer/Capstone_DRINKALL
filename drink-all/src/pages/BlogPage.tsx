@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiMessageCircle, FiShare2, FiPlus, FiX, FiUpload, FiCopy, FiCheck, FiStar, FiUser, FiSearch, FiFilter, FiFileText } from 'react-icons/fi';
+import { FiMessageCircle, FiShare2, FiPlus, FiX, FiUpload, FiCopy, FiCheck, FiStar, FiUser, FiSearch, FiFilter, FiFileText, FiEdit } from 'react-icons/fi';
 import { BiLike, BiDislike } from 'react-icons/bi';
 import { MdOutlineRestaurantMenu } from 'react-icons/md';
 import GlobalHeader from '../components/GlobalHeader';
@@ -52,6 +52,18 @@ const BlogPage: React.FC = () => {
   const [copySuccess, setCopySuccess] = useState(false);
   const [showToast, setShowToast] = useState(false);
   const [newPost, setNewPost] = useState({
+    title: '',
+    description: '',
+    image: '',
+    postType: 'Review',
+    product: '',
+    otherProductName: '',
+    ingredients: [] as Array<{ name: string; measure: number; unit: string }> ,
+    contentHtml: '' as string,
+    images: [] as string[]
+  });
+  const [editingPost, setEditingPost] = useState<BlogPost | null>(null);
+  const [editPost, setEditPost] = useState({
     title: '',
     description: '',
     image: '',
@@ -142,7 +154,7 @@ const BlogPage: React.FC = () => {
   useEffect(() => {
     const body = document.body;
     const html = document.documentElement;
-    if (selectedPost || showCreatePost || showShareModal) {
+    if (selectedPost || showCreatePost || showShareModal || editingPost) {
       body.classList.add('modal-open');
       html.classList.add('modal-open');
       body.style.overflow = 'hidden';
@@ -166,7 +178,7 @@ const BlogPage: React.FC = () => {
       (body.style as any).touchAction = '';
       (html.style as any).touchAction = '';
     };
-  }, [selectedPost, showCreatePost, showShareModal]);
+  }, [selectedPost, showCreatePost, showShareModal, editingPost]);
 
   // Content validation helper
   const validateContent = (content: string): { isValid: boolean; message: string } => {
@@ -349,6 +361,12 @@ const BlogPage: React.FC = () => {
     return false;
   };
 
+  const canEditPost = (post: BlogPost) => {
+    if (!isLoggedIn) return false;
+    if (currentUserId && post.authorId) return currentUserId === post.authorId;
+    return false;
+  };
+
   const deletePost = async (postId: string) => {
     if (!postId) return;
     if (!confirm('Delete this post? This action cannot be undone.')) return;
@@ -365,6 +383,24 @@ const BlogPage: React.FC = () => {
       console.error('Error deleting post', err);
       alert('Failed to delete post');
     }
+  };
+
+  const handleEditPost = (post: BlogPost) => {
+    setEditingPost(post);
+    setEditPost({
+      title: post.title,
+      description: post.description,
+      image: post.image,
+      postType: post.postType || 'Other',
+      product: post.product ? (typeof post.product === 'string' ? post.product : post.product._id || post.product.id) : '',
+      otherProductName: '',
+      ingredients: post.ingredients || [],
+      contentHtml: post.description,
+      images: post.images || []
+    });
+    setContentValidation({ isValid: true, message: '' });
+    // Close the post modal when opening edit modal
+    setSelectedPost(null);
   };
 
   const handleReaction = async (postId: string, reaction: 'like' | 'dislike') => {
@@ -635,10 +671,10 @@ const BlogPage: React.FC = () => {
   };
 
   // Enhanced error handling for content submission
-  const handleSubmissionError = (error: any) => {
-    console.error('Post submission error:', error);
+  const handleSubmissionError = (error: any, operation: 'create' | 'update' = 'create') => {
+    console.error(`${operation} post error:`, error);
     
-    let errorMessage = 'Failed to create post. Please try again.';
+    let errorMessage = `Failed to ${operation === 'create' ? 'create' : 'update'} post. Please try again.`;
     
     if (error.response) {
       // Server responded with error status
@@ -799,7 +835,160 @@ const BlogPage: React.FC = () => {
       }
     } catch (err) {
       setSubmitStatus('error');
-      handleSubmissionError(err);
+      handleSubmissionError(err, 'create');
+    }
+  };
+
+  const handleUpdatePost = async () => {
+    if (!editingPost) return;
+    if (!isLoggedIn) {
+      setSubmitStatus('error');
+      setSubmitMessage('You must be signed in to edit a post.');
+      return;
+    }
+    
+    // Validate content before submission
+    const validation = validateContent(editPost.contentHtml);
+    if (!validation.isValid) {
+      setSubmitStatus('error');
+      setSubmitMessage(validation.message);
+      return;
+    }
+    
+    if (!editPost.title.trim()) {
+      setSubmitStatus('error');
+      setSubmitMessage('Title is required.');
+      return;
+    }
+
+    // Validate recipe ingredients before allowing update
+    if (editPost.postType === 'Recipe' && !areIngredientsValid(editPost.ingredients)) {
+      setSubmitStatus('error');
+      setSubmitMessage('Please add at least one ingredient with name, amount > 0, and unit.');
+      return;
+    }
+
+    // Disable the post button immediately
+    setIsPostButtonDisabled(true);
+    setSubmitStatus('submitting');
+    setSubmitMessage('Updating post...');
+    
+    try {
+      // Extract image URLs from the content (they should already be Cloudinary URLs)
+      const tempDiv = document.createElement('div');
+      tempDiv.innerHTML = editPost.contentHtml;
+      const images = tempDiv.querySelectorAll('img');
+      const imageUrls: string[] = [];
+      images.forEach((img) => {
+        const src = img.getAttribute('src');
+        if (src && !src.startsWith('data:') && !src.includes('placeholder')) {
+          imageUrls.push(src);
+        }
+      });
+
+      // Handle featured image - convert blob URL to base64 if present
+      let featuredImageBase64: string | undefined = undefined;
+      if (editPost.image && editPost.image.startsWith('blob:')) {
+        try {
+          const response = await fetch(editPost.image);
+          const blob = await response.blob();
+          featuredImageBase64 = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result as string);
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
+          // Remove the data:image/jpeg;base64, prefix to get raw base64
+          featuredImageBase64 = featuredImageBase64.split(',')[1];
+        } catch (error) {
+          console.error('Failed to convert featured image to base64:', error);
+        }
+      }
+
+      // Resolve productId: editPost.product may be an id, an object, or a product name.
+      let resolvedProductId: string | undefined = undefined;
+      if (editPost.postType === 'Review' && editPost.product && editPost.product !== 'other') {
+        const p = editPost.product as any;
+        if (typeof p === 'string') {
+          // if it's an id present in productMap, treat as id
+          if (productMap && productMap[p]) {
+            resolvedProductId = p;
+          } else {
+            // try to match by name (case-insensitive)
+            const found = (allProducts || []).find((prod: any) => prod.id === p || prod._id === p || (typeof prod.name === 'string' && prod.name.toLowerCase() === String(p).toLowerCase()));
+            if (found) resolvedProductId = found.id || found._id;
+            else {
+              // fallback: if string looks like an ObjectId (24 hex chars), use it
+              if (/^[a-fA-F0-9]{24}$/.test(p)) resolvedProductId = p;
+            }
+          }
+        } else if (typeof p === 'object' && p) {
+          resolvedProductId = p._id || p.id;
+        }
+      }
+
+      const payload = {
+        title: editPost.title.trim(),
+        content: editPost.contentHtml,
+        image: featuredImageBase64, // Featured image as raw base64
+        product: resolvedProductId,
+        ingredients: editPost.postType === 'Recipe' ? editPost.ingredients : undefined
+      };
+
+      const res = await fetchWithRefresh(`${API_BASE_URL}/protected/blog/${encodeURIComponent(editingPost.id)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const result = await res.json();
+      if (result && result.success) {
+        setSubmitStatus('success');
+        setSubmitMessage('Post updated successfully!');
+        
+        // Create a fresh updated post object to avoid reference issues
+        const updatedPost: BlogPost = {
+          id: editingPost.id,
+          title: result.blog.title,
+          description: result.blog.content || editPost.contentHtml,
+          image: result.blog.images && result.blog.images[0] ? result.blog.images[0] : editingPost.image,
+          author: editingPost.author,
+          authorId: editingPost.authorId,
+          authorAvatar: editingPost.authorAvatar,
+          timestamp: editingPost.timestamp,
+          likes: editingPost.likes,
+          dislikes: editingPost.dislikes,
+          comments: editingPost.comments,
+          postType: result.blog.postType || editPost.postType || 'Other',
+          images: result.blog.images || editingPost.images,
+          product: result.blog.product || editingPost.product,
+          ingredients: Array.isArray(result.blog.ingredients) ? result.blog.ingredients : (editPost.postType === 'Recipe' ? editPost.ingredients : editingPost.ingredients),
+          userReaction: editingPost.userReaction
+        };
+        
+        // Update posts array
+        setPosts(prevPosts => prevPosts.map(p => p.id === editingPost.id ? updatedPost : p));
+        
+        // Update selectedPost if it exists and matches the edited post
+        setSelectedPost(prevSelected => 
+          prevSelected && prevSelected.id === editingPost.id ? updatedPost : prevSelected
+        );
+        
+        // Auto-close modal after brief success display
+        setTimeout(() => {
+          setEditingPost(null);
+          setSubmitStatus('idle');
+          setSubmitMessage('');
+          setIsPostButtonDisabled(false); // Reset button state
+        }, 1500);
+      } else {
+        setSubmitStatus('error');
+        setSubmitMessage(result?.message || 'Failed to update post');
+        setIsPostButtonDisabled(false); // Re-enable button on error
+        console.error('Failed to update blog', result);
+      }
+    } catch (err) {
+      setSubmitStatus('error');
+      handleSubmissionError(err, 'update');
     }
   };
 
@@ -841,8 +1030,29 @@ const BlogPage: React.FC = () => {
     }
   };
 
+  const handleEditFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      const file = files[0];
+      if (file.type.startsWith('image/')) {
+        setEditPost(prev => ({ ...prev, image: URL.createObjectURL(file) }));
+      }
+    }
+    // Reset the input value to allow selecting the same file again
+    if (e.target) {
+      e.target.value = '';
+    }
+  };
+
   const removeImage = () => {
     setNewPost(prev => ({ ...prev, image: '' }));
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const removeEditImage = () => {
+    setEditPost(prev => ({ ...prev, image: '' }));
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -1294,6 +1504,309 @@ const BlogPage: React.FC = () => {
             )}
           </AnimatePresence>
 
+          {/* Edit Post Modal */}
+          <AnimatePresence>
+            {editingPost && (
+              <motion.div
+                className="modal-overlay"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={(e) => e.target === e.currentTarget && setEditingPost(null)}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="edit-modal-title"
+              >
+                <motion.div
+                  className="create-post-modal simplified"
+                  initial={{ scale: 0.9, y: 20 }}
+                  animate={{ scale: 1, y: 0 }}
+                  exit={{ scale: 0.9, y: 20 }}
+                  role="document"
+                >
+                  {/* Simplified Content */}
+                  <div className="simplified-modal-content">
+                    {/* Close button and title */}
+                    <div className="modal-header-inline">
+                      <h3 id="edit-modal-title">Edit Post</h3>
+                      <button 
+                        className="close-btn" 
+                        onClick={() => setEditingPost(null)}
+                        aria-label="Close modal"
+                        type="button"
+                      >
+                        <FiX />x
+                      </button>
+                    </div>
+                    {/* Error Message */}
+                    {submitStatus !== 'idle' && (
+                      <div className={`modern-alert ${submitStatus === 'error' ? 'error' : submitStatus === 'success' ? 'success' : 'info'}`} role="status">
+                        {submitMessage}
+                      </div>
+                    )}
+
+                    {/* Post Type Selection - Moved to top */}
+                    <div className="post-type-section">
+                      <label className="section-label">What are you sharing?</label>
+                      <div className="post-type-grid">
+                        {(['Review', 'Recipe', 'Other'] as const).map((type) => (
+                          <button
+                            key={type}
+                            type="button"
+                            className={`post-type-card ${editPost.postType === type ? 'active' : ''}`}
+                            onClick={() => setEditPost({ ...editPost, postType: type })}
+                          >
+                            <div className="type-icon">
+                              {type === 'Review' && <FiStar />}
+                              {type === 'Recipe' && <MdOutlineRestaurantMenu />}
+                              {type === 'Other' && <FiUser />}
+                            </div>
+                            <span>{type}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Title Input */}
+                    <div className="input-section">
+                      <label className="section-label">Post Title</label>
+                      <input
+                        type="text"
+                        value={editPost.title}
+                        onChange={(e) => setEditPost({ ...editPost, title: e.target.value })}
+                        placeholder="Give your post a catchy title..."
+                        maxLength={100}
+                        className="modern-input"
+                      />
+                    </div>
+
+                    {/* Image Upload Section */}
+                    <div className="image-section">
+                      <label className="section-label">Add an Image</label>
+                      {editPost.image ? (
+                        <div 
+                          className={`image-preview-card ${isLongPressing ? 'long-pressing' : ''}`}
+                          onMouseDown={handleLongPressStart}
+                          onMouseUp={handleLongPressEnd}
+                          onMouseLeave={handleLongPressEnd}
+                          onTouchStart={handleLongPressStart}
+                          onTouchEnd={handleLongPressEnd}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Delete' || e.key === 'Backspace') {
+                              removeEditImage();
+                            }
+                          }}
+                          aria-label="Image preview. Press Delete or Backspace to remove, or hold to remove"
+                        >
+                          <img src={editPost.image} alt="Preview" className="preview-image" />
+                          <div className="image-overlay">
+                            <button
+                              type="button"
+                              className="change-image-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                removeEditImage();
+                                setTimeout(() => {
+                                  fileInputRef.current?.click();
+                                }, 100);
+                              }}
+                            >
+                              <FiUpload /> Hold to remove
+                            </button>
+                          </div>
+                          {isLongPressing && (
+                            <div className="long-press-indicator">
+                              <div className="long-press-progress"></div>
+                              <span>Hold to remove</span>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div
+                          className={`upload-card ${isDragOver ? 'drag-over' : ''}`}
+                          onDragOver={handleDragOver}
+                          onDragLeave={handleDragLeave}
+                          onDrop={handleDrop}
+                          onClick={() => fileInputRef.current?.click()}
+                        >
+                          <div className="upload-content">
+                            <FiUpload className="upload-icon" />
+                            <h4>Drop your image here</h4>
+                            <p>or click to browse files</p>
+                            <span className="file-types">PNG, JPG, GIF up to 10MB</span>
+                          </div>
+                        </div>
+                      )}
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleEditFileSelect}
+                        style={{ display: 'none' }}
+                      />
+                    </div>
+
+                    {/* Product Selection for Reviews */}
+                    {editPost.postType === 'Review' && (
+                      <div className="input-section">
+                        <label className="section-label">Select Product</label>
+                        <select
+                          value={editPost.product || ''}
+                          onChange={(e) => setEditPost({ ...editPost, product: e.target.value })}
+                          className="modern-select"
+                        >
+                          <option value="">Choose a product to review...</option>
+                          {allProducts.map((product, index) => (
+                            <option key={product.id || `product-${index}`} value={product.id}>
+                              {product.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    {/* Ingredients for Recipes */}
+                    {editPost.postType === 'Recipe' && (
+                      <div className="ingredients-section">
+                        <label className="section-label">Ingredients</label>
+                        {!areIngredientsValid(editPost.ingredients) && (
+                          <div className="modern-alert error" role="status">
+                            Add at least one ingredient with name, amount and unit.
+                          </div>
+                        )}
+                        <div className="ingredients-list">
+                          {editPost.ingredients?.map((ingredient, index) => (
+                            <div key={index} className="ingredient-row">
+                              <input
+                                type="text"
+                                placeholder="Ingredient name"
+                                value={ingredient.name}
+                                onChange={(e) => {
+                                  const updatedIngredients = [...(editPost.ingredients || [])];
+                                  updatedIngredients[index] = { ...ingredient, name: e.target.value };
+                                  setEditPost({ ...editPost, ingredients: updatedIngredients });
+                                }}
+                                className="ingredient-input"
+                              />
+                              <input
+                                type="number"
+                                placeholder="Amount"
+                                value={ingredient.measure || ''}
+                                onChange={(e) => {
+                                  const value = parseFloat(e.target.value) || 0;
+                                  const updatedIngredients = [...(editPost.ingredients || [])];
+                                  updatedIngredients[index] = { ...ingredient, measure: value };
+                                  setEditPost({ ...editPost, ingredients: updatedIngredients });
+                                }}
+                                className="ingredient-input measure"
+                                min="0"
+                                step="0.1"
+                              />
+                              <select
+                                value={ingredient.unit || ''}
+                                onChange={(e) => {
+                                  const updatedIngredients = [...(editPost.ingredients || [])];
+                                  updatedIngredients[index] = { ...ingredient, unit: e.target.value };
+                                  setEditPost({ ...editPost, ingredients: updatedIngredients });
+                                }}
+                                className="ingredient-input unit"
+                              >
+                                <option value="">Unit</option>
+                                <option value="ml">ml</option>
+                                <option value="oz">oz</option>
+                                <option value="tsp">tsp</option>
+                                <option value="tbsp">tbsp</option>
+                                <option value="cup">cup</option>
+                                <option value="dash">dash</option>
+                                <option value="part">part</option>
+                                <option value="slice">slice</option>
+                                <option value="wedge">wedge</option>
+                                <option value="piece">piece</option>
+                                <option value="pinch">pinch</option>
+                              </select>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const updatedIngredients = editPost.ingredients?.filter((_, i) => i !== index) || [];
+                                  setEditPost({ ...editPost, ingredients: updatedIngredients });
+                                }}
+                                className="remove-ingredient"
+                              >
+                                x
+                              </button>
+                            </div>
+                          ))}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updatedIngredients = [...(editPost.ingredients || []), { name: '', measure: 0, unit: '' }];
+                              setEditPost({ ...editPost, ingredients: updatedIngredients });
+                            }}
+                            className="add-ingredient"
+                          >
+                            <FiPlus /> Add Ingredient
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Content Editor */}
+                    <div className="content-section">
+                      <label className="section-label">Description</label>
+                      <div className="editor-wrapper">
+                        <BlogRichTextEditor
+                          value={editPost.description}
+                          onChange={(value) => {
+                            setEditPost({ ...editPost, description: value, contentHtml: value });
+                            validateContent(value);
+                          }}
+                          onImageUpload={handleRTEImageUpload}
+                          placeholder="Type here..."
+                          minHeight={200}
+                        />
+                        {!contentValidation.isValid && (
+                          <div className="validation-error">
+                            {contentValidation.message}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Action Buttons */}
+                    <div className="modal-actions">
+                      <button
+                        type="button"
+                        className="btn-cancel"
+                        onClick={() => setEditingPost(null)}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-publish"
+                        onClick={handleUpdatePost}
+                        disabled={isPostButtonDisabled || !contentValidation.isValid || (editPost.postType === 'Recipe' && !areIngredientsValid(editPost.ingredients))}
+                      >
+                        {submitStatus === 'submitting' ? (
+                          <>
+                            <div className="loading-spinner" />
+                            Updating...
+                          </>
+                        ) : (
+                          <>
+                            <FiEdit /> Update Post
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           {/* Posts Feed */}
           <div className="posts-feed">
             {filteredPosts.length === 0 && searchTerm ? (
@@ -1618,6 +2131,19 @@ const BlogPage: React.FC = () => {
                     >
                       <FiShare2 />
                     </button>
+                    {selectedPost && canEditPost(selectedPost) && (
+                      <button
+                        className="reaction-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleEditPost(selectedPost);
+                        }}
+                        title="Edit post"
+                        style={{ color: '#007bff' }}
+                      >
+                        Edit
+                      </button>
+                    )}
                     {selectedPost && canDeletePost(selectedPost) && (
                       <button className="reaction-btn" onClick={() => deletePost(selectedPost.id)} style={{ color: 'crimson' }}>Delete</button>
                     )}
