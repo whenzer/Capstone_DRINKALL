@@ -921,6 +921,7 @@ body {
   justify-content: center;
 }
 
+
 .newsletter-form input {
   flex: 1;
   min-width: 300px;
@@ -1703,41 +1704,45 @@ body {
   bottom: 40px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 3;
-  animation: bounce 2s infinite;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent-color);
+  font-size: 0.875rem;
+  font-weight: var(--font-weight-medium);
+  z-index: 10;
+  opacity: 0.8;
 }
 
 .scroll-mouse {
   width: 24px;
   height: 36px;
-  border: 2px solid rgba(255, 255, 255, 0.8);
+  border: 2px solid var(--accent-color);
   border-radius: 12px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 4px 0;
   position: relative;
-  margin: 0 auto;
 }
 
-.scroll-mouse::before {
-  content: '';
-  position: absolute;
-  top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
+.scroll-wheel {
   width: 4px;
   height: 8px;
-  background: rgba(255, 255, 255, 0.8);
+  background-color: var(--accent-color);
   border-radius: 2px;
-  animation: scroll 2s infinite;
+  animation: scroll-bounce 2s infinite ease-in-out;
 }
 
-@keyframes bounce {
-  0%, 20%, 50%, 80%, 100% {
-    transform: translateX(-50%) translateY(0);
+@keyframes scroll-bounce {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 1;
   }
-  40% {
-    transform: translateX(-50%) translateY(-8px);
-  }
-  60% {
-    transform: translateX(-50%) translateY(-4px);
+  50% {
+    transform: translateY(8px);
+    opacity: 0.5;
   }
 }
 

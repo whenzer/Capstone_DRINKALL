@@ -514,23 +514,6 @@ interface LandingResponse {
               </motion.div>
             </motion.div>
         </div>
-
-        {/* Scroll indicator */}
-        <motion.div
-          className="scroll-indicator"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 1, delay: 4 }}
-        >
-          <motion.div
-            className="scroll-mouse"
-            animate={{ y: [0, 10, 0] }}
-            transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-          >
-            <div className="scroll-wheel"></div>
-          </motion.div>
-          <span>Scroll to explore</span>
-        </motion.div>
       </section>
 
       {/* Featured Products Section */}
