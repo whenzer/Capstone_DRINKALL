@@ -1499,17 +1499,50 @@ const BlogPage: React.FC = () => {
                     <h1 className="post-title-main">{selectedPost.title}</h1>
                     <div className="post-title-decoration"></div>
                   </div>
+                  
+                  {/* Enhanced Thumbnail Display */}
                   {selectedPost.image && (
-                    <div className="post-image modal-image">
-                      <img src={selectedPost.image} alt={selectedPost.title} />
+                    <div className="post-hero-image">
+                      <div className="hero-image-container">
+                        <img src={selectedPost.image} alt={selectedPost.title} className="hero-image" />
+                        <div className="image-overlay-shine"></div>
+                      </div>
+                      <div className="image-caption">
+                        <span className="caption-text">Featured Image</span>
+                      </div>
                     </div>
                   )}
-                  <SafeContent html={selectedPost.description || ''} />
+                  
+                  {/* Content Body with Enhanced Styling */}
+                  <div className="post-content-body">
+                    <div className="content-header-decoration">
+                      <div className="decoration-line"></div>
+                      <div className="content-icon">📖</div>
+                      <div className="decoration-line"></div>
+                    </div>
+                    
+                    <div className="content-text-container">
+                      <SafeContent html={selectedPost.description || ''} />
+                    </div>
+                    
+                    {/* Content Footer */}
+                    <div className="content-footer-decoration">
+                      <div className="decoration-dots"></div>
+                    </div>
+                  </div>
+                  
                   {selectedPost.postType === 'Review' && (selectedPost as any).product && (
-                    <div style={{ marginTop: 12 }}>
-                      <button className="btn-primary" onClick={() => openProductFromPost((selectedPost as any).product._id || (selectedPost as any).product)}>
-                        View Product
-                      </button>
+                    <div className="post-product-section">
+                      <div className="product-section-header">
+                        <div className="product-icon">🏷️</div>
+                        <h3 className="product-section-title">Product Review</h3>
+                        <div className="product-decoration"></div>
+                      </div>
+                      <div className="product-action-card">
+                        <button className="btn-primary" onClick={() => openProductFromPost((selectedPost as any).product._id || (selectedPost as any).product)}>
+                          View Product Details
+                        </button>
+                      </div>
                     </div>
                   )}
 
