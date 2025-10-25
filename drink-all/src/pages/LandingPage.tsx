@@ -31,6 +31,7 @@ interface BackendProduct {
   measurement?: string;
   origin?: string;
   rating?: number;
+  ratings?: any[];
 }
 
 interface LandingResponse {
@@ -220,16 +221,12 @@ interface LandingResponse {
     return `₱${price.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
-  const getRating = (product: any): { avg: number; count: number } => {
-    // Mock rating data - in a real app this would come from the backend
-    const mockRatings: Record<string, { avg: number; count: number }> = {
-      'sample-1': { avg: 4.8, count: 124 },
-      'sample-2': { avg: 4.9, count: 89 },
-      'sample-3': { avg: 4.6, count: 67 },
-      'sample-4': { avg: 4.7, count: 156 },
-      'sample-5': { avg: 4.5, count: 43 }
-    };
-    return mockRatings[product._id] || { avg: 4.0, count: 0 };
+  const getRating = (product: BackendProduct): { avg: number; count: number } => {
+    // Use the product's actual rating if available, otherwise default to 4.5
+    const rating = product.rating || 4.5;
+    // Use the actual number of ratings from the ratings array
+    const count = product.ratings?.length || 0;
+    return { avg: rating, count };
   };
 
   const onQuickView = (product: BackendProduct) => {
@@ -599,7 +596,7 @@ interface LandingResponse {
                               <div className="lp-price">{formatPrice(product.price)}</div>
                               {/* Ratings display: average + count - clickable to open rating modal */}
                               {(() => {
-                                const r = getRating(product as any);
+                                const r = getRating(product);
                                 return (
                                   <button className="lp-rating" aria-label={`Rating ${r.avg} out of 5`} onClick={(e) => { e.stopPropagation(); openRatingModal(product); }}>
                                     <div className="stars" aria-hidden>
@@ -607,7 +604,10 @@ interface LandingResponse {
                                         <span key={i} style={{ fontSize: 13 }}>{i < Math.round(r.avg) ? '★' : '☆'}</span>
                                       ))}
                                     </div>
-                                    <div style={{ fontSize: 12, color: '#666' }}>{r.avg} <span style={{ color: '#999', marginLeft: 6 }}>({r.count})</span></div>
+                                    <div style={{ fontSize: 12, color: '#666' }}>
+                                      {r.avg}
+                                      {r.count > 0 && <span style={{ color: '#999', marginLeft: 6 }}>({r.count})</span>}
+                                    </div>
                                   </button>
                                 );
                               })()}
