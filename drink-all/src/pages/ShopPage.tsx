@@ -705,7 +705,7 @@ const ShopPage: React.FC = () => {
                                     <span key={i} className={`star ${i < Math.round(star) ? 'filled' : ''}`}>{i < Math.round(star) ? '★' : '☆'}</span>
                                   ))}
                                 </div>
-                                <div className="review-text">{truncated}{user ? (<span className="review-by"> — {user}</span>) : null}</div>
+                                <div className="review-text">{truncated}{user ? (<span className="review-by"> {user}</span>) : null}</div>
                               </div>
                             );
                           })()

@@ -220,7 +220,7 @@ const ProductPage: React.FC = () => {
                         {showToggle && (
                           <button className="review-expand-toggle" onClick={() => setExpandedReviews((prev) => ({ ...prev, [key]: !prev[key] }))} aria-expanded={isExpanded}>{isExpanded ? 'Show less' : 'Read more'}</button>
                         )}
-                        {user && <div className="review-item-by">— {user}</div>}
+                        {user && <div className="review-item-by">{user}</div>}
                       </div>
                     </motion.div>
                   );
@@ -459,7 +459,7 @@ const ProductPage: React.FC = () => {
                               {isExpanded ? 'Show less' : 'Read more'}
                             </motion.button>
                           )}
-                          {user && <div className="review-item-by">— {user}</div>}
+                          {user && <div className="review-item-by">{user}</div>}
                         </div>
                       </motion.div>
                     );

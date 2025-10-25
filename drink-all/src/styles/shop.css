@@ -1681,6 +1681,7 @@ body.modal-open { overflow: hidden; }
   border-radius: 20px;
   padding: 20px;
   display: flex;
+  flex-direction: column;
   gap: 16px;
   transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
   position: relative;
@@ -1716,32 +1717,52 @@ body.modal-open { overflow: hidden; }
 }
 
 .review-item-stars {
-  flex-shrink: 0;
   display: flex;
-  align-items: flex-start;
-  padding-top: 2px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: rgba(212, 175, 55, 0.1);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  border-radius: 16px;
+  padding: 12px 20px;
+  box-shadow:
+    0 4px 16px rgba(212, 175, 55, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  position: relative;
+  overflow: hidden;
+}
+
+.review-item-stars::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.05), rgba(212, 175, 55, 0.02));
+  border-radius: 16px;
 }
 
 .review-item-stars .star {
   color: #e0e0e0;
-  font-size: 16px;
-  margin-right: 2px;
+  font-size: 18px;
+  margin: 0 2px;
   transition: all 0.3s ease;
   filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.1));
+  position: relative;
+  z-index: 1;
 }
 
 .review-item-stars .star.filled {
   color: var(--secondary-color);
-  text-shadow: 0 0 8px rgba(212, 175, 55, 0.4);
-  filter: drop-shadow(0 0 4px rgba(212, 175, 55, 0.2));
+  text-shadow: 0 0 12px rgba(212, 175, 55, 0.6);
+  filter: drop-shadow(0 0 6px rgba(212, 175, 55, 0.3));
+  transform: scale(1.1);
 }
 
 .review-item-body {
-  flex: 1;
-  min-width: 0; /* Prevent flex item from overflowing */
   display: flex;
   flex-direction: column;
   gap: 12px;
+  width: 100%;
 }
 
 .review-item-text {
@@ -1848,19 +1869,13 @@ body.modal-open { overflow: hidden; }
 
 .review-item-by {
   font-size: 12px;
-  color: var(--text-light);
+  color: var(--secondary-color);
   font-weight: 600;
   font-style: italic;
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px solid rgba(212, 175, 55, 0.1);
   align-self: flex-end;
-}
-
-.review-item-by::before {
-  content: '— ';
-  color: var(--secondary-color);
-  font-weight: 800;
 }
 
 .show-reviews-toggle {
