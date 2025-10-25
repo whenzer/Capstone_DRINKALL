@@ -61,9 +61,9 @@ const MiniGame: React.FC = () => {
           ? data.data.filter((post: any) => post.postType === 'Recipe' && post.ingredients?.length > 0)
           : [];
 
-        // Get at least 5 random recipes, or all available if less than 5
+        // Get exactly 5 random recipes, or all available if less than 5
         const shuffled = allRecipes.sort(() => 0.5 - Math.random());
-        const selectedRecipes = shuffled.slice(0, Math.max(5, shuffled.length));
+        const selectedRecipes = shuffled.slice(0, Math.min(5, shuffled.length));
 
         const formattedRecipes: Recipe[] = selectedRecipes.map((recipe: any) => ({
           id: recipe._id,
