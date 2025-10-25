@@ -715,7 +715,13 @@ const ShopPage: React.FC = () => {
                           <button
                             className="add-to-cart-button shop-cart-button"
                             aria-label={`Add ${p.name} to cart`}
-                            onClick={(e) => { if (!isOutOfStock) { addToCart(p, e); } }}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              if (!isOutOfStock) {
+                                addToCart(p, e);
+                              }
+                            }}
                             disabled={isOutOfStock}
                             aria-disabled={isOutOfStock}
                           >
