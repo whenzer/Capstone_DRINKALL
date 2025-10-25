@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import { IoIosClose } from 'react-icons/io';
 import { TbShoppingCartPlus } from 'react-icons/tb';
@@ -139,36 +140,85 @@ const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = 
               <button className="show-reviews-toggle small" onClick={() => setShowModalReviews((s) => !s)}>{showModalReviews ? 'Hide' : 'Show'}</button>
             </div>
             <div className="shop-modal-review-list scrollable">
-              {Array.isArray((product as any).ratings) && (product as any).ratings.length > 0 ? (
-                (product as any).ratings.slice(0, 50).map((rv: any, idx: number) => {
-                  const r = rv?.rating ?? {};
-                  const star = r?.star ?? 0;
-                  const txt = r?.review ?? '';
-                  const uid = rv?._id ?? `idx-${idx}`;
-                  const user = getReviewerName(rv);
-                  const key = `rev-${uid}`;
-                  const isExpanded = !!expandedReviews[key];
-                  const showToggle = txt && txt.length > 180;
-                  return (
-                    <div className="shop-modal-review-item" key={key}>
-                      <div className="review-item-stars" aria-hidden>
-                        {Array.from({ length: 5 }).map((_, j) => (
-                          <span key={j} className={`star ${j < Math.round(star) ? 'filled' : ''}`}>{j < Math.round(star) ? '★' : '☆'}</span>
-                        ))}
-                      </div>
-                      <div className="review-item-body">
-                        <div className={`review-item-text ${isExpanded ? 'expanded' : 'multi-line'}`}>{txt}</div>
-                        {showToggle && (
-                          <button className="review-expand-toggle" onClick={() => setExpandedReviews((prev) => ({ ...prev, [key]: !prev[key] }))} aria-expanded={isExpanded}>{isExpanded ? 'Show less' : 'Read more'}</button>
-                        )}
-                        {user && <div className="review-item-by">— {user}</div>}
-                      </div>
-                    </div>
-                  );
-                })
-              ) : (
-                <div style={{ padding: 18 }}>No reviews yet for this product.</div>
-              )}
+              <AnimatePresence>
+                {Array.isArray((product as any).ratings) && (product as any).ratings.length > 0 ? (
+                  (product as any).ratings.slice(0, 50).map((rv: any, idx: number) => {
+                    const r = rv?.rating ?? {};
+                    const star = r?.star ?? 0;
+                    const txt = r?.review ?? '';
+                    const uid = rv?._id ?? `idx-${idx}`;
+                    const user = getReviewerName(rv);
+                    const key = `rev-${uid}`;
+                    const isExpanded = !!expandedReviews[key];
+                    const showToggle = txt && txt.length > 180;
+                    return (
+                      <motion.div
+                        className="shop-modal-review-item"
+                        key={key}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -20 }}
+                        transition={{
+                          duration: 0.4,
+                          delay: idx * 0.05,
+                          ease: [0.25, 0.46, 0.45, 0.94]
+                        }}
+                        layout
+                      >
+                        <div className="review-item-stars" aria-hidden>
+                          {Array.from({ length: 5 }).map((_, j) => (
+                            <span key={j} className={`star ${j < Math.round(star) ? 'filled' : ''}`}>{j < Math.round(star) ? '★' : '☆'}</span>
+                          ))}
+                        </div>
+                        <div className="review-item-body">
+                          <motion.div
+                            className={`review-item-text ${isExpanded ? 'expanded' : 'multi-line'}`}
+                            layout
+                            transition={{ duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
+                          >
+                            {txt}
+                          </motion.div>
+                          <AnimatePresence>
+                            {showToggle && (
+                              <motion.button
+                                className="review-expand-toggle"
+                                onClick={() => setExpandedReviews((prev) => ({ ...prev, [key]: !prev[key] }))}
+                                aria-expanded={isExpanded}
+                                initial={{ opacity: 0, scale: 0.8 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={{ opacity: 0, scale: 0.8 }}
+                                transition={{ duration: 0.2 }}
+                                whileHover={{ scale: 1.05 }}
+                                whileTap={{ scale: 0.95 }}
+                              >
+                                {isExpanded ? 'Show less' : 'Read more'}
+                              </motion.button>
+                            )}
+                          </AnimatePresence>
+                          {user && <div className="review-item-by">— {user}</div>}
+                        </div>
+                      </motion.div>
+                    );
+                  })
+                ) : (
+                  <motion.div
+                    className="shop-modal-review-item"
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
+                    style={{
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      padding: '40px 20px',
+                      textAlign: 'center',
+                      color: 'var(--text-light)',
+                      fontStyle: 'italic'
+                    }}
+                  >
+                    No reviews yet for this product.
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
         </div>
