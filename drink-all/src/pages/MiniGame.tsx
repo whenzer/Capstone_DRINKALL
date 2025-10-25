@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence, useAnimation } from 'framer-motion';
 import { FiChevronRight, FiCheck, FiX, FiCoffee, FiRotateCcw, FiHome, FiHelpCircle } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
@@ -43,8 +43,6 @@ const MiniGame: React.FC = () => {
   const controls = useAnimation();
   const [pulseCheck, setPulseCheck] = useState(false);
   const [bounceScore, setBounceScore] = useState(false);
-  const particleSeq = useRef(0);
-
   // Fetch recipes from blog API
   useEffect(() => {
     const fetchRecipes = async () => {
@@ -104,8 +102,58 @@ const MiniGame: React.FC = () => {
     }));
   };
 
-  const createParticles = (colorOrCount: string | number, countOrX: number = 10, x?: number, y?: number) => {
-    return;
+  const createParticles = (colorOrCount: string | number, countOrX: number = 10, x?: number) => {
+    // Guard for environments without window (SSR)
+    if (typeof window === 'undefined') return;
+
+    // Determine whether first arg is a color or a count
+    let color = '#f59e0b';
+    let count = 10;
+    // default pixel positions (center-ish)
+    let px = window.innerWidth / 2;
+    let py = window.innerHeight / 2;
+
+    if (typeof colorOrCount === 'string') {
+      // Called as createParticles(color, count?)
+      color = colorOrCount;
+      count = Math.max(1, Math.floor(countOrX));
+      // optional pixel positions not supported in this overload, keep defaults or randomize slightly
+      px = (Math.random() * window.innerWidth * 0.6) + (window.innerWidth * 0.2);
+      py = (Math.random() * window.innerHeight * 0.4) + (window.innerHeight * 0.3);
+    } else {
+      // Called as createParticles(count, px?, py?)
+      count = Math.max(1, Math.floor(colorOrCount));
+      if (typeof countOrX === 'number') px = countOrX;
+      if (typeof x === 'number') py = x;
+    }
+
+    // Convert pixel coordinates to viewport units used by render (vw/vh numbers)
+    const xVw = Math.max(0, Math.min(100, (px / window.innerWidth) * 100));
+    const yVh = Math.max(0, Math.min(100, (py / window.innerHeight) * 100));
+
+    const createdIds: number[] = [];
+    const newParticles = Array.from({ length: count }).map(() => {
+      const id = Date.now() + Math.floor(Math.random() * 1000000);
+      createdIds.push(id);
+      // jitter positions slightly so particles don't overlap exactly
+      const jitterX = xVw + (Math.random() - 0.5) * 3;
+      const jitterY = yVh + (Math.random() - 0.5) * 3;
+      return { id, x: jitterX, y: jitterY, color };
+    });
+
+    // Append particles to state
+    setGameState(prev => ({
+      ...prev,
+      particles: [...prev.particles, ...newParticles]
+    }));
+
+    // Remove particles after animation completes
+    setTimeout(() => {
+      setGameState(prev => ({
+        ...prev,
+        particles: prev.particles.filter(p => !createdIds.includes(p.id))
+      }));
+    }, 1400);
   };
 
   const checkAnswers = () => {
