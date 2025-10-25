@@ -9,7 +9,6 @@ import {
   FiMail,
   FiPhone,
   FiMapPin,
-  FiArrowUp,
   FiCreditCard,
   FiShield,
   FiAward,
@@ -41,10 +40,6 @@ const GlobalFooter: React.FC = () => {
       setTimeout(() => setIsSubscribed(false), 3000);
       setEmail('');
     }
-  };
-
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
@@ -299,20 +294,6 @@ const GlobalFooter: React.FC = () => {
               <a href="/sitemap" className="footer-bottom-link">Sitemap</a>
             </div>
           </div>
-
-          {/* Back to Top Button */}
-          <motion.button
-            className="back-to-top"
-            onClick={scrollToTop}
-            aria-label="Back to top"
-            whileHover={{ scale: 1.1, y: -2 }}
-            whileTap={{ scale: 0.9 }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1 }}
-          >
-            <FiArrowUp className="back-to-top-icon" />
-          </motion.button>
         </motion.div>
       </div>
 
