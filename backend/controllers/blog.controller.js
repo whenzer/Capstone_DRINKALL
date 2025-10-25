@@ -148,7 +148,9 @@ export const addComment = async (req, res) => {
         }
         blog.comments.push({ user: req.user._id, comment });
         await blog.save();
-        res.status(200).json({ success: true, message: "Comment added successfully", blog });
+        // Populate user data for the response
+        const populatedBlog = await Blog.findById(id).populate('comments.user', 'firstname lastname');
+        res.status(200).json({ success: true, message: "Comment added successfully", blog: populatedBlog });
     } catch (error) {
         res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
     }
@@ -280,14 +282,15 @@ export const editBlog = async (req, res) => {
         if (!isAuthor) {
             return res.status(403).json({ success: false, message: "Unauthorized" });
         }
-        if (title) blog.title = title;
-        if (content) blog.content = content;
-        if (ingredients) blog.ingredients = ingredients;
-        if (product) blog.product = product;
-        
+        blog.title = title;
+        blog.content = content;
+        blog.ingredients = ingredients;
+        blog.product = product;
+        blog.images = [];
         if (image) {
             // reupload images to cloudinary
             try{
+                
                 // delete the old image from cloudinary first
                 if (blog.images && blog.images.length > 0) {
                     const publicId = blog.images[0].split('/').pop().split('.')[0];

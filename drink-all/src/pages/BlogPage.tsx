@@ -38,6 +38,7 @@ interface Comment {
   authorAvatar: string;
   content: string;
   timestamp: string;
+  userId?: string;
 }
 
 const BlogPage: React.FC = () => {
@@ -283,7 +284,8 @@ const BlogPage: React.FC = () => {
             author: (c.user && (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name)) || 'User', 
             authorAvatar: generateInitialsAvatar((c.user && (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name)) || 'User'), 
             content: c.comment || '', 
-            timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : '' 
+            timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : '',
+            userId: c.user && (c.user._id || c.user.id) ? String(c.user._id || c.user.id) : undefined
           })) : [],
           postType: b.postType,
           images: b.images || [],
@@ -367,17 +369,53 @@ const BlogPage: React.FC = () => {
     return false;
   };
 
-  const deletePost = async (postId: string) => {
-    if (!postId) return;
-    if (!confirm('Delete this post? This action cannot be undone.')) return;
+  const deleteComment = async (blogId: string, commentId: string) => {
+    if (!confirm('Delete this comment? This action cannot be undone.')) return;
+    
     try {
-      const res = await fetchWithRefresh(`/protected/blog/${encodeURIComponent(postId)}`, { method: 'DELETE' });
+      const res = await fetchWithRefresh(`${API_BASE_URL}/protected/blog/${encodeURIComponent(blogId)}/comment/${encodeURIComponent(commentId)}`, { 
+        method: 'DELETE' 
+      });
       const json = await res.json();
       if (json && json.success) {
-        setPosts(prev => prev.filter(p => p.id !== postId));
-        if (selectedPost && selectedPost.id === postId) setSelectedPost(null);
+        // Update local state to remove the deleted comment
+        setPosts(prevPosts => prevPosts.map(post => 
+          post.id === blogId 
+            ? { ...post, comments: post.comments.filter(c => c.id !== commentId) }
+            : post
+        ));
+        if (selectedPost && selectedPost.id === blogId) {
+          setSelectedPost(prev => prev ? { ...prev, comments: prev.comments.filter(c => c.id !== commentId) } : null);
+        }
       } else {
-        console.error('Delete failed', json);
+        console.error('Delete comment failed', json);
+        alert('Failed to delete comment');
+      }
+    } catch (err) {
+      console.error('Error deleting comment', err);
+      alert('Failed to delete comment');
+    }
+  };
+
+  const deletePost = async (postId: string) => {
+    if (!confirm('Delete this post? This action cannot be undone.')) return;
+    
+    try {
+      const res = await fetchWithRefresh(`${API_BASE_URL}/protected/blog/${encodeURIComponent(postId)}`, { 
+        method: 'DELETE' 
+      });
+      const json = await res.json();
+      if (json && json.success) {
+        // Update local state to remove the deleted post
+        setPosts(prevPosts => prevPosts.filter(post => post.id !== postId));
+        // Close modal if the deleted post was selected
+        if (selectedPost && selectedPost.id === postId) {
+          setSelectedPost(null);
+        }
+        alert('Post deleted successfully');
+      } else {
+        console.error('Delete post failed', json);
+        alert('Failed to delete post');
       }
     } catch (err) {
       console.error('Error deleting post', err);
@@ -531,7 +569,14 @@ const BlogPage: React.FC = () => {
     const text = newComment[postId].trim();
 
     // optimistic add
-    const tempComment: Comment = { id: `c${Date.now()}`, author: currentUser, authorAvatar: currentUserAvatar || '', content: text, timestamp: 'Just now' };
+    const tempComment: Comment = { 
+      id: `c${Date.now()}`, 
+      author: currentUser, 
+      authorAvatar: currentUserAvatar || '', 
+      content: text, 
+      timestamp: 'Just now',
+      userId: currentUserId || undefined
+    };
     const prevPosts = posts;
     const prevSelected = selectedPost;
 
@@ -548,71 +593,33 @@ const BlogPage: React.FC = () => {
       const json = await res.json();
       if (json && json.success && json.blog) {
         const updated = json.blog;
-        // replace post comments with server comments
+        // Replace the entire comments array with the server response
         setPosts(prev => prev.map(p => {
-          const updatedId = (updated._id || updated.id);
-          if (p.id !== updatedId) return p;
-          const existingById = new Map(p.comments.map(c => [c.id, c]));
-          const mergedComments = Array.isArray(updated.comments) ? updated.comments.map((c: any) => {
-            const id = c._id || c.id || `${Date.now()}`;
-            const existing = existingById.get(id);
+          if (p.id !== (updated._id || updated.id)) return p;
+          
+          const mappedComments = Array.isArray(updated.comments) ? updated.comments.map((c: any, i: number) => ({
+            id: c._id || `c${i}`,
+            author: (c.user && (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name)) || 'User',
+            authorAvatar: generateInitialsAvatar((c.user && (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name)) || 'User'),
+            content: c.comment || '',
+            timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : '',
+            userId: c.user && (c.user._id || c.user.id) ? String(c.user._id || c.user.id) : undefined
+          })) : [];
 
-            let name: string | undefined = undefined;
-            if (c.user && typeof c.user === 'object') {
-              name = (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name) || undefined;
-            }
-            // Fallbacks for APIs that return flat username fields
-            if (!name && (c as any).username) name = (c as any).username;
-            if (!name && (c as any).userName) name = (c as any).userName;
-            if (!name && (c as any).name) name = (c as any).name;
-            if (!name && existing) name = existing.author;
-            if (!name && c.user && String(c.user) === String(currentUserId)) name = currentUser;
-            const finalName = name || 'User';
-
-            const avatar = existing?.authorAvatar || generateInitialsAvatar(finalName);
-            return {
-              id,
-              author: finalName,
-              authorAvatar: avatar,
-              content: c.comment || c.content || '',
-              timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : (existing ? existing.timestamp : 'Just now')
-            } as Comment;
-          }) : p.comments;
-
-          return { ...p, comments: mergedComments } as BlogPost;
+          return { ...p, comments: mappedComments } as BlogPost;
         }));
+        
         if (selectedPost && selectedPost.id === (updated._id || updated.id)) {
-          setSelectedPost(prev => {
-            if (!prev) return prevSelected;
-            const existingById = new Map(prev.comments.map(c => [c.id, c]));
-            const mergedComments = Array.isArray(updated.comments) ? updated.comments.map((c: any) => {
-              const id = c._id || c.id || `${Date.now()}`;
-              const existing = existingById.get(id);
-
-              let name: string | undefined = undefined;
-              if (c.user && typeof c.user === 'object') {
-                name = (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name) || undefined;
-              }
-              // Fallbacks for APIs that return flat username fields
-              if (!name && (c as any).username) name = (c as any).username;
-              if (!name && (c as any).userName) name = (c as any).userName;
-              if (!name && (c as any).name) name = (c as any).name;
-              if (!name && existing) name = existing.author;
-              if (!name && c.user && String(c.user) === String(currentUserId)) name = currentUser;
-              const finalName = name || 'User';
-
-              const avatar = existing?.authorAvatar || generateInitialsAvatar(finalName);
-              return {
-                id,
-                author: finalName,
-                authorAvatar: avatar,
-                content: c.comment || c.content || '',
-                timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : (existing ? existing.timestamp : 'Just now')
-              } as Comment;
-            }) : prev.comments;
-
-            return { ...prev, comments: mergedComments } as BlogPost;
-          });
+          const mappedComments = Array.isArray(updated.comments) ? updated.comments.map((c: any, i: number) => ({
+            id: c._id || `c${i}`,
+            author: (c.user && (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name)) || 'User',
+            authorAvatar: generateInitialsAvatar((c.user && (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name)) || 'User'),
+            content: c.comment || '',
+            timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : '',
+            userId: c.user && (c.user._id || c.user.id) ? String(c.user._id || c.user.id) : undefined
+          })) : [];
+          
+          setSelectedPost({ ...selectedPost, comments: mappedComments } as BlogPost);
         }
 
         // Follow-up: refresh the post from /api/blog to ensure comment user objects are populated
@@ -638,7 +645,8 @@ const BlogPage: React.FC = () => {
                   author: (c.user && (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name)) || 'User',
                   authorAvatar: generateInitialsAvatar((c.user && (c.user.firstname ? `${c.user.firstname} ${c.user.lastname || ''}`.trim() : c.user.name)) || 'User'),
                   content: c.comment || '',
-                  timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : ''
+                  timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString() : '',
+                  userId: c.user && (c.user._id || c.user.id) ? String(c.user._id || c.user.id) : undefined
                 })) : [],
                 postType: fresh.postType,
                 images: fresh.images || [],
@@ -803,6 +811,7 @@ const BlogPage: React.FC = () => {
           description: result.blog.content || newPost.contentHtml, // Use the RTE content
           image: result.blog.images && result.blog.images[0] ? result.blog.images[0] : '',
           author: (result.blog.author && (result.blog.author.firstname || result.blog.author.lastname)) ? `${result.blog.author.firstname || ''} ${result.blog.author.lastname || ''}`.trim() : currentUser,
+          authorId: result.blog.author && (result.blog.author._id || result.blog.author.id) ? String(result.blog.author._id || result.blog.author.id) : (currentUserId || undefined),
           authorAvatar: currentUserAvatar || '',
           timestamp: 'Just now',
           likes: Array.isArray(result.blog.likes) ? result.blog.likes.length : 0,
@@ -2179,6 +2188,18 @@ const BlogPage: React.FC = () => {
                         <div className="comment-header">
                           <span className="comment-author">{comment.author}</span>
                           <span className="comment-timestamp">{comment.timestamp}</span>
+                          {(currentUserId && (comment as any).userId === currentUserId) && (
+                            <button
+                              className="comment-delete-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                deleteComment(selectedPost.id, comment.id);
+                              }}
+                              title="Delete comment"
+                            >
+                              ×
+                            </button>
+                          )}
                         </div>
                         <p className="comment-text">{comment.content}</p>
                       </div>
