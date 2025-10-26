@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiMessageCircle, FiShare2, FiPlus, FiX, FiUpload, FiCopy, FiCheck, FiStar, FiUser, FiSearch, FiFilter, FiFileText, FiEdit } from 'react-icons/fi';
+import { FiMessageCircle, FiShare2, FiPlus, FiX, FiUpload, FiCopy, FiCheck, FiStar, FiUser, FiSearch, FiFilter, FiFileText, FiEdit, FiMoreHorizontal, FiTrash2 } from 'react-icons/fi';
 import { BiLike, BiDislike } from 'react-icons/bi';
 import { MdOutlineRestaurantMenu } from 'react-icons/md';
 import GlobalHeader from '../components/GlobalHeader';
@@ -89,6 +89,7 @@ const BlogPage: React.FC = () => {
   const [submitMessage, setSubmitMessage] = useState<string>('');
   const [isPostButtonDisabled, setIsPostButtonDisabled] = useState(false);
   const [contentValidation, setContentValidation] = useState({ isValid: true, message: '' });
+  const [commentDropdownOpen, setCommentDropdownOpen] = useState<{ [key: string]: boolean }>({});
   
   // Handle image uploads for the RTE
   const handleRTEImageUpload = async (file: File): Promise<string> => {
@@ -180,6 +181,21 @@ const BlogPage: React.FC = () => {
       (html.style as any).touchAction = '';
     };
   }, [selectedPost, showCreatePost, showShareModal, editingPost]);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Element;
+      if (!target.closest('.comment-actions')) {
+        setCommentDropdownOpen({});
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
 
   // Content validation helper
   const validateContent = (content: string): { isValid: boolean; message: string } => {
@@ -2189,16 +2205,40 @@ const BlogPage: React.FC = () => {
                           <span className="comment-author">{comment.author}</span>
                           <span className="comment-timestamp">{comment.timestamp}</span>
                           {(currentUserId && (comment as any).userId === currentUserId) && (
-                            <button
-                              className="comment-delete-btn"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                deleteComment(selectedPost.id, comment.id);
-                              }}
-                              title="Delete comment"
-                            >
-                              ×
-                            </button>
+                            <div className="comment-actions">
+                              <button
+                                className="comment-menu-btn"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setCommentDropdownOpen(prev => ({
+                                    ...prev,
+                                    [comment.id]: !prev[comment.id]
+                                  }));
+                                }}
+                                title="More options"
+                              >
+                                ⋯
+                              </button>
+                              {commentDropdownOpen[comment.id] && (
+                                <div className="comment-dropdown">
+                                  <button
+                                    className="comment-dropdown-item delete"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setCommentDropdownOpen(prev => ({
+                                        ...prev,
+                                        [comment.id]: false
+                                      }));
+                                      deleteComment(selectedPost.id, comment.id);
+                                    }}
+                                    title="Delete comment"
+                                  >
+                                    <FiTrash2 />
+                                    Delete
+                                  </button>
+                                </div>
+                              )}
+                            </div>
                           )}
                         </div>
                         <p className="comment-text">{comment.content}</p>
