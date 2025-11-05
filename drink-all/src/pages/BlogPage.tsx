@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiMessageCircle, FiShare2, FiPlus, FiX, FiUpload, FiCopy, FiCheck, FiStar, FiUser, FiSearch, FiFilter, FiFileText, FiEdit, FiMoreHorizontal, FiTrash2 } from 'react-icons/fi';
+import { FiMessageCircle, FiShare2, FiPlus, FiX, FiUpload, FiCopy, FiCheck, FiStar, FiUser, FiSearch, FiFilter, FiFileText, FiEdit, FiTrash2 } from 'react-icons/fi';
 import { BiLike, BiDislike } from 'react-icons/bi';
 import { MdOutlineRestaurantMenu } from 'react-icons/md';
 import GlobalHeader from '../components/GlobalHeader';
@@ -721,13 +721,11 @@ const BlogPage: React.FC = () => {
   };
 
   const handleCreatePost = async () => {
-    console.log("HELLO");
     if (!isLoggedIn) {
       setSubmitStatus('error');
       setSubmitMessage('You must be signed in to post.');
       return;
     }
-    console.log("HELLO2");
     
     // Validate content before submission
     const validation = validateContent(newPost.contentHtml);
@@ -749,20 +747,57 @@ const BlogPage: React.FC = () => {
       setSubmitMessage('Please add at least one ingredient with name, amount > 0, and unit.');
       return;
     }
-    console.log("HELLO3");
 
     // Disable the post button immediately
     setIsPostButtonDisabled(true);
     setSubmitStatus('submitting');
     setSubmitMessage('Posting...');
-    console.log("HELLO4");
     
     try {
-      // Extract image URLs from the content (they should already be Cloudinary URLs)
+      // Handle featured image - convert blob URL and upload if present
+      let featuredImageUrl: string | undefined = undefined;
+      if (newPost.image && newPost.image.startsWith('blob:')) {
+        try {
+          const response = await fetch(newPost.image);
+          const blob = await response.blob();
+          const base64Data = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result as string);
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
+          
+          // Upload featured image to get Cloudinary URL
+          const uploadResponse = await fetchWithRefresh(`${API_BASE_URL}/api/blog/upload-images`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ base64Images: [base64Data] })
+          });
+          
+          const uploadResult = await uploadResponse.json();
+          if (uploadResult && uploadResult.success && Array.isArray(uploadResult.urls) && uploadResult.urls[0]) {
+            featuredImageUrl = uploadResult.urls[0];
+          }
+        } catch (error) {
+          console.error('Failed to upload featured image:', error);
+        }
+      } else if (newPost.image && newPost.image.startsWith('http')) {
+        // If it's already a URL (Cloudinary), use it directly
+        featuredImageUrl = newPost.image;
+      }
+
+      // Extract image URLs from the content (they should already be Cloudinary URLs from RTE)
       const tempDiv = document.createElement('div');
       tempDiv.innerHTML = newPost.contentHtml;
       const images = tempDiv.querySelectorAll('img');
       const imageUrls: string[] = [];
+      
+      // Add featured image first if it exists
+      if (featuredImageUrl) {
+        imageUrls.push(featuredImageUrl);
+      }
+      
+      // Add content images
       images.forEach((img) => {
         const src = img.getAttribute('src');
         if (src && !src.startsWith('data:') && !src.includes('placeholder')) {
@@ -801,6 +836,7 @@ const BlogPage: React.FC = () => {
         otherProductName: newPost.postType === 'Review' && newPost.product === 'other' ? newPost.otherProductName : undefined,
         ingredients: newPost.postType === 'Recipe' ? newPost.ingredients : undefined
       };
+      console.log('Creating post with payload:', payload);
 
       const token = localStorage.getItem('accessToken');
       if (!token) {
