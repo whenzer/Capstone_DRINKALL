@@ -19,12 +19,14 @@ import {
 import { FaCcVisa, FaCcMastercard, FaCcAmex, FaCcPaypal, FaCcApplePay } from 'react-icons/fa';
 import logo from '../assets/images/DrinkAllLogo.png';
 import TermsModal from './TermsModal';
+import PrivacyModal from './PrivacyModal';
 import './components.css';
 
 const GlobalFooter: React.FC = () => {
   const [email, setEmail] = useState('');
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [isTermsOpen, setIsTermsOpen] = useState(false);
+  const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
 
   const fadeUp = {
     hidden: { opacity: 0, y: 20 },
@@ -232,7 +234,7 @@ const GlobalFooter: React.FC = () => {
               </li> */}
               <li>
                 <button 
-                  onClick={() => setIsTermsOpen(true)} 
+                  onClick={() => setIsPrivacyOpen(true)} 
                   className="footer-link footer-link-button"
                 >
                   Privacy Policy
@@ -349,10 +351,10 @@ const GlobalFooter: React.FC = () => {
         >
           <div className="footer-bottom-content">
             <p className="footer-copyright">
-              © {new Date().getFullYear()} DrinkAll Philippines. All rights reserved.
+              © {new Date().getFullYear()} DrinkAll Wine and Liquor. All rights reserved.
             </p>
             <div className="footer-bottom-links">
-              <button 
+              {/* <button 
                 onClick={() => setIsTermsOpen(true)} 
                 className="footer-bottom-link"
               >
@@ -363,8 +365,8 @@ const GlobalFooter: React.FC = () => {
                 className="footer-bottom-link"
               >
                 Cookie Policy
-              </button>
-              <Link to="/terms" className="footer-bottom-link">Sitemap</Link>
+              </button> */}
+              {/* <Link to="/terms" className="footer-bottom-link">Sitemap</Link> */}
             </div>
           </div>
         </motion.div>
@@ -382,6 +384,12 @@ const GlobalFooter: React.FC = () => {
         isOpen={isTermsOpen}
         onClose={() => setIsTermsOpen(false)}
         showAcceptButton={false}
+      />
+
+      {/* Privacy Policy Modal */}
+      <PrivacyModal
+        isOpen={isPrivacyOpen}
+        onClose={() => setIsPrivacyOpen(false)}
       />
     </motion.footer>
   );

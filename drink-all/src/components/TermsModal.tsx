@@ -441,7 +441,7 @@ const TermsModal: React.FC<TermsModalProps> = ({
                     </li>
                     <li>
                       <strong>Jurisdiction:</strong> Any disputes arising from these Terms or your use of the Platform shall be subject 
-                      to the exclusive jurisdiction of the courts of Makati City, Philippines.
+                      to the exclusive jurisdiction of the courts of Imus City, Cavite, Philippines.
                     </li>
                     <li>
                       <strong>Dispute Resolution Process:</strong> Before initiating formal legal proceedings, parties agree to attempt 
@@ -494,19 +494,13 @@ const TermsModal: React.FC<TermsModalProps> = ({
                       <strong>DrinkAll Philippines</strong>
                     </div>
                     <div className="contact-detail">
-                      <strong>Email:</strong> <a href="mailto:legal@drinkall.ph">legal@drinkall.ph</a>
-                    </div>
-                    <div className="contact-detail">
-                      <strong>Customer Service:</strong> <a href="mailto:hello@drinkall.ph">hello@drinkall.ph</a>
+                      <strong>Email:</strong> <a href="mailto:drinkallwineandliquorshop@gmail.com">drinkallwineandliquorshop@gmail.com</a>
                     </div>
                     <div className="contact-detail">
                       <strong>Phone:</strong> +63 (2) 123-4567
                     </div>
                     <div className="contact-detail">
-                      <strong>Address:</strong> Makati City, Philippines
-                    </div>
-                    <div className="contact-detail">
-                      <strong>Business Hours:</strong> Monday - Saturday, 9:00 AM - 6:00 PM (GMT+8)
+                      <strong>Address:</strong> Unit 12 Millennium Commercial Center Emilio Aguinaldo Highway Palico 3, Imus, Philippines
                     </div>
                   </div>
                 </section>
