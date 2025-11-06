@@ -1,108 +1,388 @@
-# DrinkAll Backend API
+# 🚀 DrinkAll Backend API
 
-Base URL: https://backend-lively-resonance-7984.fly.dev
+**Production URL:** [backend-lively-resonance-7984.fly.dev](https://backend-lively-resonance-7984.fly.dev)  
+**Frontend:** [drinkall.vercel.app](https://drinkall.vercel.app)
 
-This is the REST API for DrinkAll, built with Node.js, Express, and MongoDB. It exposes public shopping endpoints, authenticated user endpoints (cart, checkout, orders, ratings), admin endpoints (catalog and order management, sales analytics), and two webhooks (Stripe payments, AfterShip shipment updates).
+The DrinkAll backend is a RESTful API server built with Node.js, Express, and MongoDB. It provides comprehensive e-commerce functionality including user authentication, product catalog management, shopping cart, checkout with Stripe payments, order tracking with AfterShip, and a full-featured admin panel.
 
-- Runtime: Node.js + Express
-- Database: MongoDB (Mongoose ODM)
-- Auth: JWT (access + refresh)
-- Email: Nodemailer (Gmail)
-- Payments: Stripe
-- Shipping Tracking: AfterShip
-- Media: Cloudinary
-  - Background removal endpoint using Cloudinary AI add-on
+---
 
+## 📋 Table of Contents
 
-## Quick start
+- [Tech Stack](#-tech-stack)
+- [Features](#-features)
+- [Quick Start](#-quick-start)
+- [Environment Setup](#-environment-setup)
+- [Architecture](#-architecture)
+- [API Endpoints](#-api-endpoints)
+- [Authentication](#-authentication)
+- [Data Models](#-data-models)
+- [Webhooks](#-webhooks)
+- [Deployment](#-deployment)
+- [Development Tips](#-development-tips)
 
-- Node 18+ recommended
-- Install dependencies: run from `backend/`
-- Copy .env template below and set values
-- Start dev server: `npm run dev`
-- Default port is `PORT` or 3000. The deployed base URL above is used by clients in production.
+---
 
-CORS is enabled for:
-- http://localhost:3000
-- http://localhost:5173
-- https://drinkall.vercel.app
+## 🛠 Tech Stack
 
+| Technology | Version | Purpose |
+|------------|---------|---------|
+| **Node.js** | 18+ | JavaScript runtime |
+| **Express** | 5.1.0 | Web framework |
+| **MongoDB** | 8.18.2 | NoSQL database |
+| **Mongoose** | 8.18.2 | MongoDB ODM |
+| **JWT** | 9.0.2 | Authentication tokens |
+| **Bcrypt** | 6.0.0 | Password hashing |
+| **Stripe** | 19.1.0 | Payment processing |
+| **AfterShip** | 14.0.0 | Shipment tracking |
+| **Cloudinary** | 2.7.0 | Image hosting & processing |
+| **Nodemailer** | 7.0.9 | Email service |
+| **CORS** | 2.8.5 | Cross-origin requests |
+| **Dotenv** | 17.2.2 | Environment variables |
 
-## Environment variables (.env)
+---
 
-Required variables used throughout the codebase:
+## ✨ Features
 
-- PORT
-- MONGO_URI
-- ACCESS_TOKEN_SECRET
-- REFRESH_TOKEN_SECRET
-- VERIFY_TOKEN_SECRET
-- EMAIL_USER (Gmail address)
-- EMAIL_PASS (Gmail app password)
-- API_BASE_URL (e.g. https://backend-lively-resonance-7984.fly.dev) — used in verification links
-- STRIPE_API_KEY
-- STRIPE_WEBHOOK_SECRET
-- AFTERSHIP_API_KEY
-- AFTERSHIP_WEBHOOK_SECRET
-- CLOUDINARY_CLOUD_NAME
-- CLOUDINARY_API_KEY
-- CLOUDINARY_API_SECRET
+### Core Functionality
+- **User Authentication:** JWT-based auth with access + refresh tokens
+- **Email Verification:** Nodemailer integration for account verification
+- **Shopping Cart:** User-specific cart with quantity management
+- **Product Catalog:** CRUD operations with categories and ratings
+- **Checkout:** Multi-step checkout with region-based shipping fees
+- **Payment Processing:** Stripe integration (Card + Cash on Delivery)
+- **Order Management:** Complete order lifecycle tracking
+- **Shipment Tracking:** AfterShip integration for real-time tracking
+- **Product Reviews:** 5-star rating system (post-delivery only)
+- **Admin Panel:** Full admin dashboard with analytics
 
-Example:
+### Business Logic
+- **Age Verification:** Server-side enforcement (18+ for alcohol)
+- **Regional Shipping:** Dynamic fees (Luzon: ₱100, Visayas: ₱200, Mindanao: ₱250)
+- **Stock Management:** Automatic deduction on purchase
+- **Order Status Workflow:** Pending → Paid → Processing → Shipped → Delivered
+- **Webhook Integration:** Automatic status updates from Stripe and AfterShip
 
+### Media & Content
+- **Image Upload:** Base64 to Cloudinary conversion
+- **Background Removal:** AI-powered Cloudinary add-on
+- **Blog Management:** Rich content with image handling
+- **Featured Products:** Homepage product configuration
+---
+
+## 🚀 Quick Start
+
+### Prerequisites
+
+- **Node.js** v18+ ([Download](https://nodejs.org/))
+- **npm** v9+ (comes with Node.js)
+- **MongoDB** cluster ([MongoDB Atlas](https://www.mongodb.com/cloud/atlas))
+- **Stripe** account ([Dashboard](https://dashboard.stripe.com/))
+- **AfterShip** account ([AfterShip](https://www.aftership.com/))
+- **Cloudinary** account ([Cloudinary](https://cloudinary.com/))
+- **Gmail** with App Password ([Setup Guide](https://support.google.com/accounts/answer/185833))
+
+### Installation
+
+```powershell
+# Navigate to backend directory
+cd backend
+
+# Install dependencies
+npm install
 ```
+
+### Running Development Server
+
+```powershell
+npm run dev
+# Server runs on http://localhost:3000
+```
+
+### CORS Configuration
+
+The server allows requests from:
+- `http://localhost:3000`
+- `http://localhost:5173` (Vite dev server)
+- `http://localhost:5174`
+- `https://drinkall.vercel.app` (production)
+
+---
+
+## 🔐 Environment Setup
+
+### Required Environment Variables
+
+Create a `.env` file in the `backend/` directory:
+
+```env
+# Server Configuration
 PORT=3000
-MONGO_URI=mongodb+srv://...
-ACCESS_TOKEN_SECRET=supersecret_access
-REFRESH_TOKEN_SECRET=supersecret_refresh
-VERIFY_TOKEN_SECRET=supersecret_verify
-EMAIL_USER=your@gmail.com
-EMAIL_PASS=your_app_password
-API_BASE_URL=https://backend-lively-resonance-7984.fly.dev
+API_BASE_URL=http://localhost:3000
 
-STRIPE_API_KEY=sk_live_or_test
-STRIPE_WEBHOOK_SECRET=whsec_...
+# Database
+MONGO_URI=mongodb+srv://username:password@cluster.mongodb.net/drinkall
 
-AFTERSHIP_API_KEY=as_live_or_test
-AFTERSHIP_WEBHOOK_SECRET=aftership_secret
+# JWT Secrets (generate strong random strings)
+ACCESS_TOKEN_SECRET=your_access_token_secret_here
+REFRESH_TOKEN_SECRET=your_refresh_token_secret_here
+VERIFY_TOKEN_SECRET=your_verify_token_secret_here
 
-CLOUDINARY_CLOUD_NAME=your_cloud
-CLOUDINARY_API_KEY=...
-CLOUDINARY_API_SECRET=...
+# Email (Gmail)
+EMAIL_USER=your-email@gmail.com
+EMAIL_PASS=your-gmail-app-password
+
+# Stripe
+STRIPE_API_KEY=sk_test_your_stripe_secret_key
+STRIPE_WEBHOOK_SECRET=whsec_your_stripe_webhook_secret
+
+# AfterShip
+AFTERSHIP_API_KEY=your_aftership_api_key
+AFTERSHIP_WEBHOOK_SECRET=your_aftership_webhook_secret
+
+# Cloudinary
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
 ```
 
+### Variable Descriptions
 
-## Architecture overview
+| Variable | Description |
+|----------|-------------|
+| `PORT` | Server port (default: 3000) |
+| `API_BASE_URL` | Base URL for email verification links |
+| `MONGO_URI` | MongoDB connection string |
+| `ACCESS_TOKEN_SECRET` | Secret for access JWT (15min expiry) |
+| `REFRESH_TOKEN_SECRET` | Secret for refresh JWT (7 day expiry) |
+| `VERIFY_TOKEN_SECRET` | Secret for email verification tokens |
+| `EMAIL_USER` | Gmail address for sending emails |
+| `EMAIL_PASS` | Gmail app password (not regular password) |
+| `STRIPE_API_KEY` | Stripe secret key (sk_test_* or sk_live_*) |
+| `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
+| `AFTERSHIP_API_KEY` | AfterShip API key |
+| `AFTERSHIP_WEBHOOK_SECRET` | AfterShip webhook secret |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name |
+| `CLOUDINARY_API_KEY` | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret |
 
-- server.js registers routes and middleware
-- config/
-  - db.js connects to MongoDB via `MONGO_URI`
-  - cloudinary.js configures Cloudinary
-- middleware/
-  - auth.token.js verifies JWT access tokens
-  - auth.admin.js checks access token and enforces `role === 'admin'`
-  - auth.login.js verifies login credentials and loads user
-- models/
-  - user.model.js: users, cart, derived age
-  - product.model.js: catalog and ratings (computed average)
-  - order.model.js: orders lifecycle and totals
-  - user.token.model.js: refresh tokens (TTL 7 days)
-- controllers/ implement route logic (user, admin, products, cart, orders, landing, stripe, aftership)
-- routes/ map HTTP endpoints
+---
 
+## 🏗 Architecture
 
-## Authentication and authorization
+### Directory Structure
 
-- Login produces two JWTs:
-  - accessToken (15 minutes) — used in `Authorization: Bearer <token>`
-  - refreshToken (7 days) — stored server-side in `user.token` collection and sent by the client to refresh
-- Refresh endpoint returns a new access token if the refresh token is valid and stored
-- Logout deletes the stored refresh token
-- Admin routes require a valid access token whose payload `_id` resolves to a User document with `role: 'admin'`
-- User email verification: Registration sends a one-time verification link to `/api/user/verify/:token` (expires in 24h)
+```
+backend/
+├── server.js                 # Application entry point
+├── package.json              # Dependencies and scripts
+├── Dockerfile                # Docker container configuration
+├── fly.toml                  # Fly.io deployment config
+│
+├── config/
+│   ├── db.js                 # MongoDB connection setup
+│   └── cloudinary.js         # Cloudinary configuration
+│
+├── middleware/
+│   ├── auth.token.js         # JWT access token verification
+│   ├── auth.admin.js         # Admin role enforcement
+│   └── auth.login.js         # Login credentials validation
+│
+├── models/
+│   ├── user.model.js         # User schema (cart, orders, age)
+│   ├── product.model.js      # Product schema (ratings, stock)
+│   ├── order.model.js        # Order schema (lifecycle, totals)
+│   ├── user.token.model.js   # Refresh tokens (7-day TTL)
+│   ├── blog.model.js         # Blog posts
+│   └── siteconfig.model.js   # Site configuration (featured products)
+│
+├── controllers/              # Business logic
+│   ├── user.controller.js    # Auth, registration, cart
+│   ├── product.controller.js # Product CRUD operations
+│   ├── order.controller.js   # Order management
+│   ├── admin.controller.js   # Admin operations
+│   ├── stripe.controller.js  # Payment processing
+│   ├── aftership.controller.js # Shipment tracking
+│   ├── blog.controller.js    # Blog management
+│   ├── cart.controller.js    # Cart operations
+│   └── landing.controller.js # Homepage data
+│
+└── routes/                   # API endpoint definitions
+    ├── user.route.js         # /api/user/* (auth, registration)
+    ├── admin.route.js        # /api/admin/* (protected, admin only)
+    ├── shop.route.js         # /shop/* (public product endpoints)
+    ├── stripe.route.js       # /api/stripe/* (webhook)
+    ├── aftership.route.js    # /api/aftership/* (webhook)
+    ├── blog.route.js         # /api/blog/* (blog management)
+    ├── protected.route.js    # /protected/* (authenticated users)
+    └── landing.route.js      # /landing/* (public homepage data)
+```
 
+### Application Flow
 
-## Data models (simplified)
+1. **server.js** bootstraps the application:
+   - Loads environment variables
+   - Connects to MongoDB
+   - Configures Cloudinary
+   - Registers middleware (CORS, JSON parser)
+   - Mounts route handlers
+   - Starts Express server
+
+2. **Routes** map HTTP endpoints to controllers
+3. **Middleware** handles authentication and authorization
+4. **Controllers** implement business logic
+5. **Models** define data schemas and interactions
+
+---
+
+## 📡 API Endpoints
+
+### Base URLs
+- **Production:** `https://backend-lively-resonance-7984.fly.dev`
+- **Local:** `http://localhost:3000`
+
+### Public Endpoints
+
+| Method | Endpoint | Description | Response |
+|--------|----------|-------------|----------|
+| GET | `/` | Health check | `{ message: "Welcome to DrinkAll API" }` |
+| GET | `/landing/` | Homepage data | Featured products + categories |
+| GET | `/shop/products` | All products | Products with ratings populated |
+| GET | `/shop/products/:id` | Single product | Product details with reviews |
+| GET | `/shop/category/:category` | Category products | Filtered product list |
+
+### Authentication (`/api/user`)
+
+| Method | Endpoint | Body | Description |
+|--------|----------|------|-------------|
+| POST | `/register` | `{ firstname, lastname, email, password, contact, address, dateofbirth }` | Create account + send verification email |
+| POST | `/login` | `{ email, password }` | Login (returns access + refresh tokens) |
+| POST | `/token` | `{ refreshToken }` | Refresh access token |
+| DELETE | `/logout` | `{ token }` | Delete refresh token |
+| GET | `/verify/:token` | - | Verify email address |
+| POST | `/resend-verification` | `{ email }` | Resend verification email |
+
+### Protected User Endpoints (`/protected`)
+*Requires: `Authorization: Bearer <accessToken>`*
+
+#### Cart Management
+| Method | Endpoint | Body | Description |
+|--------|----------|------|-------------|
+| POST | `/add-to-cart` | `{ productId, quantity }` | Add item to cart |
+| GET | `/view-cart` | - | Get cart with product details |
+| PUT | `/update-cart-item/:id` | `{ quantity }` | Update item quantity |
+| DELETE | `/remove-from-cart/:id` | - | Remove item from cart |
+| DELETE | `/delete-cart/:cartId` | - | Delete specific cart item |
+
+#### Checkout & Orders
+| Method | Endpoint | Body | Description |
+|--------|----------|------|-------------|
+| POST | `/checkout` | `{ selectedItems, region, shippingAddress, deliveryDate?, paymentMethod? }` | Create order (returns Stripe clientSecret if card) |
+| POST | `/pay-existing-order/:orderId` | - | Get payment intent for existing order |
+| GET | `/orders` | - | Get user's order history |
+| GET | `/order-receipt/:orderId` | - | Get Stripe receipt URL |
+| GET | `/track-shipment/:orderId` | - | Get AfterShip tracking info |
+
+#### Reviews
+| Method | Endpoint | Body | Description |
+|--------|----------|------|-------------|
+| POST | `/product/:productId/rate` | `{ orderId, star, review? }` | Submit product review (delivered orders only) |
+
+### Admin Endpoints (`/api/admin`)
+*Requires: `Authorization: Bearer <accessToken>` + admin role*
+
+#### Product Management
+| Method | Endpoint | Body | Description |
+|--------|----------|------|-------------|
+| POST | `/createproduct` | `{ name, description, category, price, measurement, origin, stock, image }` | Create product (base64 image) |
+| PUT | `/product/update/:id` | Product fields | Update product |
+| DELETE | `/product/:id` | - | Delete product |
+| GET | `/products` | - | Get all products (admin view) |
+| PUT | `/product/:id/featured` | `{ featured }` | Set featured status |
+| GET | `/products/featured` | - | Get featured products |
+| POST | `/featured/order` | `{ productIds }` | Reorder featured products |
+
+#### Order Management
+| Method | Endpoint | Body | Description |
+|--------|----------|------|-------------|
+| GET | `/orders` | - | Get all orders with user details |
+| GET | `/order/:id` | - | Get single order details |
+| POST | `/order/:id/process` | - | Mark order as Processing |
+| POST | `/order/:id/ship` | `{ slug, trackingNumber }` | Create shipment + AfterShip tracking |
+| POST | `/reevaluate-orders` | - | Recalculate totals for pending orders |
+
+#### Analytics
+| Method | Endpoint | Query | Description |
+|--------|----------|-------|-------------|
+| GET | `/sales/statistics` | `?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD` | Sales analytics with chart data |
+
+#### Media
+| Method | Endpoint | Body | Description |
+|--------|----------|------|-------------|
+| POST | `/remove-background` | `{ image, folder? }` | AI background removal (Cloudinary) |
+
+### Blog Endpoints (`/api/blog`)
+
+| Method | Endpoint | Body | Description |
+|--------|----------|------|-------------|
+| GET | `/posts` | - | Get all blog posts |
+| POST | `/create` | `{ title, content, image, imageUrls }` | Create blog post |
+| POST | `/upload-images` | `{ base64Images }` | Upload images to Cloudinary |
+
+---
+
+## 🔐 Authentication
+
+### JWT Token System
+
+**Access Token:**
+- **Expiry:** 15 minutes
+- **Usage:** Sent in `Authorization: Bearer <token>` header
+- **Payload:** `{ _id, email, role }`
+- **Purpose:** Authenticate API requests
+
+**Refresh Token:**
+- **Expiry:** 7 days
+- **Storage:** Server-side in `user.token` collection
+- **Purpose:** Generate new access tokens without re-login
+
+### Authentication Flow
+
+```
+1. User Registration
+   ↓
+2. Email Verification Link Sent (24h expiry)
+   ↓
+3. User Clicks Link → Account Verified
+   ↓
+4. Login → Returns Access Token (15min) + Refresh Token (7 days)
+   ↓
+5. Client stores tokens (access in memory, refresh in localStorage)
+   ↓
+6. API requests use: Authorization: Bearer <accessToken>
+   ↓
+7. Access Token expires → Client calls /api/user/token with refreshToken
+   ↓
+8. Server validates refresh token → Returns new accessToken
+   ↓
+9. Logout → Refresh token deleted from DB
+```
+
+### Admin Authorization
+
+- Admin routes require `role === 'admin'` in JWT payload
+- Middleware chain: `authenticateToken` → `authenticateAdmin`
+- Non-admin users receive 403 Forbidden
+
+### Email Verification
+
+- Registration sends verification link: `API_BASE_URL/api/user/verify/:token`
+- Token expires in 24 hours
+- Unverified users cannot login
+
+---
+
+## 📊 Data Models
 
 - User
   - firstname, middlename?, lastname, email (unique), password (bcrypt), verified, contact, address, dateofbirth, role: 'user'|'admin', age (derived pre-save)
@@ -351,3 +631,72 @@ Content-Type: application/json
 ```
 
 If anything’s unclear or you’d like example requests for specific endpoints, open an issue or ask for more samples.
+
+
+---
+
+## ?? Order Lifecycle
+
+```
+PENDING
+   +-? [Card Payment] ? Stripe Webhook ? PAID
+   +-? [Cash on Delivery] ? remains PENDING
+              ?
+        PROCESSING (admin)
+              ?
+        SHIPPED (admin + AfterShip)
+              ?
+        IN TRANSIT (AfterShip webhook)
+              ?
+        OUT FOR DELIVERY (AfterShip webhook)
+              ?
+        DELIVERED (AfterShip webhook)
+              ?
+        [User can rate products]
+
+Exceptional: PAYMENT FAILED, CANCELLED, REFUNDED
+```
+
+---
+
+## ?? Deployment Guide
+
+### Fly.io (Production)
+
+```powershell
+# Install Fly CLI
+iwr https://fly.io/install.ps1 -useb | iex
+
+# Login
+fly auth login
+
+# Deploy
+cd backend
+fly launch
+fly deploy
+
+# Set secrets
+fly secrets set MONGO_URI="..." STRIPE_API_KEY="..." # etc.
+```
+
+### Webhook Configuration
+- **Stripe:** Add \https://your-app.fly.dev/api/stripe/webhook\
+- **AfterShip:** Add \https://your-app.fly.dev/api/aftership/webhook\
+
+---
+
+## ?? Testing
+
+### Stripe Test Cards
+- **Success:** 4242 4242 4242 4242
+- **Decline:** 4000 0000 0000 9995
+- **3D Secure:** 4000 0025 0000 3155
+
+### Local Webhook Testing
+```powershell
+stripe listen --forward-to localhost:3000/api/stripe/webhook
+```
+
+---
+
+**Part of DrinkAll E-Commerce Platform** | [Main README](../README.md) | [Frontend README](../drink-all/README.md)
