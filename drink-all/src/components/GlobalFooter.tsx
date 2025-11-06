@@ -14,10 +14,11 @@ import {
   FiTruck,
   FiHeadphones
 } from 'react-icons/fi';
-import { FaCcVisa, FaCcMastercard, FaCcAmex, FaCcPaypal, FaCcApplePay } from 'react-icons/fa';
+import { FaCcVisa, FaCcMastercard, FaCcAmex } from 'react-icons/fa';
 import logo from '../assets/images/DrinkAllLogo.png';
 import TermsModal from './TermsModal';
 import PrivacyModal from './PrivacyModal';
+import FAQModal from './FAQModal';
 import './components.css';
 
 const GlobalFooter: React.FC = () => {
@@ -25,6 +26,7 @@ const GlobalFooter: React.FC = () => {
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [isTermsOpen, setIsTermsOpen] = useState(false);
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
+  const [isFAQOpen, setIsFAQOpen] = useState(false);
 
   const fadeUp = {
     hidden: { opacity: 0, y: 20 },
@@ -175,27 +177,27 @@ const GlobalFooter: React.FC = () => {
             <ul className="footer-link-list">
               <li><Link to="/purchases" className="footer-link">My Orders</Link></li>
               <li><a href="mailto:drinkallwineandliquor@gmail.com" className="footer-link">Contact Support</a></li>
-              <li>
+              {/* <li>
                 <button 
                   onClick={() => setIsTermsOpen(true)} 
                   className="footer-link footer-link-button"
                 >
                   Shipping & Delivery
                 </button>
-              </li>
-              <li>
+              </li> */}
+              {/* <li>
                 <button 
                   onClick={() => setIsTermsOpen(true)} 
                   className="footer-link footer-link-button"
                 >
                   Returns & Refunds
                 </button>
-              </li>
-              <li><Link to="/cart" className="footer-link">Track Your Order</Link></li>
+              </li> */}
+              {/* <li><Link to="/cart" className="footer-link">Track Your Order</Link></li> */}
               <li><a href="tel:+63291234567" className="footer-link">Call Us</a></li>
               <li>
                 <button 
-                  onClick={() => setIsTermsOpen(true)} 
+                  onClick={() => setIsFAQOpen(true)} 
                   className="footer-link footer-link-button"
                 >
                   FAQs
@@ -330,13 +332,24 @@ const GlobalFooter: React.FC = () => {
         >
           <h5 className="payment-title">Accepted Payment Methods</h5>
           <div className="payment-methods">
-            <FaCcVisa className="payment-icon" />
-            <FaCcMastercard className="payment-icon" />
-            <FaCcAmex className="payment-icon" />
-            <FaCcPaypal className="payment-icon" />
-            <FaCcApplePay className="payment-icon" />
-            <FiCreditCard className="payment-icon generic" />
+            <div className="payment-method-item">
+              <FaCcVisa className="payment-icon" />
+              <span className="payment-label">Visa</span>
+            </div>
+            <div className="payment-method-item">
+              <FaCcMastercard className="payment-icon" />
+              <span className="payment-label">Mastercard</span>
+            </div>
+            <div className="payment-method-item">
+              <FaCcAmex className="payment-icon" />
+              <span className="payment-label">AmEx</span>
+            </div>
+            <div className="payment-method-item cod-payment">
+              <FiCreditCard className="payment-icon generic" />
+              <span className="payment-label">Cash on Delivery</span>
+            </div>
           </div>
+          <p className="payment-subtitle">Pay securely with card via Stripe or Cash on Delivery</p>
         </motion.div>
 
         {/* Footer Bottom */}
@@ -388,6 +401,12 @@ const GlobalFooter: React.FC = () => {
       <PrivacyModal
         isOpen={isPrivacyOpen}
         onClose={() => setIsPrivacyOpen(false)}
+      />
+
+      {/* FAQ Modal */}
+      <FAQModal
+        isOpen={isFAQOpen}
+        onClose={() => setIsFAQOpen(false)}
       />
     </motion.footer>
   );

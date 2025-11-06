@@ -76,8 +76,8 @@ const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) => {
                     <li><strong>Contact Information:</strong> Email address, phone number, delivery address</li>
                     <li><strong>Account Credentials:</strong> Username (email) and encrypted password</li>
                     <li><strong>Age Verification:</strong> Government-issued ID card image (for alcoholic beverage purchases)</li>
-                    <li><strong>Payment Information:</strong> Payment card details (processed securely via Stripe), billing address</li>
-                    <li><strong>Order History:</strong> Products purchased, quantities, prices, delivery details</li>
+                    <li><strong>Payment Information:</strong> For card payments, payment card details are processed securely via Stripe (we never store complete card information). For Cash on Delivery, no payment information is collected online.</li>
+                    <li><strong>Order History:</strong> Products purchased, quantities, prices, delivery details, payment method used</li>
                   </ul>
 
                   <h4>2.2 Automatically Collected Information</h4>
@@ -120,7 +120,8 @@ const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) => {
                   <h4>3.3 Order Processing & Fulfillment</h4>
                   <ul>
                     <li>Process and fulfill your orders</li>
-                    <li>Accept and process payments through Stripe (PCI DSS Level 1 certified)</li>
+                    <li>Accept Cash on Delivery (COD) payments upon successful delivery</li>
+                    <li>Process card payments securely through Stripe (PCI DSS Level 1 certified) for online transactions</li>
                     <li>Calculate shipping fees based on your location (Luzon: ₱100, Visayas: ₱200, Mindanao: ₱250)</li>
                     <li>Arrange delivery and track shipments via AfterShip integration</li>
                     <li>Send order confirmations, shipping notifications, and delivery updates</li>
@@ -180,10 +181,12 @@ const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) => {
 
                   <h4>4.3 Payment Security</h4>
                   <ul>
-                    <li><strong>Stripe Integration:</strong> All payment card data is processed by Stripe, a PCI DSS Level 1 certified payment processor</li>
+                    <li><strong>Cash on Delivery (COD):</strong> No online payment information required. Payment is collected securely by delivery personnel upon successful delivery.</li>
+                    <li><strong>Stripe Integration:</strong> For card payments, all payment card data is processed by Stripe, a PCI DSS Level 1 certified payment processor</li>
                     <li><strong>No Card Storage:</strong> We never store your complete credit card information on our servers</li>
-                    <li><strong>Encrypted Transmission:</strong> All payment data is transmitted over HTTPS with TLS encryption</li>
+                    <li><strong>Encrypted Transmission:</strong> All card payment data is transmitted over HTTPS with TLS encryption</li>
                     <li><strong>Tokenization:</strong> Card details are tokenized by Stripe for secure processing</li>
+                    <li><strong>Supported Cards:</strong> We accept Visa, Mastercard, and American Express for online card payments</li>
                   </ul>
 
                   <h4>4.4 Data Storage & Transmission</h4>
@@ -209,11 +212,12 @@ const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) => {
 
                   <h4>5.1 Service Providers</h4>
                   <ul>
-                    <li><strong>Stripe:</strong> Payment processing (card transactions, refunds)</li>
+                    <li><strong>Stripe:</strong> Payment processing for card transactions (Visa, Mastercard, American Express) and refunds</li>
                     <li><strong>AfterShip:</strong> Shipment tracking and delivery notifications</li>
                     <li><strong>Cloudinary:</strong> ID card image storage and hosting</li>
                     <li><strong>Gmail (Nodemailer):</strong> Email delivery for verifications and notifications</li>
                     <li><strong>MongoDB Atlas:</strong> Database hosting and management</li>
+                    <li><strong>Delivery Partners:</strong> Cash on Delivery (COD) payment collection upon successful delivery</li>
                   </ul>
                   <p>
                     These service providers are bound by contractual obligations to keep your information confidential and 

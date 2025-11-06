@@ -179,10 +179,11 @@ const TermsModal: React.FC<TermsModalProps> = ({
                     <li>
                       <strong>Payment Methods:</strong> We accept the following payment methods:
                       <ul className="sub-list">
-                        <li><strong>Credit/Debit Card:</strong> Processed securely through Stripe payment gateway. We accept Visa, 
-                        Mastercard, American Express, and other major cards.</li>
-                        <li><strong>Cash on Delivery (COD):</strong> Payment is collected upon delivery of your order. COD is subject 
-                        to verification and may not be available for all orders or locations.</li>
+                        <li><strong>Cash on Delivery (COD):</strong> Pay with cash when your order arrives. Available for all 
+                        delivery areas nationwide. The delivery personnel will collect payment upon successful delivery.</li>
+                        <li><strong>Credit/Debit Card via Stripe:</strong> Pay securely online using Visa, Mastercard, or 
+                        American Express. All card payments are processed through Stripe, a PCI DSS Level 1 certified payment 
+                        gateway with enterprise-grade security.</li>
                       </ul>
                     </li>
                     <li>
