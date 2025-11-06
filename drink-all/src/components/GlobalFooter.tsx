@@ -4,8 +4,6 @@ import { LazyLoadImage } from 'react-lazy-load-image-component';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FiFacebook,
-  FiInstagram,
-  FiTwitter,
   FiYoutube,
   FiMail,
   FiPhone,
