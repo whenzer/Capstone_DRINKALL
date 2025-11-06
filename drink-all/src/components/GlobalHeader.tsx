@@ -527,7 +527,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
               </a>
               <div className="brand-text">
                 <span className="brand-name">DrinkAll</span>
-                <span className="brand-subtitle">Premium Liquors</span>
+                <span className="brand-subtitle">Wine and Liquor</span>
               </div>
             </div>
 
