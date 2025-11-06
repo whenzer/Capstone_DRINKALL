@@ -319,7 +319,7 @@ backend/
 #### Media
 | Method | Endpoint | Body | Description |
 |--------|----------|------|-------------|
-| POST | `/remove-background` | `{ image, folder? }` | AI background removal (Cloudinary) |
+| POST | `/remove-background` | `{ image, folder? }` |
 
 ### Blog Endpoints (`/api/blog`)
 

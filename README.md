@@ -148,7 +148,7 @@ DrinkAll is a sophisticated full-stack e-commerce platform specializing in alcoh
 | **Bcrypt 6.0** | Secure password hashing with salt rounds |
 | **Stripe API 19.1** | Payment processing and webhook handling |
 | **AfterShip SDK 14.0** | Shipment tracking and webhook integration |
-| **Cloudinary 2.7** | Image hosting, CDN, and AI background removal |
+| **Cloudinary 2.7** | Image hosting, and CDN |
 | **Nodemailer 7.0** | Email sending (Gmail SMTP) for verification |
 | **CORS 2.8** | Cross-origin resource sharing middleware |
 | **Axios 1.12** | Promise-based HTTP client for external APIs |
@@ -803,7 +803,7 @@ node server.js
 | POST | `/order/:id/ship` | `{ courierSlug, trackingNumber }` | Create shipment + AfterShip tracking |
 | POST | `/reevaluate-orders` | - | Recalculate pending order totals |
 | GET | `/sales/statistics` | Query: `?startDate, endDate` | Stripe sales analytics |
-| POST | `/remove-background` | `{ image: "base64...", fineEdges?: Boolean }` | AI background removal |
+| POST | `/remove-background` | `{ image: "base64...", fineEdges?: Boolean }` |
 | GET | `/site/config` | - | Get landing page sections |
 | PUT | `/site/config` | `{ sections: [...] }` | Update landing page sections |
 | POST | `/site/upload-bg` | `{ image: "base64..." }` | Upload landing background |
