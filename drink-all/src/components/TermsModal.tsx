@@ -64,9 +64,9 @@ const TermsModal: React.FC<TermsModalProps> = ({
                 <section className="terms-section">
                   <h3>1. Introduction and Acceptance</h3>
                   <p>
-                    Welcome to DrinkAll Philippines ("DrinkAll," "we," "us," or "our"). These Terms and Conditions 
+                    Welcome to DrinkAll Wine and Liquor ("DrinkAll," "we," "us," or "our"). These Terms and Conditions 
                     ("Terms") constitute a legally binding agreement between you ("User," "you," or "your") and 
-                    DrinkAll Philippines, governing your access to and use of our e-commerce platform located at 
+                    DrinkAll Wine and Liquor, governing your access to and use of our e-commerce platform located at 
                     drinkall.vercel.app (the "Website" or "Platform").
                   </p>
                   <p>
@@ -310,7 +310,7 @@ const TermsModal: React.FC<TermsModalProps> = ({
                   <h3>9. Intellectual Property Rights</h3>
                   <p>
                     All content on the DrinkAll Platform, including but not limited to text, graphics, logos, images, videos, software, 
-                    and product descriptions, is the property of DrinkAll Philippines or its licensors and is protected by Philippine and 
+                    and product descriptions, is the property of DrinkAll Wine and Liquor or its licensors and is protected by Philippine and 
                     international copyright, trademark, and intellectual property laws.
                   </p>
                   <ul>
@@ -393,7 +393,7 @@ const TermsModal: React.FC<TermsModalProps> = ({
                 <section className="terms-section">
                   <h3>13. Indemnification</h3>
                   <p>
-                    You agree to indemnify, defend, and hold harmless DrinkAll Philippines, its directors, officers, employees, and agents 
+                    You agree to indemnify, defend, and hold harmless DrinkAll Wine and Liquor, its directors, officers, employees, and agents 
                     from and against any claims, liabilities, damages, losses, costs, or expenses (including reasonable legal fees) arising 
                     from:
                   </p>
@@ -415,7 +415,7 @@ const TermsModal: React.FC<TermsModalProps> = ({
                         <strong>GOVERNMENT WARNING:</strong> Excessive alcohol consumption is dangerous to your health.
                       </p>
                       <p>
-                        DrinkAll Philippines advocates for responsible drinking. We encourage our customers to:
+                        DrinkAll Wine and Liquor advocates for responsible drinking. We encourage our customers to:
                       </p>
                     </div>
                   </div>
@@ -492,7 +492,7 @@ const TermsModal: React.FC<TermsModalProps> = ({
                   </p>
                   <div className="contact-info-box">
                     <div className="contact-detail">
-                      <strong>DrinkAll Philippines</strong>
+                      <strong>DrinkAll Wine and Liquor</strong>
                     </div>
                     <div className="contact-detail">
                       <strong>Email:</strong> <a href="mailto:drinkallwineandliquorshop@gmail.com">drinkallwineandliquorshop@gmail.com</a>
@@ -521,7 +521,7 @@ const TermsModal: React.FC<TermsModalProps> = ({
                   <h3>20. Entire Agreement</h3>
                   <p>
                     These Terms, together with our Privacy Policy and any other legal notices published on the Platform, constitute the 
-                    entire agreement between you and DrinkAll Philippines concerning your use of the Platform and supersede all prior 
+                    entire agreement between you and DrinkAll Wine and Liquor concerning your use of the Platform and supersede all prior 
                     agreements, understandings, and communications, whether oral or written.
                   </p>
                 </section>

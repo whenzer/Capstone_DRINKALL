@@ -49,7 +49,7 @@ const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) => {
                 <section className="terms-section">
                   <h3>1. Introduction</h3>
                   <p>
-                    At <strong>DrinkAll Philippines</strong> ("we," "us," or "our"), we are committed to protecting your 
+                    At <strong>DrinkAll Wine and Liquor</strong> ("we," "us," or "our"), we are committed to protecting your 
                     privacy and ensuring the security of your personal information. This Privacy Policy explains how we 
                     collect, use, disclose, and safeguard your information when you use our website, mobile application, 
                     and services (collectively, the "Platform").
@@ -427,7 +427,7 @@ const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) => {
                     <div>
                       <h4>Data Privacy Acknowledgment</h4>
                       <p>
-                        By using DrinkAll Philippines, you acknowledge that you have read, understood, and agree to the 
+                        By using DrinkAll Wine and Liquor, you acknowledge that you have read, understood, and agree to the
                         collection, use, and disclosure of your personal information as described in this Privacy Policy.
                       </p>
                       <p>You understand and consent to:</p>
