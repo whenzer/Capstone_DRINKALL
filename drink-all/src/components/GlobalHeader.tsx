@@ -15,6 +15,7 @@ import logo from '../assets/images/Drink-all-Yellow.png';
 import yellowLogo from '../assets/images/Drink-all-Yellow.png';
 import { GrUserAdmin } from 'react-icons/gr';
 import { IoGameControllerOutline } from "react-icons/io5";
+import TermsModal from './TermsModal';
 
 interface GlobalHeaderProps {
   onMenuToggle?: () => void;
@@ -42,9 +43,11 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [showRegConfirm, setShowRegConfirm] = useState(false);
-  const [regErrors, setRegErrors] = useState<{ email?: string; contact?: string; address?: string; firstName?: string; lastName?: string; dob?: string; password?: string; confirmPassword?: string; form?: string }>({});
+  const [regErrors, setRegErrors] = useState<{ email?: string; contact?: string; address?: string; firstName?: string; lastName?: string; dob?: string; password?: string; confirmPassword?: string; terms?: string; form?: string }>({});
   const [isRegSubmitting, setIsRegSubmitting] = useState(false);
   const [regStrength, setRegStrength] = useState<'weak' | 'medium' | 'strong' | null>(null);
+  const [regTermsAccepted, setRegTermsAccepted] = useState(false);
+  const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
   const [isRegSuccessOpen, setIsRegSuccessOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   let hoverOpenTimer: number | null = null;
@@ -422,7 +425,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   };
 
   const validateRegister = () => {
-    const newErrors: { email?: string; contact?: string; address?: string; firstName?: string; lastName?: string; dob?: string; password?: string; confirmPassword?: string } = {};
+    const newErrors: { email?: string; contact?: string; address?: string; firstName?: string; lastName?: string; dob?: string; password?: string; confirmPassword?: string; terms?: string } = {};
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const phoneRegex = /^[0-9]{7,15}$/;
 
@@ -452,6 +455,8 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
 
     if (!regConfirmPassword) newErrors.confirmPassword = 'Confirm your password.';
     else if (regConfirmPassword !== regPassword) newErrors.confirmPassword = 'Passwords do not match.';
+
+    if (!regTermsAccepted) newErrors.terms = 'You must accept the Terms & Conditions to register.';
 
     setRegErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -1076,6 +1081,29 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
               {regErrors.confirmPassword && (<div id="reg-confirm-error" className="error-text">{regErrors.confirmPassword}</div>)}
             </div>
 
+            {/* Terms & Conditions Acceptance */}
+            <div className="form-group terms-acceptance">
+              <label className="checkbox-label">
+                <input 
+                  type="checkbox" 
+                  checked={regTermsAccepted}
+                  onChange={(e) => setRegTermsAccepted(e.target.checked)}
+                  className={regErrors.terms ? 'checkbox-error' : ''}
+                />
+                <span>
+                  I agree to the{' '}
+                  <button 
+                    type="button" 
+                    className="terms-link"
+                    onClick={() => setIsTermsModalOpen(true)}
+                  >
+                    Terms & Conditions
+                  </button>
+                </span>
+              </label>
+              {regErrors.terms && (<div className="error-text">{regErrors.terms}</div>)}
+            </div>
+
             {regErrors.form && <div className="error-text" role="alert">{regErrors.form}</div>}
 
             <div className="modal-actions">
@@ -1087,6 +1115,17 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
         </motion.div>
       </motion.div>
     )}
+
+    {/* Terms & Conditions Modal */}
+    <TermsModal
+      isOpen={isTermsModalOpen}
+      onClose={() => setIsTermsModalOpen(false)}
+      onAccept={() => {
+        setRegTermsAccepted(true);
+        setIsTermsModalOpen(false);
+      }}
+      showAcceptButton={true}
+    />
     </>
   );
 };

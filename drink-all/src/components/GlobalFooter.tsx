@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -17,11 +18,13 @@ import {
 } from 'react-icons/fi';
 import { FaCcVisa, FaCcMastercard, FaCcAmex, FaCcPaypal, FaCcApplePay } from 'react-icons/fa';
 import logo from '../assets/images/DrinkAllLogo.png';
+import TermsModal from './TermsModal';
 import './components.css';
 
 const GlobalFooter: React.FC = () => {
   const [email, setEmail] = useState('');
   const [isSubscribed, setIsSubscribed] = useState(false);
+  const [isTermsOpen, setIsTermsOpen] = useState(false);
 
   const fadeUp = {
     hidden: { opacity: 0, y: 20 },
@@ -129,15 +132,15 @@ const GlobalFooter: React.FC = () => {
             <div className="brand-contact">
               <div className="contact-item">
                 <FiPhone className="contact-icon" />
-                <span>+63 (2) 123-4567</span>
+                <a href="tel:+63291234567" className="contact-link">+63 (2) 9123-4567</a>
               </div>
               <div className="contact-item">
                 <FiMail className="contact-icon" />
-                <span>hello@drinkall.ph</span>
+                <a href="mailto:drinkallwineandliquor@gmail.com" className="contact-link">drinkallwineandliquor@gmail.com</a>
               </div>
               <div className="contact-item">
                 <FiMapPin className="contact-icon" />
-                <span>Makati City, Philippines</span>
+                <span>Unit 12 Millennium Commercial Center Emilio Aguinaldo Highway Palico 3, Imus, Philippines</span>
               </div>
             </div>
             <div className="brand-certifications">
@@ -156,13 +159,13 @@ const GlobalFooter: React.FC = () => {
           <motion.div className="footer-column" variants={fadeUp}>
             <h4 className="footer-column-title">Shop</h4>
             <ul className="footer-link-list">
-              <li><a href="/shop" className="footer-link">All Products</a></li>
-              <li><a href="/shop?category=whiskey" className="footer-link">Whiskey Collection</a></li>
-              <li><a href="/shop?category=vodka" className="footer-link">Premium Vodka</a></li>
-              <li><a href="/shop?category=wine" className="footer-link">Fine Wines</a></li>
-              <li><a href="/shop?category=rum" className="footer-link">Aged Rum</a></li>
-              <li><a href="/shop?category=gin" className="footer-link">Artisanal Gin</a></li>
-              <li><a href="/shop?featured=true" className="footer-link">Featured Products</a></li>
+              <li><Link to="/shop" className="footer-link">All Products</Link></li>
+              <li><Link to="/shop?category=beer" className="footer-link">Beer Collection</Link></li>
+              <li><Link to="/shop?category=wine" className="footer-link">Fine Wines</Link></li>
+              <li><Link to="/shop?category=spirits" className="footer-link">Premium Spirits</Link></li>
+              <li><Link to="/shop?category=whiskey" className="footer-link">Whiskey</Link></li>
+              <li><Link to="/shop?category=vodka" className="footer-link">Vodka</Link></li>
+              <li><Link to="/cart" className="footer-link">Shopping Cart</Link></li>
             </ul>
           </motion.div>
 
@@ -170,13 +173,34 @@ const GlobalFooter: React.FC = () => {
           <motion.div className="footer-column" variants={fadeUp}>
             <h4 className="footer-column-title">Customer Service</h4>
             <ul className="footer-link-list">
-              <li><a href="/help" className="footer-link">Help Center</a></li>
-              <li><a href="/shipping" className="footer-link">Shipping & Delivery</a></li>
-              <li><a href="/returns" className="footer-link">Returns & Exchanges</a></li>
-              <li><a href="/size-guide" className="footer-link">Size Guide</a></li>
-              <li><a href="/track-order" className="footer-link">Track Your Order</a></li>
-              <li><a href="/contact" className="footer-link">Contact Us</a></li>
-              <li><a href="/faq" className="footer-link">FAQ</a></li>
+              <li><Link to="/purchases" className="footer-link">My Orders</Link></li>
+              <li><a href="mailto:drinkallwineandliquor@gmail.com" className="footer-link">Contact Support</a></li>
+              <li>
+                <button 
+                  onClick={() => setIsTermsOpen(true)} 
+                  className="footer-link footer-link-button"
+                >
+                  Shipping & Delivery
+                </button>
+              </li>
+              <li>
+                <button 
+                  onClick={() => setIsTermsOpen(true)} 
+                  className="footer-link footer-link-button"
+                >
+                  Returns & Refunds
+                </button>
+              </li>
+              <li><Link to="/cart" className="footer-link">Track Your Order</Link></li>
+              <li><a href="tel:+63291234567" className="footer-link">Call Us</a></li>
+              <li>
+                <button 
+                  onClick={() => setIsTermsOpen(true)} 
+                  className="footer-link footer-link-button"
+                >
+                  FAQs
+                </button>
+              </li>
             </ul>
           </motion.div>
 
@@ -184,13 +208,44 @@ const GlobalFooter: React.FC = () => {
           <motion.div className="footer-column" variants={fadeUp}>
             <h4 className="footer-column-title">Company</h4>
             <ul className="footer-link-list">
-              <li><a href="/about" className="footer-link">About DrinkAll</a></li>
-              <li><a href="/careers" className="footer-link">Careers</a></li>
-              <li><a href="/press" className="footer-link">Press & Media</a></li>
-              <li><a href="/investors" className="footer-link">Investor Relations</a></li>
-              <li><a href="/sustainability" className="footer-link">Sustainability</a></li>
-              <li><a href="/privacy" className="footer-link">Privacy Policy</a></li>
-              <li><a href="/terms" className="footer-link">Terms of Service</a></li>
+              <li><Link to="/blogs" className="footer-link">Blog & Articles</Link></li>
+              <li><Link to="/mini-game" className="footer-link">Mini Game</Link></li>
+              {/* <li>
+                <a 
+                  href="https://web.facebook.com/DrinkAllWineandLiquor" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="footer-link"
+                >
+                  About Us
+                </a>
+              </li> */}
+              {/* <li>
+                <a 
+                  href="https://web.facebook.com/DrinkAllWineandLiquor" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="footer-link"
+                >
+                  Our Story
+                </a>
+              </li> */}
+              <li>
+                <button 
+                  onClick={() => setIsTermsOpen(true)} 
+                  className="footer-link footer-link-button"
+                >
+                  Privacy Policy
+                </button>
+              </li>
+              <li>
+                <button 
+                  onClick={() => setIsTermsOpen(true)} 
+                  className="footer-link footer-link-button"
+                >
+                  Terms & Conditions
+                </button>
+              </li>
             </ul>
           </motion.div>
 
@@ -202,7 +257,9 @@ const GlobalFooter: React.FC = () => {
             </p>
             <div className="footer-social">
               <motion.a
-                href="#"
+                href="https://web.facebook.com/DrinkAllWineandLiquor"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="social-link facebook"
                 aria-label="Follow us on Facebook"
                 whileHover={{ scale: 1.1, y: -2 }}
@@ -210,26 +267,32 @@ const GlobalFooter: React.FC = () => {
               >
                 <FiFacebook className="social-icon" />
               </motion.a>
-              <motion.a
-                href="#"
+              {/* <motion.a
+                href="https://www.instagram.com/drinkallwineandliquor/"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="social-link instagram"
                 aria-label="Follow us on Instagram"
                 whileHover={{ scale: 1.1, y: -2 }}
                 whileTap={{ scale: 0.95 }}
               >
                 <FiInstagram className="social-icon" />
-              </motion.a>
-              <motion.a
-                href="#"
+              </motion.a> */}
+              {/* <motion.a
+                href="https://twitter.com/drinkallph"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="social-link twitter"
                 aria-label="Follow us on Twitter"
                 whileHover={{ scale: 1.1, y: -2 }}
                 whileTap={{ scale: 0.95 }}
               >
                 <FiTwitter className="social-icon" />
-              </motion.a>
+              </motion.a> */}
               <motion.a
-                href="#"
+                href="https://www.youtube.com/@supermarns_143"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="social-link youtube"
                 aria-label="Subscribe to our YouTube channel"
                 whileHover={{ scale: 1.1, y: -2 }}
@@ -243,7 +306,7 @@ const GlobalFooter: React.FC = () => {
             <div className="trust-badges">
               <div className="trust-item">
                 <FiTruck className="trust-icon" />
-                <span>Free Shipping</span>
+                <span>Fast Shipping</span>
               </div>
               <div className="trust-item">
                 <FiShield className="trust-icon" />
@@ -289,9 +352,19 @@ const GlobalFooter: React.FC = () => {
               © {new Date().getFullYear()} DrinkAll Philippines. All rights reserved.
             </p>
             <div className="footer-bottom-links">
-              <a href="/accessibility" className="footer-bottom-link">Accessibility</a>
-              <a href="/cookies" className="footer-bottom-link">Cookie Policy</a>
-              <a href="/sitemap" className="footer-bottom-link">Sitemap</a>
+              <button 
+                onClick={() => setIsTermsOpen(true)} 
+                className="footer-bottom-link"
+              >
+                Accessibility
+              </button>
+              <button 
+                onClick={() => setIsTermsOpen(true)} 
+                className="footer-bottom-link"
+              >
+                Cookie Policy
+              </button>
+              <Link to="/terms" className="footer-bottom-link">Sitemap</Link>
             </div>
           </div>
         </motion.div>
@@ -303,6 +376,13 @@ const GlobalFooter: React.FC = () => {
         <div className="decoration-orb orb-2"></div>
         <div className="decoration-orb orb-3"></div>
       </div>
+
+      {/* Terms & Conditions Modal */}
+      <TermsModal
+        isOpen={isTermsOpen}
+        onClose={() => setIsTermsOpen(false)}
+        showAcceptButton={false}
+      />
     </motion.footer>
   );
 };

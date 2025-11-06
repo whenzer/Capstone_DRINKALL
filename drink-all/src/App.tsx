@@ -8,6 +8,7 @@ import ThankYouPage from './pages/ThankYouPage'
 import ProductPage from './pages/ProductPage'
 import BlogPage from './pages/BlogPage'
 import MiniGame from './pages/MiniGame'
+import TermsPage from './pages/TermsPage'
 import AdminLayout from './admin/AdminLayout';
 
 function App() {
@@ -23,6 +24,7 @@ function App() {
         <Route path="/thank-you" element={<ThankYouPage />} />
         <Route path="/blogs" element={<BlogPage />} />
         <Route path="/mini-game" element={<MiniGame />} />
+        <Route path="/terms" element={<TermsPage />} />
         <Route path="/admin/*" element={<AdminLayout />} />
       </Routes>
     </BrowserRouter>
