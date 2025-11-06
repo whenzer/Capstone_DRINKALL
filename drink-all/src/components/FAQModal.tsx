@@ -58,7 +58,7 @@ const FAQModal: React.FC<FAQModalProps> = ({ isOpen, onClose }) => {
     },
     {
       question: "How do I track my order?",
-      answer: "Once your order is shipped, you'll receive an email notification with tracking information. You can also track your order in real-time by logging into your account and visiting the 'My Purchases' or 'My Orders' section. We use AfterShip integration to provide live tracking updates and delivery notifications."
+      answer: "You can track your order in real-time by logging into your account and visiting the 'My Purchases' or 'My Orders' section. We use AfterShip integration to provide live tracking updates from the moment your order is shipped until it reaches your doorstep. You'll be able to see the current status and delivery progress directly in your dashboard."
     },
     {
       question: "What is your return and refund policy?",
@@ -113,7 +113,7 @@ const FAQModal: React.FC<FAQModalProps> = ({ isOpen, onClose }) => {
     },
     {
       question: "Do you have a physical store?",
-      answer: "Our primary operations are online to provide you with the convenience of shopping from home. However, our warehouse and office are located at Unit 12 Millennium Commercial Center, Emilio Aguinaldo Highway Palico 3, Imus, Philippines. For in-person inquiries or pickups, please call ahead at +63 (2) 9123-4567 to schedule an appointment."
+      answer: "Yes, we also have a physical store located at Unit 12 Millennium Commercial Center, Emilio Aguinaldo Highway Palico 3, Imus, Philippines. You can visit us anytime during our business hours - no appointment necessary! For inquiries, you can also call us at +63 (2) 9123-4567."
     },
     {
       question: "What are your customer service hours?",
