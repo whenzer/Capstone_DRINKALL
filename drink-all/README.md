@@ -1,1197 +1,606 @@
-# 🍷 DrinkAll Frontend# 🍷 DrinkAll Frontend# React + TypeScript + Vite
-
-
+# 🍷 DrinkAll Frontend
 
 **Live Demo:** [drinkall.vercel.app](https://drinkall.vercel.app)  
-
 **Backend API:** [backend-lively-resonance-7984.fly.dev](https://backend-lively-resonance-7984.fly.dev)
-
-**Live Demo:** [drinkall.vercel.app](https://drinkall.vercel.app)  This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 A luxury e-commerce frontend application built with React 18, TypeScript, and Vite. Features a premium glass-morphism design aesthetic, smooth Framer Motion animations, and comprehensive shopping functionality including product browsing, cart management, secure Stripe checkout, real-time order tracking, blog system with rich text editor, dynamic landing page builder, and a powerful admin dashboard.
 
-**Backend API:** [backend-lively-resonance-7984.fly.dev](https://backend-lively-resonance-7984.fly.dev)
-
 ---
-
-Currently, two official plugins are available:
 
 ## 📋 Table of Contents
 
-The DrinkAll frontend is a luxury e-commerce web application built with React 18, TypeScript, and Vite. It features a premium glass-morphism design aesthetic, smooth animations, and comprehensive shopping functionality including product browsing, cart management, secure checkout with Stripe, and an admin dashboard.
-
 - [Overview](#-overview)
-
 - [Tech Stack](#-tech-stack)
-
 - [Features](#-features)
-
-- [Getting Started](#-getting-started)---## React Compiler
-
+- [Getting Started](#-getting-started)
 - [Project Structure](#-project-structure)
-
 - [Design System](#-design-system)
-
 - [Key Pages & Components](#-key-pages--components)
-
-- [State Management](#-state-management)## 📋 Table of ContentsThe React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
+- [State Management](#-state-management)
 - [API Integration](#-api-integration)
-
 - [Deployment](#-deployment)
-
 - [Development Notes](#-development-notes)
-
-- [Troubleshooting](#-troubleshooting)- [Tech Stack](#-tech-stack)## Expanding the ESLint configuration
-
-
-
----- [Features](#-features)
-
-
-
-## 🎯 Overview- [Getting Started](#-getting-started)If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-
-
-DrinkAll's frontend is a sophisticated React single-page application that delivers a premium shopping experience for alcoholic and non-alcoholic beverages. The application features a luxury glass-morphism design language with golden accents (#d4af37), smooth animations powered by Framer Motion, and responsive layouts optimized for both desktop and mobile devices.- [Project Structure](#-project-structure)
-
-
-
-### Key Highlights- [Design System](#-design-system)```js
-
-
-
-- **Premium Design:** Glass-morphism UI with backdrop blur effects and metallic gold accents- [Key Pages & Components](#-key-pages--components)export default defineConfig([
-
-- **Type Safety:** Built with TypeScript 5.8 with strict mode for robust code
-
-- **Fast Development:** Vite 7 provides instant HMR and lightning-fast builds- [State Management](#-state-management)  globalIgnores(['dist']),
-
-- **Smooth Animations:** Framer Motion for page transitions and entrance effects
-
-- **Secure Payments:** Stripe Elements integration with PCI DSS compliance- [API Integration](#-api-integration)  {
-
-- **Real-time Tracking:** AfterShip integration for shipment status updates
-
-- **Rich Content:** Tiptap rich text editor for blog posts with image uploads- [Deployment](#-deployment)    files: ['**/*.{ts,tsx}'],
-
-- **Admin Tools:** Comprehensive dashboard with Chart.js analytics and landing page builder
-
-- **Legal Compliance:** Terms & Conditions, Privacy Policy, and FAQ modals- [Development Notes](#-development-notes)    extends: [
-
-
-
----      // Other configs...
-
-
-
-## 🛠 Tech Stack---
-
-
-
-| Technology | Version | Purpose |      // Remove tseslint.configs.recommended and replace with this
-
-|------------|---------|---------|
-
-| **React** | 18.3.1 | UI component library with hooks and context |## 🛠 Tech Stack      tseslint.configs.recommendedTypeChecked,
-
-| **TypeScript** | 5.8.3 | Type-safe development with strict mode |
-
-| **Vite** | 7.1.7 | Fast build tool and dev server with HMR |      // Alternatively, use this for stricter rules
-
-| **React Router** | 7.9.4 | Client-side routing with nested routes |
-
-| **Framer Motion** | 12.23.24 | Smooth animations and transitions || Technology | Version | Purpose |      tseslint.configs.strictTypeChecked,
-
-| **Stripe.js** | 8.0.0 | Payment processing UI |
-
-| **React Stripe Elements** | 5.2.0 | Stripe payment components ||------------|---------|---------|      // Optionally, add this for stylistic rules
-
-| **Chart.js** | 4.4.0 | Sales analytics visualization |
-
-| **React Chart.js 2** | 5.2.0 | React wrapper for Chart.js || **React** | 18.3.1 | UI component library |      tseslint.configs.stylisticTypeChecked,
-
-| **Mantine Core** | 8.3.5 | UI component library |
-
-| **Mantine Tiptap** | 8.3.5 | Rich text editor wrapper || **TypeScript** | 5.8.3 | Type-safe development |
-
-| **Tiptap** | 3.7.2+ | Extensible text editor framework |
-
-| **DOMPurify** | 3.0.6 | XSS protection for HTML content || **Vite** | 7.1.7 | Fast build tool and dev server |      // Other configs...
-
-| **React Hot Toast** | 2.6.0 | User notifications |
-
-| **React Icons** | 5.5.0 | Icon library (Feather, Material, etc.) || **React Router** | 7.9.4 | Client-side routing |    ],
-
-| **Tabler Icons** | 3.35.0 | Additional icon set |
-
-| **React Lazy Load Image** | 1.6.2 | Performance-optimized image loading || **Framer Motion** | 12.23.24 | Smooth animations and transitions |    languageOptions: {
-
-| **zxcvbn** | 4.4.2 | Password strength validation |
-
-| **Stripe.js** | 8.0.0 | Payment processing UI |      parserOptions: {
+- [Troubleshooting](#-troubleshooting)
 
 ---
 
-| **React Stripe Elements** | 5.2.0 | Stripe payment components |        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+## 🎯 Overview
+
+DrinkAll's frontend is a sophisticated React single-page application that delivers a premium shopping experience for alcoholic and non-alcoholic beverages. The application features a luxury glass-morphism design language with golden accents (#d4af37), smooth animations powered by Framer Motion, and responsive layouts optimized for both desktop and mobile devices.
+
+### Key Highlights
+
+- **Premium Design:** Glass-morphism UI with backdrop blur effects and metallic gold accents
+- **Type Safety:** Built with TypeScript 5.8 with strict mode for robust code
+- **Fast Development:** Vite 7 provides instant HMR and lightning-fast builds
+- **Smooth Animations:** Framer Motion for page transitions and entrance effects
+- **Secure Payments:** Stripe Elements integration with PCI DSS compliance
+- **Real-time Tracking:** AfterShip integration for shipment status updates
+- **Rich Content:** Tiptap rich text editor for blog posts with image uploads
+- **Admin Tools:** Comprehensive dashboard with Chart.js analytics and landing page builder
+- **Legal Compliance:** Terms & Conditions, Privacy Policy, and FAQ modals
+
+---
+
+## 🛠 Tech Stack
+
+| Technology | Version | Purpose |
+|------------|---------|---------|
+| **React** | 18.3.1 | UI component library with hooks and context |
+| **TypeScript** | 5.8.3 | Type-safe development with strict mode |
+| **Vite** | 7.1.7 | Fast build tool and dev server with HMR |
+| **React Router** | 7.9.4 | Client-side routing with nested routes |
+| **Framer Motion** | 12.23.24 | Smooth animations and transitions |
+| **Stripe.js** | 8.0.0 | Payment processing UI |
+| **React Stripe Elements** | 5.2.0 | Stripe payment components |
+| **Chart.js** | 4.4.0 | Sales analytics visualization |
+| **React Chart.js 2** | 5.2.0 | React wrapper for Chart.js |
+| **Mantine Core** | 8.3.5 | UI component library |
+| **Mantine Tiptap** | 8.3.5 | Rich text editor wrapper |
+| **Tiptap** | 3.7.2+ | Extensible text editor framework |
+| **DOMPurify** | 3.0.6 | XSS protection for HTML content |
+| **React Hot Toast** | 2.6.0 | User notifications |
+| **React Icons** | 5.5.0 | Icon library (Feather, Material, etc.) |
+| **Tabler Icons** | 3.35.0 | Additional icon set |
+| **React Lazy Load Image** | 1.6.2 | Performance-optimized image loading |
+| **zxcvbn** | 4.4.2 | Password strength validation |
+
+---
 
 ## ✨ Features
 
-| **Chart.js** | 4.4.0 | Sales analytics visualization |        tsconfigRootDir: import.meta.dirname,
-
 ### Customer Features
 
-| **React Chart.js 2** | 5.2.0 | React wrapper for Chart.js |      },
-
 - **Product Catalog:** Browse products by category (beer, wine, spirits, non-alcoholic)
-
-- **Product Details:** Individual product pages with images, descriptions, ratings, and reviews| **Mantine Core** | 8.3.5 | UI component library |      // other options...
-
+- **Product Details:** Individual product pages with images, descriptions, ratings, and reviews
 - **Shopping Cart:** Add/remove items, adjust quantities, real-time price calculation
-
-- **Secure Checkout:** Stripe payment integration with Cash on Delivery option| **Mantine Tiptap** | 8.3.5 | Rich text editor |    },
-
+- **Secure Checkout:** Stripe payment integration with Cash on Delivery option
 - **User Authentication:** JWT-based login/register with email verification (24h expiry)
-
-- **Order History:** View past purchases with tracking links and Stripe receipts| **Tiptap** | 3.7.2+ | Extensible text editor framework |  },
-
+- **Order History:** View past purchases with tracking links and Stripe receipts
 - **Product Reviews:** 5-star rating system with written reviews (post-delivery only)
-
-- **Shipment Tracking:** Real-time AfterShip tracking in purchases dashboard| **DOMPurify** | 3.0.6 | XSS protection for HTML content |])
-
+- **Shipment Tracking:** Real-time AfterShip tracking in purchases dashboard
 - **Blog System:** View, create, like/dislike, and comment on blog posts
-
-  - Rich text editor with image uploads| **React Hot Toast** | 2.6.0 | User notifications |```
-
+  - Rich text editor with image uploads
   - Recipe posts with ingredient lists
-
-  - Product review posts| **React Icons** | 5.5.0 | Icon library |
-
+  - Product review posts
   - Social engagement (likes, dislikes, comments)
-
-- **Mini-Game:** Interactive browser-based game for customer engagement| **Tabler Icons** | 3.35.0 | Additional icon set |## Fixing native Rollup optional dependency errors
-
+- **Mini-Game:** Interactive browser-based game for customer engagement
 - **Legal Modals:** Terms & Conditions (850+ lines), Privacy Policy (470+ lines), FAQ (26 questions)
+- **Responsive Design:** Mobile-optimized with glass-morphism UI
 
-- **Responsive Design:** Mobile-optimized with glass-morphism UI| **React Lazy Load Image** | 1.6.2 | Performance-optimized image loading |
-
-
-
-### Admin Features| **zxcvbn** | 4.4.2 | Password strength validation |If you see an error like "Cannot find module @rollup/rollup-linux-x64-gnu" during `npm install` or when building on your machine or on Vercel, npm may have attempted to install optional native bindings for Rollup. A simple workaround is to disable optional dependencies for the client install.
-
-
+### Admin Features
 
 - **Dashboard Analytics:**
-
   - Sales statistics with Chart.js line graph
-
-  - Date range filtering for transaction analysis---Recommended steps (PowerShell):
-
+  - Date range filtering for transaction analysis
   - Total Sales, Order Count, Average Order Value metrics
-
   - Transaction table with Stripe metadata
 
 - **Product Management:**
-
-  - Full CRUD operations with Cloudinary image hosting## ✨ Features```powershell
-
+  - Full CRUD operations with Cloudinary image hosting
   - AI-powered background removal for product photos
-
-  - Featured products system with custom ordering# from the project root (drink-all)
-
+  - Featured products system with custom ordering
   - Category management and stock tracking
-
-  - Inline editing with modal forms### Customer FeaturesRemove-Item -Recurse -Force node_modules
+  - Inline editing with modal forms
 
 - **Order Management:**
-
-  - View all orders with advanced filtering- **Product Catalog**: Browse products by category (beer, wine, spirits, non-alcoholic)Remove-Item -Force package-lock.json
-
+  - View all orders with advanced filtering
   - Process orders (Pending → Processing → Shipped)
-
-  - Create AfterShip tracking directly from admin panel- **Product Details**: Individual product pages with images, descriptions, and reviews# ensure .npmrc contains `optional=false` (this repo includes it)
-
+  - Create AfterShip tracking directly from admin panel
   - Order detail view with customer info
-
-  - Re-evaluate orders to recalculate totals- **Shopping Cart**: Add/remove items, adjust quantities, real-time price calculationnpm install
+  - Re-evaluate orders to recalculate totals
 
 - **Landing Page Builder:**
-
-  - Drag-and-drop interface for section management- **Secure Checkout**: Stripe payment integration with Cash on Delivery option```
-
+  - Drag-and-drop interface for section management
   - 15+ pre-built components (Hero, Gallery, Testimonials, etc.)
-
-  - Live preview with real-time changes- **User Authentication**: JWT-based login/register with email verification
-
+  - Live preview with real-time changes
   - Advanced styling controls (backgrounds, shadows, filters)
-
-  - Animation system with triggers and delays- **Order History**: View past purchases with tracking and receiptsThis will skip optional native install attempts and avoid the rollup native module error. On CI (Vercel) you can also configure the build to run `npm ci` in a clean environment with the repository's `.npmrc` in place.
-
+  - Animation system with triggers and delays
   - Layout controls (flex, grid, absolute positioning)
 
-- **Blog Management:**- **Product Reviews**: 5-star rating system (post-delivery only)You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
+- **Blog Management:**
   - View all blogs with user attribution
-
-  - Delete inappropriate content- **Shipment Tracking**: Real-time AfterShip tracking integration
-
+  - Delete inappropriate content
   - Monitor comments and engagement
-
-- **Blog**: Content management with rich text editor```js
 
 ### Design Features
 
-- **Mini-Game**: Interactive game for user engagement// eslint.config.js
-
 - **Glass Morphism:** Premium luxury aesthetic with backdrop blur
-
-- **Golden Accents:** Metallic gold (#d4af37) theme throughoutimport reactX from 'eslint-plugin-react-x'
-
+- **Golden Accents:** Metallic gold (#d4af37) theme throughout
 - **Smooth Animations:** Framer Motion entrance/exit effects
-
-- **Custom Scrollbars:** Gold-themed scrollbars### Admin Featuresimport reactDom from 'eslint-plugin-react-dom'
-
+- **Custom Scrollbars:** Gold-themed scrollbars
 - **Custom Checkbox:** Premium checkbox design for Terms acceptance
-
-- **Responsive Design:** Mobile-first with 1024px breakpoint- **Dashboard**: Sales analytics with Chart.js visualizations
-
+- **Responsive Design:** Mobile-first with 1024px breakpoint
 - **Lazy Loading:** Optimized image loading for performance
 
-- **Product Management**: Create, update, delete products with image uploadexport default defineConfig([
-
 ---
-
-- **Background Removal**: AI-powered Cloudinary background removal  globalIgnores(['dist']),
 
 ## 🚀 Getting Started
 
-- **Order Management**: Process and ship orders with status tracking  {
-
 ### Prerequisites
 
-- **Featured Products**: Set and reorder homepage featured products    files: ['**/*.{ts,tsx}'],
-
 - **Node.js** v18+ ([Download](https://nodejs.org/))
-
-- **npm** v9+ (comes with Node.js)- **Sales Reports**: Date-range filtering with transaction breakdowns    extends: [
-
+- **npm** v9+ (comes with Node.js)
 - Running backend server (see [backend README](../backend/README.md))
-
-- **Shipment Creation**: Direct AfterShip tracking creation      // Other configs...
 
 ### Installation
 
-      // Enable lint rules for React
-
 ```powershell
-
-# Navigate to frontend directory### Design Features      reactX.configs['recommended-typescript'],
-
+# Navigate to frontend directory
 cd drink-all
 
-- **Glass Morphism**: Premium luxury aesthetic with backdrop blur      // Enable lint rules for React DOM
-
 # Install dependencies
-
-npm install- **Golden Accents**: Metallic gold (#d4af37) theme throughout      reactDom.configs.recommended,
-
+npm install
 ```
-
-- **Smooth Animations**: Framer Motion entrance/exit effects    ],
 
 ### Running Development Server
 
-- **Custom Scrollbars**: Gold-themed scrollbars    languageOptions: {
-
 ```powershell
-
-npm run dev- **Responsive Design**: Mobile-first with 1024px breakpoint      parserOptions: {
-
+npm run dev
 # Runs on http://localhost:5173
-
-# Vite HMR provides instant updates- **Lazy Loading**: Optimized image loading for performance        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-
+# Vite HMR provides instant updates
 ```
-
-        tsconfigRootDir: import.meta.dirname,
 
 ### Building for Production
 
----      },
-
 ```powershell
-
-npm run build      // other options...
-
+npm run build
 # Outputs to dist/
-
-# TypeScript compilation + Vite bundling## 🚀 Getting Started    },
-
+# TypeScript compilation + Vite bundling
 ```
-
-  },
 
 ### Preview Production Build
 
-### Prerequisites])
-
 ```powershell
-
-npm run preview```
-
+npm run preview
 # Preview production build locally
-
-```- **Node.js** v18+ ([Download](https://nodejs.org/))
-
-- **npm** v9+ (comes with Node.js)
-
----- Running backend server (see [backend README](../backend/README.md))
-
-
-
-## 📁 Project Structure### Installation
-
-
-
-``````powershell
-
-drink-all/# Navigate to frontend directory
-
-├── src/cd drink-all
-
-│   ├── main.tsx                  # React entry point
-
-│   ├── App.tsx                   # Route configuration# Install dependencies
-
-│   ├── App.css                   # Global app stylesnpm install
-
-│   ├── index.css                 # Base CSS and resets```
-
-│   │
-
-│   ├── pages/                    # Main application pages### Running Development Server
-
-│   │   ├── LandingPage.tsx       # Homepage with featured products
-
-│   │   ├── ShopPage.tsx          # Product catalog with filters```powershell
-
-│   │   ├── ProductPage.tsx       # Individual product view (/product/:id)npm run dev
-
-│   │   ├── CartPage.tsx          # Shopping cart# Runs on http://localhost:5173
-
-│   │   ├── CheckoutPage.tsx      # Payment & shipping form```
-
-│   │   ├── ThankYouPage.tsx      # Order confirmation
-
-│   │   ├── PurchasesPage.tsx     # Order history with tracking### Building for Production
-
-│   │   ├── BlogPage.tsx          # Blog posts with rich editor
-
-│   │   ├── MiniGame.tsx          # Interactive mini-game```powershell
-
-│   │   └── TermsPage.tsx         # Standalone Terms & Conditionsnpm run build
-
-│   │# Outputs to dist/
-
-│   ├── admin/                    # Admin panel (role-protected)```
-
-│   │   ├── AdminLayout.tsx       # Admin route wrapper
-
-│   │   ├── AdminDashboard.tsx    # Analytics overview### Preview Production Build
-
-│   │   ├── AdminProducts.tsx     # Product management table
-
-│   │   ├── AdminOrders.tsx       # Order management table```powershell
-
-│   │   ├── AdminOrderDetail.tsx  # Order details viewnpm run preview
-
-│   │   ├── AdminLanding.tsx      # Landing page builder```
-
-│   │   ├── ProductModal.tsx      # Product CRUD modal
-
-│   │   ├── ShipModal.tsx         # Shipment creation modal---
-
-│   │   ├── SalesChart.tsx        # Chart.js integration
-
-│   │   ├── GlobalHeaderAdmin.tsx # Admin navigation## 📁 Project Structure
-
-│   │   └── components/           # Landing page builder components
-
-│   │       ├── ComponentChooser.tsx   # Component selection modal```
-
-│   │       ├── DynamicComponent.tsx   # Component rendererdrink-all/
-
-│   │       ├── SectionEditor.tsx      # Section properties editor├── src/
-
-│   │       ├── GenericEditor.tsx      # Component properties panel│   ├── main.tsx                  # React entry point
-
-│   │       ├── QuickEditor.tsx        # Inline component editor│   ├── App.tsx                   # Route configuration
-
-│   │       ├── TemplateChooser.tsx    # Section templates│   ├── App.css                   # Global app styles
-
-│   │       ├── WineShopTemplates.tsx  # Pre-built templates│   ├── index.css                 # Base CSS and resets
-
-│   │       ├── ColorWithAlpha.tsx     # Color picker with opacity│   │
-
-│   │       └── registry/              # Component type registry│   ├── pages/                    # Main application pages
-
-│   │           └── registry.tsx       # All component definitions│   │   ├── LandingPage.tsx       # Homepage with featured products
-
-│   ││   │   ├── ShopPage.tsx          # Product catalog with filters
-
-│   ├── components/               # Reusable UI components│   │   ├── ProductPage.tsx       # Individual product view (/product/:id)
-
-│   │   ├── GlobalHeader.tsx      # Main navigation bar│   │   ├── CartPage.tsx          # Shopping cart
-
-│   │   ├── GlobalFooter.tsx      # Footer with links│   │   ├── CheckoutPage.tsx      # Payment & shipping form
-
-│   │   ├── ProductModal.tsx      # Product quick view modal│   │   ├── ThankYouPage.tsx      # Order confirmation
-
-│   │   ├── RatingModal.tsx       # Product review submission│   │   ├── PurchasesPage.tsx     # Order history with tracking
-
-│   │   ├── InfoModal.tsx         # General purpose modal│   │   ├── BlogPage.tsx          # Blog posts with rich editor
-
-│   │   ├── TermsModal.tsx        # Terms & Conditions modal (850+ lines)│   │   └── MiniGame.tsx          # Interactive mini-game
-
-│   │   ├── PrivacyModal.tsx      # Privacy Policy modal (470+ lines)│   │
-
-│   │   ├── FAQModal.tsx          # FAQ accordion modal (26 questions)│   ├── admin/                    # Admin panel (role-protected)
-
-│   │   ├── BlogRichTextEditor.tsx # Tiptap rich text editor│   │   ├── AdminLayout.tsx       # Admin route wrapper
-
-│   │   ├── SafeContent.tsx       # DOMPurify wrapper for safe HTML│   │   ├── AdminDashboard.tsx    # Analytics overview
-
-│   │   ├── Skeleton.tsx          # Loading skeleton screens│   │   ├── AdminProducts.tsx     # Product management table
-
-│   │   └── components.css        # Component-specific styles│   │   ├── AdminOrders.tsx       # Order management table
-
-│   ││   │   ├── AdminOrderDetail.tsx  # Order details view
-
-│   ├── styles/                   # Page-specific stylesheets│   │   ├── ProductModal.tsx      # Product CRUD modal
-
-│   │   ├── landingPage.css       # Hero, featured products, animations│   │   ├── ShipModal.tsx         # Shipment creation modal
-
-│   │   ├── shop.css              # Product grid, filters, glass-morphism│   │   ├── SalesChart.tsx        # Chart.js integration
-
-│   │   ├── cart.css              # Cart table, summary panel│   │   └── GlobalHeaderAdmin.tsx # Admin navigation
-
-│   │   ├── checkout.css          # Stripe Elements, form layout│   │
-
-│   │   ├── purchases.css         # Order cards, tracking badges│   ├── components/               # Reusable components
-
-│   │   ├── blog.css              # Blog feed, post cards, comments│   │   ├── GlobalHeader.tsx      # Main navigation bar
-
-│   │   ├── miniGame.css          # Game canvas & controls│   │   ├── GlobalFooter.tsx      # Footer
-
-│   │   ├── admin.css             # Admin layout & base styles│   │   ├── ProductModal.tsx      # Product quick view modal
-
-│   │   ├── admin-dashboard.css   # Dashboard grid & charts│   │   ├── RatingModal.tsx       # Product review submission
-
-│   │   ├── admin-orders.css      # Order table & modals│   │   ├── InfoModal.tsx         # General purpose modal
-
-│   │   ├── admin-products.css    # Product table & forms│   │   ├── SafeContent.tsx       # XSS-safe HTML renderer
-
-│   │   ├── admin-controls.css    # Landing page builder UI│   │   ├── Skeleton.tsx          # Loading placeholders
-
-│   │   ├── dynamic-section.css   # Rendered section styles│   │   └── BlogRichTextEditor.tsx # Tiptap rich text editor
-
-│   │   ├── component-editors.css # Editor panel styles│   │
-
-│   │   ├── ProductForm.css       # Product modal form│   ├── styles/                   # CSS modules & stylesheets
-
-│   │   ├── terms-modal.css       # Legal modals (Terms, Privacy, FAQ)│   │   ├── landingPage.css       # Homepage styles
-
-│   │   └── animations.css        # Framer Motion keyframes│   │   ├── shop.css              # Product/shop luxury styles
-
-│   ││   │   ├── cart.css              # Cart page styles
-
-│   ├── utils/                    # Helper functions & utilities│   │   ├── checkout.css          # Checkout page styles
-
-│   │   ├── apiService.ts         # Fetch wrapper with auto token refresh│   │   ├── purchases.css         # Order history styles
-
-│   │   ├── cartContext.tsx       # React Context for cart state│   │   ├── blog.css              # Blog page styles
-
-│   │   └── ProtectedLayout.tsx   # Higher-order component for auth│   │   ├── miniGame.css          # Mini-game styles
-
-│   ││   │   ├── admin.css             # Admin panel base styles
-
-│   └── assets/│   │   ├── admin-dashboard.css   # Dashboard specific styles
-
-│       └── images/│   │   ├── admin-products.css    # Product management styles
-
-│           └── Drink-all-Yellow.png  # Logo│   │   ├── admin-orders.css      # Order management styles
-
-││   │   ├── animations.css        # Animation utilities
-
-├── public/                       # Static assets (served at root)│   │   └── component-*.css       # Component-specific styles
-
-├── index.html                    # Entry HTML│   │
-
-├── vite.config.ts                # Vite configuration│   ├── utils/                    # Helper functions
-
-├── tsconfig.json                 # TypeScript config│   │   ├── api.ts                # API fetch wrappers
-
-├── tsconfig.app.json             # App-specific TS config│   │   └── auth.ts               # Token management utilities
-
-├── tsconfig.node.json            # Node-specific TS config│   │
-
-├── eslint.config.js              # ESLint configuration│   └── assets/                   # Static assets
-
-├── vercel.json                   # Vercel deployment config│       └── images/               # Image files
-
-├── package.json                  # Dependencies and scripts│
-
-└── README.md                     # This file├── public/                       # Static public assets
-
-```├── index.html                    # Entry HTML
-
-├── vite.config.ts                # Vite configuration
-
----├── tsconfig.json                 # TypeScript config
-
-├── tsconfig.app.json             # App-specific TS config
-
-## 🎨 Design System├── tsconfig.node.json            # Node-specific TS config
-
-├── eslint.config.js              # ESLint configuration
-
-### Luxury Glass Morphism Aesthetic├── vercel.json                   # Vercel deployment config
-
-├── package.json                  # Dependencies and scripts
-
-The entire UI follows a premium design language inspired by luxury brands with a modern twist.└── README.md                     # This file
-
 ```
 
-#### Color Palette
+---
+
+## 📁 Project Structure
+
+```
+drink-all/
+├── src/
+│   ├── main.tsx                  # React entry point
+│   ├── App.tsx                   # Route configuration
+│   ├── App.css                   # Global app styles
+│   ├── index.css                 # Base CSS and resets
+│   │
+│   ├── pages/                    # Main application pages
+│   │   ├── LandingPage.tsx       # Homepage with featured products
+│   │   ├── ShopPage.tsx          # Product catalog with filters
+│   │   ├── ProductPage.tsx       # Individual product view (/product/:id)
+│   │   ├── CartPage.tsx          # Shopping cart
+│   │   ├── CheckoutPage.tsx      # Payment & shipping form
+│   │   ├── ThankYouPage.tsx      # Order confirmation
+│   │   ├── PurchasesPage.tsx     # Order history with tracking
+│   │   ├── BlogPage.tsx          # Blog posts with rich editor
+│   │   ├── MiniGame.tsx          # Interactive mini-game
+│   │   └── TermsPage.tsx         # Standalone Terms & Conditions
+│   │
+│   ├── admin/                    # Admin panel (role-protected)
+│   │   ├── AdminLayout.tsx       # Admin route wrapper
+│   │   ├── AdminDashboard.tsx    # Analytics overview
+│   │   ├── AdminProducts.tsx     # Product management table
+│   │   ├── AdminOrders.tsx       # Order management table
+│   │   ├── AdminOrderDetail.tsx  # Order details view
+│   │   ├── AdminLanding.tsx      # Landing page builder
+│   │   ├── ProductModal.tsx      # Product CRUD modal
+│   │   ├── ShipModal.tsx         # Shipment creation modal
+│   │   ├── SalesChart.tsx        # Chart.js integration
+│   │   ├── GlobalHeaderAdmin.tsx # Admin navigation
+│   │   └── components/           # Landing page builder components
+│   │       ├── ComponentChooser.tsx   # Component selection modal
+│   │       ├── DynamicComponent.tsx   # Component renderer
+│   │       ├── SectionEditor.tsx      # Section properties editor
+│   │       ├── GenericEditor.tsx      # Component properties panel
+│   │       ├── QuickEditor.tsx        # Inline component editor
+│   │       ├── TemplateChooser.tsx    # Section templates
+│   │       ├── WineShopTemplates.tsx  # Pre-built templates
+│   │       ├── ColorWithAlpha.tsx     # Color picker with opacity
+│   │       └── registry/              # Component type registry
+│   │           └── registry.tsx       # All component definitions
+│   │
+│   ├── components/               # Reusable UI components
+│   │   ├── GlobalHeader.tsx      # Main navigation bar
+│   │   ├── GlobalFooter.tsx      # Footer with links
+│   │   ├── ProductModal.tsx      # Product quick view modal
+│   │   ├── RatingModal.tsx       # Product review submission
+│   │   ├── InfoModal.tsx         # General purpose modal
+│   │   ├── TermsModal.tsx        # Terms & Conditions modal (850+ lines)
+│   │   ├── PrivacyModal.tsx      # Privacy Policy modal (470+ lines)
+│   │   ├── FAQModal.tsx          # FAQ accordion modal (26 questions)
+│   │   ├── BlogRichTextEditor.tsx # Tiptap rich text editor
+│   │   ├── SafeContent.tsx       # DOMPurify wrapper for safe HTML
+│   │   ├── Skeleton.tsx          # Loading skeleton screens
+│   │   └── components.css        # Component-specific styles
+│   │
+│   ├── styles/                   # Page-specific stylesheets
+│   │   ├── landingPage.css       # Hero, featured products, animations
+│   │   ├── shop.css              # Product grid, filters, glass-morphism
+│   │   ├── cart.css              # Cart table, summary panel
+│   │   ├── checkout.css          # Stripe Elements, form layout
+│   │   ├── purchases.css         # Order cards, tracking badges
+│   │   ├── blog.css              # Blog feed, post cards, comments
+│   │   ├── miniGame.css          # Game canvas & controls
+│   │   ├── admin.css             # Admin layout & base styles
+│   │   ├── admin-dashboard.css   # Dashboard grid & charts
+│   │   ├── admin-orders.css      # Order table & modals
+│   │   ├── admin-products.css    # Product table & forms
+│   │   ├── admin-controls.css    # Landing page builder UI
+│   │   ├── dynamic-section.css   # Rendered section styles
+│   │   ├── component-editors.css # Editor panel styles
+│   │   ├── ProductForm.css       # Product modal form
+│   │   ├── terms-modal.css       # Legal modals (Terms, Privacy, FAQ)
+│   │   └── animations.css        # Framer Motion keyframes
+│   │
+│   ├── utils/                    # Helper functions & utilities
+│   │   ├── apiService.ts         # Fetch wrapper with auto token refresh
+│   │   ├── cartContext.tsx       # React Context for cart state
+│   │   └── ProtectedLayout.tsx   # Higher-order component for auth
+│   │
+│   └── assets/
+│       └── images/
+│           └── Drink-all-Yellow.png  # Logo
+│
+├── public/                       # Static assets (served at root)
+├── index.html                    # Entry HTML
+├── vite.config.ts                # Vite configuration
+├── tsconfig.json                 # TypeScript config
+├── tsconfig.app.json             # App-specific TS config
+├── tsconfig.node.json            # Node-specific TS config
+├── eslint.config.js              # ESLint configuration
+├── vercel.json                   # Vercel deployment config
+├── package.json                  # Dependencies and scripts
+└── README.md                     # This file
+```
 
 ---
+
+## 🎨 Design System
+
+### Luxury Glass Morphism Aesthetic
+
+The entire UI follows a premium design language inspired by luxury brands with a modern twist.
+
+#### Color Palette
 
 - **Primary Gold:** `#d4af37` (metallic gold for CTAs, accents, borders)
-
-- **Darker Gold:** `#b8941f` (hover states, gradients)## 🎨 Design System
-
+- **Darker Gold:** `#b8941f` (hover states, gradients)
 - **Glass Backgrounds:** `rgba(255, 255, 255, 0.05)` to `rgba(255, 255, 255, 0.15)`
-
-- **Dark Overlays:** `rgba(0, 0, 0, 0.3)` to `rgba(0, 0, 0, 0.7)`### Luxury Glass Morphism Aesthetic
-
+- **Dark Overlays:** `rgba(0, 0, 0, 0.3)` to `rgba(0, 0, 0, 0.7)`
 - **Text Primary:** `#ffffff` (white)
-
-- **Text Secondary:** `rgba(255, 255, 255, 0.8)` (slightly transparent white)The entire UI follows a premium design language:
-
+- **Text Secondary:** `rgba(255, 255, 255, 0.8)` (slightly transparent white)
 - **Text Tertiary:** `rgba(255, 255, 255, 0.6)` (more transparent for hints)
 
-#### Color Palette
+#### Effects
 
-#### Effects- **Primary Gold:** `#d4af37` (metallic gold for CTAs, accents, borders)
-
-- **Glass Backgrounds:** `rgba(255, 255, 255, 0.05)` to `rgba(255, 255, 255, 0.15)`
-
-- **Backdrop Blur:** `backdrop-filter: blur(10px)` on glass containers- **Dark Overlays:** `rgba(0, 0, 0, 0.3)` to `rgba(0, 0, 0, 0.7)`
-
-- **Box Shadows:** Multiple layered shadows for depth- **Text:** `#ffffff` (primary), `rgba(255, 255, 255, 0.8)` (secondary)
-
+- **Backdrop Blur:** `backdrop-filter: blur(10px)` on glass containers
+- **Box Shadows:** Multiple layered shadows for depth
   ```css
-
-  box-shadow: #### Effects
-
-    0 8px 32px rgba(0, 0, 0, 0.3),- **Backdrop Blur:** `backdrop-filter: blur(10px)` on glass containers
-
-    0 4px 16px rgba(212, 175, 55, 0.1);- **Box Shadows:** Multiple layered shadows for depth
-
-  ```- **Borders:** Semi-transparent white borders with golden accents
-
-- **Borders:** Semi-transparent white borders with golden accents- **Gradients:** Subtle radial/linear gradients on backgrounds
-
+  box-shadow: 
+    0 8px 32px rgba(0, 0, 0, 0.3),
+    0 4px 16px rgba(212, 175, 55, 0.1);
+  ```
+- **Borders:** Semi-transparent white borders with golden accents
   ```css
-
-  border: 1px solid rgba(255, 255, 255, 0.1);#### Typography
-
-  border-bottom: 2px solid rgba(212, 175, 55, 0.3);- **Font Family:** System fonts with fallbacks
-
-  ```- **Headings:** Bold, uppercase for emphasis
-
-- **Gradients:** Subtle radial/linear gradients on backgrounds- **Body:** Regular weight with adequate line-height
-
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 2px solid rgba(212, 175, 55, 0.3);
+  ```
+- **Gradients:** Subtle radial/linear gradients on backgrounds
   ```css
-
-  background: linear-gradient(135deg, rgba(212,175,55,0.1), transparent);#### Animations (Framer Motion)
-
-  ```- **Page Transitions:** Fade in with slide effects
-
-- **Hover States:** Scale and glow transformations
-
-#### Typography- **Entrance Effects:** Staggered animations for lists
-
-- **Loading States:** Skeleton placeholders with shimmer
-
-- **Font Family:** System fonts with fallbacks
-
-  ```css#### Custom Scrollbars
-
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;```css
-
-  ```::-webkit-scrollbar {
-
-- **Headings:** Bold, uppercase for emphasis  width: 10px;
-
-- **Body:** Regular weight with adequate line-height (1.6-1.8)}
-
-- **Size Scale:** 14px (small), 16px (body), 18px (large), 24px (headings)::-webkit-scrollbar-track {
-
-  background: rgba(0, 0, 0, 0.3);
-
-#### Animations (Framer Motion)}
-
-::-webkit-scrollbar-thumb {
-
-- **Page Transitions:** Fade in with slide effects  background: linear-gradient(180deg, #d4af37, #aa8929);
-
-  ```tsx  border-radius: 5px;
-
-  initial={{ opacity: 0, y: 20 }}}
-
-  animate={{ opacity: 1, y: 0 }}```
-
-  exit={{ opacity: 0, y: -20 }}
-
-  ```#### Responsive Breakpoints
-
-- **Hover States:** Scale and glow transformations- **Mobile:** < 1024px (vertical stack, touch-optimized)
-
-  ```css- **Desktop:** ≥ 1024px (grid layouts, hover effects)
-
-  transform: scale(1.02);
-
-  box-shadow: 0 0 20px rgba(212, 175, 55, 0.4);---
-
+  background: linear-gradient(135deg, rgba(212,175,55,0.1), transparent);
   ```
 
-- **Entrance Effects:** Staggered animations for lists## 📄 Key Pages & Components
+#### Typography
 
+- **Font Family:** System fonts with fallbacks
+  ```css
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+  ```
+- **Headings:** Bold, uppercase for emphasis
+- **Body:** Regular weight with adequate line-height (1.6-1.8)
+- **Size Scale:** 14px (small), 16px (body), 18px (large), 24px (headings)
+
+#### Animations (Framer Motion)
+
+- **Page Transitions:** Fade in with slide effects
+  ```tsx
+  initial={{ opacity: 0, y: 20 }}
+  animate={{ opacity: 1, y: 0 }}
+  exit={{ opacity: 0, y: -20 }}
+  ```
+- **Hover States:** Scale and glow transformations
+  ```css
+  transform: scale(1.02);
+  box-shadow: 0 0 20px rgba(212, 175, 55, 0.4);
+  ```
+- **Entrance Effects:** Staggered animations for lists
 - **Loading States:** Skeleton placeholders with shimmer animation
 
-### LandingPage
+#### Custom Scrollbars
 
-#### Custom Scrollbars- Hero section with call-to-action
-
-- Featured products carousel
-
-```css- Category sections (beer, wine, spirits, non-alcoholic)
-
-::-webkit-scrollbar {- About section
-
-  width: 10px;- Footer with links
-
+```css
+::-webkit-scrollbar {
+  width: 10px;
 }
 
-::-webkit-scrollbar-track {### ShopPage
-
-  background: rgba(0, 0, 0, 0.3);- Category filter buttons
-
-  border-radius: 5px;- Product grid with lazy-loaded images
-
-}- Product cards with hover effects
-
-::-webkit-scrollbar-thumb {- "View Details" triggers ProductModal
-
-  background: linear-gradient(180deg, #d4af37, #aa8929);- Real-time cart badge updates
-
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.3);
   border-radius: 5px;
+}
 
-}### ProductPage (`/product/:id`)
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #d4af37, #aa8929);
+  border-radius: 5px;
+}
 
-::-webkit-scrollbar-thumb:hover {**Desktop Layout:**
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #e5c158, #b8941f);
+}
+```
 
-  background: linear-gradient(180deg, #e5c158, #b8941f);- Large product image (left)
+#### Responsive Breakpoints
 
-}- Details panel (right): name, description, price, stock, add to cart
-
-```- Review section (bottom): vertical layout with golden star containers
-
-
-
-#### Responsive Breakpoints**Mobile Layout:**
-
-- Fixed glass header with back button
-
-- **Mobile:** < 1024px (vertical stack, touch-optimized, larger buttons)- Product image
-
-- **Desktop:** ≥ 1024px (grid layouts, hover effects, sidebars)- Details panel
-
-- Reviews with vertical scroll
+- **Mobile:** < 1024px (vertical stack, touch-optimized, larger buttons)
+- **Desktop:** ≥ 1024px (grid layouts, hover effects, sidebars)
 
 ---
-
-**Animations:** Framer Motion entrance effects, staggered review cards
 
 ## 📄 Key Pages & Components
 
-### CartPage
+### LandingPage (`/`)
 
-### LandingPage (`/`)- Itemized list with product images
-
-- Quantity controls (increment/decrement)
-
-**Features:**- Remove item buttons
-
-- Hero section with animated call-to-action- Subtotal calculation
-
-- Featured products carousel with horizontal scroll- Checkout button
-
+**Features:**
+- Hero section with animated call-to-action
+- Featured products carousel with horizontal scroll
 - Category sections (beer, wine, spirits, non-alcoholic)
+- About section
+- Footer with legal links and contact info
 
-- About section### CheckoutPage
+**Animations:**
+- Hero text fades in from bottom
+- Products slide in with stagger effect
+- Parallax scrolling on background
 
-- Footer with legal links and contact info- **Stripe Elements:** Card input with validation
+### ShopPage (`/shop`)
 
-- **Region Selector:** Luzon/Visayas/Mindanao dropdown
-
-**Animations:**- **Shipping Fee Display:** Auto-calculated based on region
-
-- Hero text fades in from bottom- **Delivery Date Picker**
-
-- Products slide in with stagger effect- **Payment Method Toggle:** Card vs Cash on Delivery
-
-- Parallax scrolling on background- **Age Verification:** Alert if user is under 18 and cart has alcohol
-
-
-
-### ShopPage (`/shop`)### PurchasesPage
-
-- Order list with status badges
-
-**Features:**- Order details accordion
-
-- Category filter buttons (All, Beer, Wine, Spirits, Non-Alcoholic)- Track shipment button (links to AfterShip)
-
-- Product grid with lazy-loaded images- Receipt download (Stripe receipt URL)
-
-- Product cards with hover effects (lift and glow)- Rate product button (appears after delivery)
-
+**Features:**
+- Category filter buttons (All, Beer, Wine, Spirits, Non-Alcoholic)
+- Product grid with lazy-loaded images
+- Product cards with hover effects (lift and glow)
 - "View Details" triggers ProductModal
+- Real-time cart badge updates
 
-- Real-time cart badge updates### AdminDashboard
-
-- **Sales Chart:** Line graph with date range filter (Chart.js)
-
-**Layout:**- **Stats Cards:** Total Sales, Total Orders, Average Order Value
-
-- Grid: 4 columns on desktop, 2 on tablet, 1 on mobile- **Transaction Table:** All Stripe payments with metadata
-
+**Layout:**
+- Grid: 4 columns on desktop, 2 on tablet, 1 on mobile
 - Glass-morphism product cards
+- Golden borders on hover
 
-- Golden borders on hover### AdminProducts
+### ProductPage (`/product/:id`)
 
-- **Product Table:** Name, category, price, stock, actions
-
-### ProductPage (`/product/:id`)- **Create Button:** Opens ProductModal
-
-- **Edit/Delete Actions:** Inline buttons
-
-**Desktop Layout:**- **Featured Products:** Checkbox to set featured status
-
-- Large product image (left side, 50%)- **Background Removal:** AI-powered tool for product images
-
+**Desktop Layout:**
+- Large product image (left side, 50%)
 - Details panel (right side, 50%): name, description, price, stock, add to cart
+- Review section (bottom): vertical layout with golden star containers
 
-- Review section (bottom): vertical layout with golden star containers### AdminOrders
-
-- **Order Table:** User info, items, total, status
-
-**Mobile Layout:**- **Status Filter:** Dropdown to filter by order status
-
-- Fixed glass header with back button- **Actions:** Process, Ship, View Details
-
-- Product image (full width)- **ShipModal:** Create AfterShip tracking
-
+**Mobile Layout:**
+- Fixed glass header with back button
+- Product image (full width)
 - Details panel (stacked)
+- Reviews with vertical scroll
 
-- Reviews with vertical scroll---
-
-
-
-**Animations:**## 🔄 State Management
-
+**Animations:**
 - Framer Motion entrance effects
+- Staggered review cards
+- Star rating hover effects
 
-- Staggered review cards### Authentication
+### CartPage (`/cart`)
 
-- Star rating hover effects- **Access Token:** Stored in memory (component state)
-
-- **Refresh Token:** Stored in `localStorage`
-
-### CartPage (`/cart`)- **Auto-refresh:** Interceptor refreshes access token on 401 responses
-
-
-
-**Features:**### User Data
-
-- Itemized list with product images- Fetched via `/protected/dashboard` on protected routes
-
-- Quantity controls (increment/decrement buttons)- Stored in component state or context
-
-- Remove item buttons (trash icon)- Includes: user profile, role, cart, orders
-
+**Features:**
+- Itemized list with product images
+- Quantity controls (increment/decrement buttons)
+- Remove item buttons (trash icon)
 - Subtotal calculation
+- Checkout button (golden, prominent)
 
-- Checkout button (golden, prominent)### Cart
-
-- Synced with backend user cart
-
-**Edge Cases:**- Updated via API calls (`/protected/add-to-cart`, `/protected/update-cart-item`)
-
-- Empty cart state with "Continue Shopping" CTA- Badge count displayed in header
-
+**Edge Cases:**
+- Empty cart state with "Continue Shopping" CTA
 - Stock validation (disable checkout if out of stock)
 
-### Modals
+### CheckoutPage (`/checkout`)
 
-### CheckoutPage (`/checkout`)- React state (`useState`) for open/close
-
-- Props for data passing
-
-**Features:**- Conditional rendering
-
+**Features:**
 - **Stripe Elements:** Card input with real-time validation
-
-- **Region Selector:** Dropdown (Luzon/Visayas/Mindanao)---
-
+- **Region Selector:** Dropdown (Luzon/Visayas/Mindanao)
 - **Shipping Fee Display:** Auto-calculated based on region
-
-- **Delivery Date Picker:** Future dates only## 🔌 API Integration
-
+- **Delivery Date Picker:** Future dates only
 - **Payment Method Toggle:** Card vs Cash on Delivery
+- **Age Verification:** Alert if user is under 18 and cart has alcohol
 
-- **Age Verification:** Alert if user is under 18 and cart has alcohol### Base URL
-
-- **Production:** `https://backend-lively-resonance-7984.fly.dev`
-
-**Security:**- **Local:** `http://localhost:3000`
-
+**Security:**
 - Stripe handles card tokenization (PCI DSS compliant)
+- No card data stored on frontend
 
-- No card data stored on frontend### API Utility (`utils/api.ts`)
+### PurchasesPage (`/purchases`)
 
+**Features:**
+- Order list with status badges (color-coded)
+- Order details accordion (expand/collapse)
+- Track shipment button (links to AfterShip data)
+- Receipt download (Stripe receipt URL)
+- Rate product button (appears after delivery, one-time only)
 
+**Status Colors:**
+- Pending: Yellow
+- Paid: Blue
+- Processing: Purple
+- Shipped: Teal
+- Delivered: Green
+- Cancelled: Red
 
-### PurchasesPage (`/purchases`)```typescript
+### BlogPage (`/blogs`)
 
-// Example fetch with auth
-
-**Features:**const fetchWithAuth = async (endpoint: string, options?: RequestInit) => {
-
-- Order list with status badges (color-coded)  const token = localStorage.getItem('accessToken');
-
-- Order details accordion (expand/collapse)  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-
-- Track shipment button (links to AfterShip data)    ...options,
-
-- Receipt download (Stripe receipt URL)    headers: {
-
-- Rate product button (appears after delivery, one-time only)      'Content-Type': 'application/json',
-
-      'Authorization': `Bearer ${token}`,
-
-**Status Colors:**      ...options?.headers,
-
-- Pending: Yellow    },
-
-- Paid: Blue  });
-
-- Processing: Purple  
-
-- Shipped: Teal  if (response.status === 401) {
-
-- Delivered: Green    // Refresh token logic
-
-- Cancelled: Red    const newToken = await refreshAccessToken();
-
-    // Retry request with new token
-
-### BlogPage (`/blogs`)  }
-
-  
-
-**Features:**  return response.json();
-
-- Blog post feed with featured images};
-
-- Filter by post type (Review, Recipe, Other)```
-
+**Features:**
+- Blog post feed with featured images
+- Filter by post type (Review, Recipe, Other)
 - Create post button (authenticated users only)
+- Rich text editor modal (Tiptap)
+- Like/dislike buttons with counts
+- Comment section with nested replies
 
-- Rich text editor modal (Tiptap)### Key Endpoints Used
-
-- Like/dislike buttons with counts- **Public:** `/landing/`, `/shop/products`, `/shop/products/:id`
-
-- Comment section with nested replies- **Auth:** `/api/user/login`, `/api/user/register`, `/api/user/token`
-
-- **Protected:** `/protected/add-to-cart`, `/protected/checkout`, `/protected/orders`
-
-**Editor Features:**- **Admin:** `/api/admin/products`, `/api/admin/orders`, `/api/admin/sales/statistics`
-
+**Editor Features:**
 - Text formatting (bold, italic, underline, strikethrough)
-
-- Headings (H1-H6)### Image Handling
-
-- Lists (ordered, unordered)- **Products:** Base64 data URL → sent to backend → Cloudinary upload
-
-- Links- **Blog Posts:** Base64 featured image + content images → Cloudinary → URLs stored in DB
-
-- Text alignment
-
-- Text color---
-
+- Headings (H1-H6)
+- Lists (ordered, unordered)
+- Links, text alignment, text color
 - Image uploads (Cloudinary)
-
-## 🚢 Deployment
 
 ### AdminDashboard (`/admin`)
 
-### Vercel (Recommended)
+**Features:**
+- **Sales Chart:** Line graph with date range filter (Chart.js)
+  - X-axis: Dates
+  - Y-axis: Sales amount (₱)
+  - Hover tooltips with exact values
+- **Stats Cards:** Total Sales, Total Orders, Average Order Value
+- **Transaction Table:** All Stripe payments with metadata
+  - Columns: Date, Amount, Status, Customer, Receipt
+  - Pagination (future enhancement)
+
+**Analytics:**
+- Date range selector (start date to end date)
+- Filter by payment status (succeeded, failed, refunded)
+- Export to CSV (future enhancement)
+
+### AdminProducts (`/admin/products`)
 
 **Features:**
-
-- **Sales Chart:** Line graph with date range filter (Chart.js)1. **Push to GitHub:**
-
-  - X-axis: Dates   ```powershell
-
-  - Y-axis: Sales amount (₱)   git add .
-
-  - Hover tooltips with exact values   git commit -m "Deploy frontend"
-
-- **Stats Cards:** Total Sales, Total Orders, Average Order Value   git push origin main
-
-- **Transaction Table:** All Stripe payments with metadata   ```
-
-  - Columns: Date, Amount, Status, Customer, Receipt
-
-  - Pagination (future enhancement)2. **Import to Vercel:**
-
-   - Go to [vercel.com](https://vercel.com)
-
-**Analytics:**   - Import repository
-
-- Date range selector (start date to end date)   - **Root Directory:** `drink-all/`
-
-- Filter by payment status (succeeded, failed, refunded)   - **Build Command:** `npm run build`
-
-- Export to CSV (future enhancement)   - **Output Directory:** `dist`
-
-
-
-### AdminProducts (`/admin/products`)3. **Environment Variables:**
-
-   - No env vars needed (API URL is hardcoded in code)
-
-**Features:**   - Ensure backend CORS allows Vercel domain
-
 - **Product Table:** Name, category, price, stock, rating, actions
-
-- **Create Button:** Opens ProductModal (create mode)4. **Deploy:**
-
-- **Edit/Delete Actions:** Inline buttons for each product   - Auto-deploys on push to main branch
-
+- **Create Button:** Opens ProductModal (create mode)
+- **Edit/Delete Actions:** Inline buttons for each product
 - **Featured Products:** Star button to toggle featured status
+- **Background Removal:** AI-powered tool for product images (Cloudinary)
 
-- **Background Removal:** AI-powered tool for product images (Cloudinary)### Manual Build
-
-
-
-**Product Modal:**```powershell
-
-- Name, description (textarea)cd drink-all
-
-- Category dropdown (beer, wine, spirits, non-alcoholic)npm run build
-
-- Price (number input, ₱)# Deploy dist/ folder to any static hosting (Netlify, Cloudflare Pages, etc.)
-
-- Stock (number input)```
-
+**Product Modal:**
+- Name, description (textarea)
+- Category dropdown (beer, wine, spirits, non-alcoholic)
+- Price (number input, ₱)
+- Stock (number input)
 - Measurement (text input, e.g., "750ml")
-
-- Origin (local/imported radio buttons)---
-
+- Origin (local/imported radio buttons)
 - Image upload (drag-drop or click)
-
-- Featured checkbox## 📝 Development Notes
-
+- Featured checkbox
 - Cancel/Save buttons (fixed footer)
-
-### Common Issues & Solutions
 
 ### AdminOrders (`/admin/orders`)
 
-**Issue:** `Cannot find module @rollup/rollup-linux-x64-gnu`  
-
-**Features:****Solution:** Disable optional dependencies:
-
-- **Order Table:** User info, items, total, status, actions```powershell
-
-- **Status Filter:** Dropdown to filter by order statusRemove-Item -Recurse -Force node_modules
-
-- **Actions:**Remove-Item -Force package-lock.json
-
-  - Process (Pending/Paid → Processing)npm install --no-optional
-
-  - Ship (Processing → Shipped, opens ShipModal)```
-
+**Features:**
+- **Order Table:** User info, items, total, status, actions
+- **Status Filter:** Dropdown to filter by order status
+- **Actions:**
+  - Process (Pending/Paid → Processing)
+  - Ship (Processing → Shipped, opens ShipModal)
   - View Details (navigate to `/admin/orders/:id`)
+- **ShipModal:** Create AfterShip tracking
+  - Courier selection (JT Express, Ninja Van, LBC, etc.)
+  - Tracking number input
+  - Submit button
 
-- **ShipModal:** Create AfterShip tracking**Issue:** API calls fail with CORS errors  
-
-  - Courier selection (JT Express, Ninja Van, LBC, etc.)**Solution:** 
-
-  - Tracking number input- Ensure backend CORS is configured for `http://localhost:5173`
-
-  - Submit button- Check `API_BASE_URL` in code matches backend URL
-
-
-
-**Order Detail Page:****Issue:** Stripe Elements not loading  
-
-- Customer information (name, email, phone, address)**Solution:**
-
-- Order items with product details- Verify Stripe public key is correct
-
-- Payment information (method, status, intent ID)- Check network tab for blocked requests
-
-- Shipping information (address, region, fee, tracking)- Ensure `@stripe/stripe-js` is properly imported
-
+**Order Detail Page:**
+- Customer information (name, email, phone, address)
+- Order items with product details
+- Payment information (method, status, intent ID)
+- Shipping information (address, region, fee, tracking)
 - Status timeline (visual progress)
 
-**Issue:** Images not displaying  
+### AdminLanding (`/admin/landing`)
 
-### AdminLanding (`/admin/landing`)**Solution:**
-
-- Check Cloudinary URLs are valid
-
-**Landing Page Builder:**- Verify image uploads completed successfully
-
-- **Section List:** Sidebar showing all sections- Use browser DevTools to inspect network requests
-
+**Landing Page Builder:**
+- **Section List:** Sidebar showing all sections
 - **Live Preview:** Center panel with real-time updates
-
-- **Section Editor:** Properties panel on right### TypeScript Configuration
-
+- **Section Editor:** Properties panel on right
   - Background (color, image, gradient)
-
-  - Layout (flex, grid, absolute)The project uses strict TypeScript with:
-
-  - Spacing (margin, padding)- **Strict mode:** Enabled for type safety
-
-  - Effects (shadow, blur, border radius)- **No implicit any:** Prevents loose typing
-
-  - Animation (type, trigger, duration)- **Strict null checks:** Enforces null/undefined handling
-
+  - Layout (flex, grid, absolute)
+  - Spacing (margin, padding)
+  - Effects (shadow, blur, border radius)
+  - Animation (type, trigger, duration)
 - **Component Chooser:** Modal with 15+ component types
-
-  - Hero, Gallery, Testimonial, Contact Form, etc.### ESLint Configuration
-
+  - Hero, Gallery, Testimonial, Contact Form, etc.
 - **Component Editor:** Inline editing for component properties
+- **Save Button:** Persists changes to backend
 
-- **Save Button:** Persists changes to backendReact and TypeScript rules are configured in `eslint.config.js`:
-
-- React Hooks rules
-
----- React Refresh compatibility
-
-- TypeScript type checking
+---
 
 ## 🔄 State Management
 
-### Performance Optimizations
-
 ### Authentication
 
-- **Lazy Loading:** `react-lazy-load-image-component` for images
-
-- **Access Token:** Stored in memory (component state) - 15 minute expiry- **Code Splitting:** Can implement with `React.lazy()` for routes
-
-- **Refresh Token:** Stored in `localStorage` - 7 day expiry- **Memoization:** Use `React.memo()` for expensive components
-
-- **Auto-refresh:** Interceptor refreshes access token on 401 responses- **Debouncing:** Search inputs debounced to reduce API calls
-
+- **Access Token:** Stored in memory (component state) - 15 minute expiry
+- **Refresh Token:** Stored in `localStorage` - 7 day expiry
+- **Auto-refresh:** Interceptor refreshes access token on 401 responses
 - **Logout:** Clears localStorage and redirects to home
-
-### Security
 
 ### User Data
 
-- **XSS Protection:** DOMPurify sanitizes blog HTML content
-
-- Fetched via `/protected/dashboard` on protected routes- **JWT Expiry:** Access tokens expire in 15 minutes
-
-- Stored in component state or context- **Password Strength:** zxcvbn library validates passwords
-
-- Includes: user profile, role, cart, orders- **Input Validation:** All form inputs validated client-side
-
+- Fetched via `/protected/dashboard` on protected routes
+- Stored in component state or context
+- Includes: user profile, role, cart, orders
 - Updated after cart operations
-
-### Future Enhancements
 
 ### Cart
 
-- [ ] Progressive Web App (PWA) support
+- **Guest Cart:** Stored in `localStorage` as `guest_cart`
+- **User Cart:** Synced with backend via API
+- **Merge on Login:** Guest cart merged with user cart
+- **Badge Count:** Updated via `storage` event listener
+- **Real-time Sync:** Cart updates reflected across all tabs
 
-- **Guest Cart:** Stored in `localStorage` as `guest_cart`- [ ] Offline mode with service workers
+### Modals
 
-- **User Cart:** Synced with backend via API- [ ] Advanced search with Algolia
-
-- **Merge on Login:** Guest cart merged with user cart- [ ] Wishlist feature
-
-- **Badge Count:** Updated via `storage` event listener- [ ] Product comparison
-
-- **Real-time Sync:** Cart updates reflected across all tabs- [ ] Social sharing
-
-- [ ] Live chat support
-
-### Modals- [ ] Multi-language support (i18n)
-
-
-
-- React state (`useState`) for open/close---
-
+- React state (`useState`) for open/close
 - Props for data passing (product, order, etc.)
-
-- Conditional rendering with AnimatePresence## 🤝 Contributing
-
+- Conditional rendering with AnimatePresence
 - Framer Motion animations
-
-This is part of the DrinkAll capstone project. See the [main README](../README.md) for contribution guidelines.
-
----
 
 ---
 
 ## 🔌 API Integration
 
-## 📚 Resources
-
 ### Base URL
 
-- [React Documentation](https://react.dev/)
+- **Production:** `https://backend-lively-resonance-7984.fly.dev`
+- **Local:** `http://localhost:3000`
 
-- **Production:** `https://backend-lively-resonance-7984.fly.dev`- [TypeScript Docs](https://www.typescriptlang.org/docs/)
-
-- **Local:** `http://localhost:3000`- [Vite Guide](https://vitejs.dev/guide/)
-
-- [Framer Motion Docs](https://www.framer.com/motion/)
-
-Update `API_BASE_URL` in `src/utils/apiService.ts` to change endpoints.- [Stripe Elements](https://stripe.com/docs/stripe-js)
-
-- [Chart.js Documentation](https://www.chartjs.org/docs/)
+Update `API_BASE_URL` in `src/utils/apiService.ts` to change endpoints.
 
 ### API Utility (`utils/apiService.ts`)
 
----
-
 ```typescript
-
-const API_BASE_URL = 'https://backend-lively-resonance-7984.fly.dev';**Part of DrinkAll E-Commerce Platform** | [Main README](../README.md) | [Backend README](../backend/README.md)
-
+const API_BASE_URL = 'https://backend-lively-resonance-7984.fly.dev';
 
 // Fetch with automatic token refresh
 const fetchWithAuth = async (endpoint: string, options?: RequestInit) => {
@@ -1219,26 +628,6 @@ const fetchWithAuth = async (endpoint: string, options?: RequestInit) => {
   }
   
   return response.json();
-};
-
-// Refresh access token
-const refreshAccessToken = async () => {
-  const refreshToken = localStorage.getItem('refreshToken');
-  if (!refreshToken) return null;
-  
-  const response = await fetch(`${API_BASE_URL}/api/user/token`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token: refreshToken }),
-  });
-  
-  if (response.ok) {
-    const { accessToken } = await response.json();
-    localStorage.setItem('accessToken', accessToken);
-    return accessToken;
-  }
-  
-  return null;
 };
 ```
 
@@ -1329,12 +718,6 @@ npm run build
 # Deploy dist/ folder to any static hosting (Netlify, Cloudflare Pages, GitHub Pages, etc.)
 ```
 
-**Static Hosting Options:**
-- **Netlify:** Drag-drop `dist/` folder
-- **Cloudflare Pages:** Connect GitHub repo
-- **GitHub Pages:** Push `dist/` to `gh-pages` branch
-- **AWS S3:** Upload `dist/` to S3 bucket with static hosting enabled
-
 ---
 
 ## 📝 Development Notes
@@ -1405,13 +788,7 @@ optional=false
 
 **Solution:**
 - Ensure backend CORS allows `http://localhost:5173` (dev) and your Vercel domain (prod)
-- Check `server.js` in backend:
-  ```javascript
-  app.use(cors({
-    origin: ['http://localhost:5173', 'https://drinkall.vercel.app'],
-    credentials: true
-  }));
-  ```
+- Check `server.js` in backend for CORS configuration
 
 #### Issue: Stripe Elements not loading
 
