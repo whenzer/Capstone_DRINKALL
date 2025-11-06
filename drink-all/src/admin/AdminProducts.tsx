@@ -180,7 +180,8 @@ const ProductModal: React.FC<ProductModalProps> = ({ product = null, onClose, on
             <RxCross2 size={18} />
           </button>
         </div>
-        <form onSubmit={submit} className="pf-form">
+        <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+          <div className="pf-form">
           {submitError && <div className="pf-form-error" role="alert">{submitError}</div>}
 
           <div className="pf-section">
@@ -347,6 +348,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ product = null, onClose, on
                 </div>
               </div>
             </div>
+          </div>
           </div>
 
           <div className="pf-modal-footer">
