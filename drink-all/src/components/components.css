@@ -2070,3 +2070,218 @@ a:focus {
 .modal-confirm .confirm-title {
   color: #000 !important;
 }
+
+/* ============================================
+   ID Upload Progress Modal Styles
+   ============================================ */
+
+/* Upload Modal Overlay */
+.upload-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 20px;
+}
+
+/* Upload Modal Content */
+.upload-modal-content {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-radius: 24px;
+  padding: 48px 40px;
+  max-width: 420px;
+  width: 100%;
+  box-shadow: 
+    0 8px 32px rgba(0, 0, 0, 0.3),
+    0 4px 16px rgba(212, 175, 55, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.upload-modal-content::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #d4af37, #e5c158, #d4af37);
+  background-size: 200% 100%;
+  animation: shimmer 2s linear infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+/* Upload Icon Container */
+.upload-icon-container {
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Upload Spinner */
+.upload-spinner {
+  width: 80px;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.15), rgba(212, 175, 55, 0.05));
+  border-radius: 50%;
+  border: 3px solid rgba(212, 175, 55, 0.3);
+  color: #d4af37;
+  animation: pulse 2s ease-in-out infinite;
+  box-shadow: 
+    0 0 0 0 rgba(212, 175, 55, 0.4),
+    0 4px 12px rgba(212, 175, 55, 0.2);
+}
+
+.upload-spinner svg {
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    box-shadow: 
+      0 0 0 0 rgba(212, 175, 55, 0.4),
+      0 4px 12px rgba(212, 175, 55, 0.2);
+  }
+  50% {
+    box-shadow: 
+      0 0 0 12px rgba(212, 175, 55, 0),
+      0 4px 20px rgba(212, 175, 55, 0.4);
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+/* Success Icon */
+.upload-success-icon {
+  width: 80px;
+  height: 80px;
+}
+
+.upload-success-circle {
+  stroke: #d4af37;
+  stroke-width: 2;
+  stroke-dasharray: 166;
+  stroke-dashoffset: 166;
+  animation: stroke 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+}
+
+.upload-success-check {
+  transform-origin: 50% 50%;
+  stroke: #d4af37;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: stroke 0.3s cubic-bezier(0.65, 0, 0.45, 1) 0.5s forwards;
+}
+
+@keyframes stroke {
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Upload Modal Title */
+.upload-modal-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0 0 20px 0;
+  letter-spacing: -0.5px;
+}
+
+/* Upload Progress Bar */
+.upload-progress-bar {
+  width: 100%;
+  height: 8px;
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 12px;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.upload-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #d4af37, #e5c158, #d4af37);
+  background-size: 200% 100%;
+  border-radius: 12px;
+  animation: progress-shimmer 1.5s linear infinite;
+  box-shadow: 
+    0 0 10px rgba(212, 175, 55, 0.5),
+    0 0 20px rgba(212, 175, 55, 0.3);
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes progress-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+/* Upload Progress Text */
+.upload-progress-text {
+  font-size: 18px;
+  font-weight: 700;
+  color: #d4af37;
+  margin: 0;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Upload Success Text */
+.upload-success-text {
+  font-size: 15px;
+  color: #6b7280;
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* Mobile Responsive */
+@media (max-width: 480px) {
+  .upload-modal-content {
+    padding: 36px 28px;
+    border-radius: 20px;
+  }
+
+  .upload-spinner,
+  .upload-success-icon {
+    width: 64px;
+    height: 64px;
+  }
+
+  .upload-spinner svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .upload-modal-title {
+    font-size: 20px;
+  }
+
+  .upload-progress-text {
+    font-size: 16px;
+  }
+}

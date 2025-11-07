@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { FiMenu, FiUser, FiMail, FiLock, FiPhone, FiShoppingBag, FiBook, FiUpload } from 'react-icons/fi';
 import { BiLogOut, BiPurchaseTagAlt } from 'react-icons/bi';
 import { IoIosClose, IoMdArrowRoundBack } from 'react-icons/io';
@@ -56,7 +56,9 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   const [currentUserName, setCurrentUserName] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isUploadingId, setIsUploadingId] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadIdError, setUploadIdError] = useState<string | null>(null);
+  const [uploadSuccess, setUploadSuccess] = useState(false);
   // Cart badge count source
   const { items } = useCart() as any;
   const [cartItemCount, setCartItemCount] = useState<number>(0);
@@ -379,43 +381,86 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
 
     setIsUploadingId(true);
     setUploadIdError(null);
+    setUploadSuccess(false);
+    setUploadProgress(0);
 
     try {
       // Convert file to base64
       const reader = new FileReader();
+      
+      // Simulate reading progress
+      reader.onprogress = (e) => {
+        if (e.lengthComputable) {
+          const percentLoaded = Math.round((e.loaded / e.total) * 30); // 0-30% for reading
+          setUploadProgress(percentLoaded);
+        }
+      };
+
       reader.onload = async () => {
         const base64String = reader.result as string;
+        setUploadProgress(40); // Reading complete
 
-        // Send to backend
-        const response = await fetchWithRefresh('/protected/upload-id-card', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            idCard: base64String
-          }),
-        });
+        // Simulate upload progress
+        const uploadInterval = setInterval(() => {
+          setUploadProgress((prev) => {
+            if (prev >= 90) {
+              clearInterval(uploadInterval);
+              return 90;
+            }
+            return prev + 10;
+          });
+        }, 200);
 
-        if (response.ok) {
-          alert('ID uploaded successfully!');
-          // Reset file input
-          event.target.value = '';
-        } else {
-          const errorData = await response.json().catch(() => ({}));
-          setUploadIdError(errorData.message || 'Failed to upload ID. Please try again.');
+        try {
+          // Send to backend
+          const response = await fetchWithRefresh('/protected/upload-id-card', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              idCard: base64String
+            }),
+          });
+
+          clearInterval(uploadInterval);
+          setUploadProgress(100);
+
+          if (response.ok) {
+            setUploadSuccess(true);
+            // Show success state for 2 seconds before closing
+            setTimeout(() => {
+              setIsUploadingId(false);
+              setUploadProgress(0);
+              setUploadSuccess(false);
+              // Reset file input
+              event.target.value = '';
+            }, 2000);
+          } else {
+            const errorData = await response.json().catch(() => ({}));
+            setUploadIdError(errorData.message || 'Failed to upload ID. Please try again.');
+            setIsUploadingId(false);
+            setUploadProgress(0);
+          }
+        } catch (error) {
+          clearInterval(uploadInterval);
+          setUploadIdError('Failed to upload ID. Please try again.');
+          setIsUploadingId(false);
+          setUploadProgress(0);
         }
       };
 
       reader.onerror = () => {
         setUploadIdError('Failed to read file. Please try again.');
+        setIsUploadingId(false);
+        setUploadProgress(0);
       };
 
       reader.readAsDataURL(file);
     } catch (error) {
       setUploadIdError('Failed to upload ID. Please try again.');
-    } finally {
       setIsUploadingId(false);
+      setUploadProgress(0);
     }
   };
 
@@ -767,6 +812,67 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
           </div>
         </nav>
       </motion.header>
+
+      {/* Upload Progress Modal */}
+      <AnimatePresence>
+        {isUploadingId && (
+          <motion.div 
+            className="upload-modal-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.div 
+              className="upload-modal-content"
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              transition={{ type: "spring", duration: 0.5 }}
+            >
+              <div className="upload-icon-container">
+                {uploadSuccess ? (
+                  <motion.div
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: "spring", stiffness: 200, damping: 15 }}
+                  >
+                    <svg className="upload-success-icon" viewBox="0 0 52 52">
+                      <circle className="upload-success-circle" cx="26" cy="26" r="25" fill="none"/>
+                      <path className="upload-success-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+                    </svg>
+                  </motion.div>
+                ) : (
+                  <div className="upload-spinner">
+                    <FiUpload size={32} />
+                  </div>
+                )}
+              </div>
+              
+              <h3 className="upload-modal-title">
+                {uploadSuccess ? 'Upload Complete!' : 'Uploading ID...'}
+              </h3>
+              
+              {!uploadSuccess && (
+                <>
+                  <div className="upload-progress-bar">
+                    <motion.div 
+                      className="upload-progress-fill"
+                      initial={{ width: '0%' }}
+                      animate={{ width: `${uploadProgress}%` }}
+                      transition={{ duration: 0.3 }}
+                    />
+                  </div>
+                  <p className="upload-progress-text">{uploadProgress}%</p>
+                </>
+              )}
+              
+              {uploadSuccess && (
+                <p className="upload-success-text">Your ID has been uploaded successfully!</p>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Mobile Overlay */}
       {navOpen && (
