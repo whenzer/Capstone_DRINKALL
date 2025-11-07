@@ -12,7 +12,7 @@ import useIsMobile from '../utils/useIsMobile';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
 import ProductModal from '../components/ProductModal';
-import getReviewerName from '../utils/getReviewerName';
+// import getReviewerName from '../utils/getReviewerName';
 import parseMeasurementToMl from '../utils/volume';
 import { API_BASE_URL } from '../utils/apiService';
 import { getMaybeStale, setCached } from '../utils/cache';
@@ -689,7 +689,7 @@ const ShopPage: React.FC = () => {
                           <div className="rating-meta">{p.rating?.toFixed(1) ?? '0.0'} • {Array.isArray((p as any).ratings) ? ((p as any).ratings.length) : 0} reviews</div>
                         </div>
                         {/* Sample review excerpt (first review) */}
-                        {Array.isArray((p as any).ratings) && (p as any).ratings.length > 0 && (
+                        {/* {Array.isArray((p as any).ratings) && (p as any).ratings.length > 0 && (
                           (() => {
                             const first = (p as any).ratings[0];
                             const r = first?.rating;
@@ -709,7 +709,7 @@ const ShopPage: React.FC = () => {
                               </div>
                             );
                           })()
-                        )}
+                        )} */}
                         <div className="shop-product-footer">
                           <div className="product-price shop-price">₱{p.price.toFixed(2)}</div>
                           <button
