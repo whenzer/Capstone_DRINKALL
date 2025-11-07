@@ -28,7 +28,7 @@ This feature adds a beautiful, animated progress indicator for ID uploads that m
 ## Technical Implementation
 
 ### Files Modified
-1. **GlobalHeader.tsx**: Added upload progress state and modal JSX
+1. **GlobalHeader.tsx**: Added upload progress state and modal JSX; implemented real upload progress via XMLHttpRequest
 2. **components.css**: Added comprehensive upload modal styles
 
 ### New State Variables
@@ -38,10 +38,16 @@ const [uploadSuccess, setUploadSuccess] = useState(false);
 ```
 
 ### Progress Stages
-- **0-30%**: File reading progress
-- **40-90%**: Upload to server (simulated)
+- **0-30%**: File reading progress (FileReader.onprogress)
+- **30-99%**: Actual upload progress mapped linearly from bytes sent (XMLHttpRequest.upload.onprogress)
 - **100%**: Upload complete
 - **Success State**: Shows for 2 seconds before closing
+
+### How real progress works now
+- We keep the backend contract unchanged (expects a base64 image string in JSON at `/protected/upload-id-card`).
+- After reading the file as base64, we POST using `XMLHttpRequest` so we can tap into `xhr.upload.onprogress` events.
+- Progress events are mapped to 40–95% while bytes are being sent; completion sets it to 100%.
+- If the access token is expired (401/403), we automatically refresh using `${API_BASE_URL}/api/user/token` and retry once.
 
 ### CSS Classes
 - `.upload-modal-overlay`: Full-screen backdrop
@@ -57,7 +63,7 @@ const [uploadSuccess, setUploadSuccess] = useState(false);
 - Mobile: Fully responsive with touch-friendly design
 
 ## Future Enhancements
-- [ ] Actual progress tracking via XHR/fetch progress events
+- [x] Actual progress tracking via XHR/fetch progress events
 - [ ] Pause/resume upload functionality
 - [ ] File preview before upload
 - [ ] Multiple file upload support

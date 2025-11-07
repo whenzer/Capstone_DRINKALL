@@ -2234,7 +2234,9 @@ a:focus {
   box-shadow: 
     0 0 10px rgba(212, 175, 55, 0.5),
     0 0 20px rgba(212, 175, 55, 0.3);
-  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  width: 100%;
+  transform-origin: left center;
+  will-change: transform;
 }
 
 @keyframes progress-shimmer {

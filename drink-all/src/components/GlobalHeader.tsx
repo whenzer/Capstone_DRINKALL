@@ -101,7 +101,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
 
   // Lock background scroll when any modal is open
   useEffect(() => {
-    const modalOpen = isSignInOpen || isRegisterOpen || isRegSuccessOpen;
+    const modalOpen = isSignInOpen || isRegisterOpen || isRegSuccessOpen || isUploadingId;
     if (modalOpen) {
       document.body.classList.add('modal-open');
     } else {
@@ -110,7 +110,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
     return () => {
       document.body.classList.remove('modal-open');
     };
-  }, [isSignInOpen, isRegisterOpen, isRegSuccessOpen]);
+  }, [isSignInOpen, isRegisterOpen, isRegSuccessOpen, isUploadingId]);
 
   // Live password strength using zxcvbn
   useEffect(() => {
@@ -384,67 +384,118 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
     setUploadSuccess(false);
     setUploadProgress(0);
 
+    const REFRESH_URL = `${API_BASE_URL}/api/user/token`;
+
+    // Helper: refresh access token once if needed
+    const refreshAccessToken = async (): Promise<string | null> => {
+      try {
+        const refreshToken = localStorage.getItem('refreshToken');
+        if (!refreshToken) return null;
+        const res = await fetch(REFRESH_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data?.accessToken) {
+          localStorage.setItem('accessToken', data.accessToken);
+          if (data.refreshToken) localStorage.setItem('refreshToken', data.refreshToken);
+          return data.accessToken as string;
+        }
+      } catch {}
+      return null;
+    };
+
+    // Helper: XHR upload with real progress; maps raw upload bytes to overall 30..100 range
+    const uploadWithProgress = (base64: string, token: string): Promise<Response> => {
+      return new Promise((resolve, reject) => {
+        try {
+          const xhr = new XMLHttpRequest();
+          const url = `${API_BASE_URL}/protected/upload-id-card`;
+          xhr.open('POST', url, true);
+          xhr.setRequestHeader('Content-Type', 'application/json');
+          if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+
+          // Reading complete, begin real upload progress (overall 30%..99%)
+          xhr.upload.onprogress = (e) => {
+            if (e.lengthComputable) {
+              const overall = 30 + (e.loaded / e.total) * 69; // reserve final jump for completion
+              setUploadProgress(Math.min(99, Math.round(overall)));
+            } else {
+              // If browser cannot compute, increment smoothly until near completion
+              setUploadProgress((prev) => (prev < 95 ? prev + 1 : prev));
+            }
+          };
+
+          xhr.onerror = () => reject(new Error('Network error'));
+          xhr.onabort = () => reject(new Error('Upload aborted'));
+
+          xhr.onreadystatechange = async () => {
+            if (xhr.readyState !== 4) return;
+            // Finalize progress
+            if (xhr.status >= 200 && xhr.status < 300) {
+              setUploadProgress(100);
+              resolve(new Response(xhr.responseText, { status: xhr.status, statusText: xhr.statusText }));
+            } else if (xhr.status === 401 || xhr.status === 403) {
+              // Will handle retry outside
+              resolve(new Response(xhr.responseText, { status: xhr.status, statusText: xhr.statusText }));
+            } else {
+              resolve(new Response(xhr.responseText, { status: xhr.status, statusText: xhr.statusText }));
+            }
+          };
+
+          const body = JSON.stringify({ idCard: base64 });
+          xhr.send(body);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    };
+
     try {
-      // Convert file to base64
+      // Convert file to base64 with actual read progress (0..30)
       const reader = new FileReader();
-      
-      // Simulate reading progress
+
       reader.onprogress = (e) => {
         if (e.lengthComputable) {
-          const percentLoaded = Math.round((e.loaded / e.total) * 30); // 0-30% for reading
-          setUploadProgress(percentLoaded);
+          // Map file read bytes to 0..30% of the bar
+          const readPct = Math.round((e.loaded / e.total) * 30);
+          setUploadProgress(readPct);
         }
       };
 
       reader.onload = async () => {
         const base64String = reader.result as string;
-        setUploadProgress(40); // Reading complete
+  // Ensure we start upload phase at at least 30%
+  setUploadProgress((p) => (p < 30 ? 30 : p));
 
-        // Simulate upload progress
-        const uploadInterval = setInterval(() => {
-          setUploadProgress((prev) => {
-            if (prev >= 90) {
-              clearInterval(uploadInterval);
-              return 90;
-            }
-            return prev + 10;
-          });
-        }, 200);
+        const token = localStorage.getItem('accessToken') || '';
+        let resp = await uploadWithProgress(base64String, token);
 
-        try {
-          // Send to backend
-          const response = await fetchWithRefresh('/protected/upload-id-card', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              idCard: base64String
-            }),
-          });
+        // If unauthorized, try refresh once and retry
+        if (resp.status === 401 || resp.status === 403) {
+          const newToken = await refreshAccessToken();
+          if (newToken) {
+            resp = await uploadWithProgress(base64String, newToken);
+          }
+        }
 
-          clearInterval(uploadInterval);
-          setUploadProgress(100);
-
-          if (response.ok) {
-            setUploadSuccess(true);
-            // Show success state for 2 seconds before closing
-            setTimeout(() => {
-              setIsUploadingId(false);
-              setUploadProgress(0);
-              setUploadSuccess(false);
-              // Reset file input
-              event.target.value = '';
-            }, 2000);
-          } else {
-            const errorData = await response.json().catch(() => ({}));
-            setUploadIdError(errorData.message || 'Failed to upload ID. Please try again.');
+        if (resp.ok) {
+          setUploadProgress(100); // final completion
+          setUploadSuccess(true);
+          setTimeout(() => {
             setIsUploadingId(false);
             setUploadProgress(0);
-          }
-        } catch (error) {
-          clearInterval(uploadInterval);
-          setUploadIdError('Failed to upload ID. Please try again.');
+            setUploadSuccess(false);
+            event.target.value = '';
+          }, 2000);
+        } else {
+          let message = 'Failed to upload ID. Please try again.';
+          try {
+            const json = await resp.json();
+            if (json?.message) message = json.message;
+          } catch {}
+          setUploadIdError(message);
           setIsUploadingId(false);
           setUploadProgress(0);
         }
@@ -854,14 +905,14 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
               
               {!uploadSuccess && (
                 <>
-                  <div className="upload-progress-bar">
-                    <motion.div 
-                      className="upload-progress-fill"
-                      initial={{ width: '0%' }}
-                      animate={{ width: `${uploadProgress}%` }}
-                      transition={{ duration: 0.3 }}
-                    />
-                  </div>
+                          <div className="upload-progress-bar">
+                            <motion.div 
+                              className="upload-progress-fill"
+                              initial={{ scaleX: 0 }}
+                              animate={{ scaleX: uploadProgress / 100 }}
+                              transition={{ duration: 0.2, ease: 'easeOut' }}
+                            />
+                          </div>
                   <p className="upload-progress-text">{uploadProgress}%</p>
                 </>
               )}
