@@ -245,6 +245,9 @@
     scroll-snap-type: x mandatory;
     gap: 1rem;
     padding: 1rem;
+    /* Create breathing room for first KPI and improve snap position */
+    padding-left: 1.25rem;
+    scroll-padding-left: 1.25rem;
     margin-top: 0;
     background: #fff;
     border-bottom: 8px solid #f5f5f5;
@@ -765,6 +768,8 @@
 
   .ador-kpis {
     padding: 0.75rem;
+    padding-left: 1rem; /* extra left inset on small screens */
+    scroll-padding-left: 1rem;
   }
 
   .ador-kpi-card {
@@ -838,6 +843,8 @@
 
   .ador-kpis {
     padding: 0.5rem;
+    padding-left: 0.75rem; /* extra left inset on very small screens */
+    scroll-padding-left: 0.75rem;
   }
 
   .ador-kpi-card {
