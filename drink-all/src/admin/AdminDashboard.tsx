@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import '../styles/admin-dashboard.css';
+import '../styles/admin-dashboard-mobile.css';
 import { useNavigate } from 'react-router-dom';
 import SalesChart from './SalesChart';
 import { formatDatePHShort, formatTimePH } from '../utils/formatDatePH';
@@ -27,6 +28,12 @@ import {
   FiChevronUp,
   FiCalendar,
   FiPackage,
+  FiClock,
+  FiDollarSign,
+  FiTruck,
+  FiFileText,
+  FiUser,
+  FiCreditCard,
 } from 'react-icons/fi';
 
 interface StatResp {
@@ -365,6 +372,360 @@ const AdminDashboard: React.FC = () => {
       case 'canceled': return <span style={{ ...base, background: '#dc2626' }}>{s}</span>;
       default: return <span style={{ ...base, background: '#6b7280' }}>{s}</span>;
     }
+  };
+
+  // Mobile Transaction Card Renderer
+  const renderMobileTransactionCard = (t: any) => {
+    const netAmount = (typeof t.netAmount !== 'undefined' && t.netAmount !== null) 
+      ? Number(t.netAmount) 
+      : ((Number(t.amount) || 0) - (Number(t.refundedAmount) || 0) - (Number(t.shippingFee) || 0));
+    
+    const statusClass = (t.status || '').toLowerCase().replace('_', '-');
+    const isExpanded = expandedUsers[t.id];
+    const hasRefund = t.status === 'refunded' || t.status === 'partially_refunded';
+    const isRefundExpanded = expandedRefunds[t.id];
+
+    const orderId = t.metadata?.orderId;
+    const ord = orderId ? orders.find(o => String(o._id) === String(orderId) || String(o.slug) === String(orderId)) : null;
+    const user = ord?.user;
+
+    return (
+      <div key={t.id} className="mobile-transaction-card">
+        <div className="transaction-card-header">
+          <span className="transaction-id-badge">{t.id.slice(-8)}</span>
+          <span className={`transaction-status-mobile ${statusClass}`}>
+            {t.status}
+          </span>
+        </div>
+
+        <div className="transaction-card-body">
+          <div className="transaction-field">
+            <span className="field-label-mobile">
+              <FiClock />
+              Date & Time
+            </span>
+            <span className="field-value-mobile">
+              {formatDatePHShort(t.createdAt)}
+              <br />
+              <small style={{ fontSize: '0.75rem', color: '#999' }}>
+                {formatTimePH(t.createdAt)}
+              </small>
+            </span>
+          </div>
+
+          <div className="transaction-field">
+            <span className="field-label-mobile">
+              <FiDollarSign />
+              Amount
+            </span>
+            <span className="field-value-mobile amount-highlight">
+              {formatPrice(t.amount)}
+            </span>
+          </div>
+
+          <div className="transaction-field">
+            <span className="field-label-mobile">
+              <FiTruck />
+              Shipping
+            </span>
+            <span className="field-value-mobile">
+              {formatPrice(t.shippingFee ?? 0)}
+            </span>
+          </div>
+
+          <div className="transaction-field">
+            <span className="field-label-mobile">
+              <FiDollarSign />
+              Net Amount
+            </span>
+            <span className="field-value-mobile" style={{ color: '#11998e', fontWeight: 700 }}>
+              {formatPrice(netAmount)}
+            </span>
+          </div>
+
+          <div className="transaction-field">
+            <span className="field-label-mobile">
+              <FiUser />
+              Customer
+            </span>
+            <span className="field-value-mobile" style={{ fontSize: '0.75rem' }}>
+              {String(resolveCustomerId(t) || '—')}
+            </span>
+          </div>
+
+          <div className="transaction-field">
+            <span className="field-label-mobile">
+              <FiCreditCard />
+              Method
+            </span>
+            <span className="field-value-mobile">
+              {t.paymentMethod || '—'}
+            </span>
+          </div>
+
+          {t.metadata && (
+            <div className="transaction-field">
+              <span className="field-label-mobile">
+                <FiFileText />
+                Metadata
+              </span>
+              <span className="field-value-mobile" style={{ fontSize: '0.75rem' }}>
+                {metadataText(t.metadata) || '—'}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="transaction-card-footer">
+          {t.receiptUrl && (
+            <a 
+              href={t.receiptUrl} 
+              target="_blank" 
+              rel="noreferrer" 
+              className="card-action-button primary"
+            >
+              <FiDownload />
+              Receipt
+            </a>
+          )}
+          {user && (
+            <button 
+              className="card-action-button" 
+              onClick={() => toggleUser(t.id)}
+            >
+              {isExpanded ? <FiEyeOff /> : <FiEye />}
+              {isExpanded ? 'Hide' : 'Details'}
+            </button>
+          )}
+          {hasRefund && (
+            <button 
+              className="card-action-button" 
+              onClick={() => toggleRefund(t.id)}
+            >
+              <FiDollarSign />
+              {isRefundExpanded ? 'Hide' : 'Refund'}
+            </button>
+          )}
+        </div>
+
+        {hasRefund && isRefundExpanded && (
+          <div className="expandable-details">
+            <div className="details-grid-mobile">
+              <div className="detail-item-mobile">
+                <span className="detail-label-mobile">Refunded Amount</span>
+                <span className="detail-value-mobile">{formatPrice(t.refundedAmount)}</span>
+              </div>
+              <div className="detail-item-mobile">
+                <span className="detail-label-mobile">Net After Refund</span>
+                <span className="detail-value-mobile">{formatPrice(netAmount)}</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {isExpanded && user && (
+          <div className="expandable-details">
+            <div className="details-grid-mobile">
+              <div className="detail-item-mobile">
+                <span className="detail-label-mobile">First Name</span>
+                <span className="detail-value-mobile">{user.firstname || '—'}</span>
+              </div>
+              <div className="detail-item-mobile">
+                <span className="detail-label-mobile">Middle Name</span>
+                <span className="detail-value-mobile">{user.middlename || '—'}</span>
+              </div>
+              <div className="detail-item-mobile">
+                <span className="detail-label-mobile">Last Name</span>
+                <span className="detail-value-mobile">{user.lastname || '—'}</span>
+              </div>
+              <div className="detail-item-mobile">
+                <span className="detail-label-mobile">Contact</span>
+                <span className="detail-value-mobile">{user.contact || '—'}</span>
+              </div>
+              <div className="detail-item-mobile">
+                <span className="detail-label-mobile">Customer ID</span>
+                <span className="detail-value-mobile" style={{ fontSize: '0.75rem', wordBreak: 'break-all' }}>
+                  {resolveCustomerId(t) || '—'}
+                </span>
+              </div>
+              <div className="detail-item-mobile">
+                <span className="detail-label-mobile">Address</span>
+                <span className="detail-value-mobile">{user.address || '—'}</span>
+              </div>
+              <div className="detail-item-mobile">
+                <span className="detail-label-mobile">Age</span>
+                <span className="detail-value-mobile">{user.age ?? '—'}</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // Mobile COD Transaction Card Renderer
+  const renderMobileCODCard = (c: any) => {
+    const isExpanded = expandedCodUsers[c.id];
+    const ord = orders.find(o => String(o._id) === String(c.id));
+    const user = ord?.user;
+    const statusClass = (c.status || '').toLowerCase();
+
+    return (
+      <div key={c.id} className="mobile-transaction-card">
+        <div className="transaction-card-header">
+          <span className="transaction-id-badge">{c.id.slice(-8)}</span>
+          <span className={`transaction-status-mobile ${statusClass}`}>
+            {c.status}
+          </span>
+        </div>
+
+        <div className="transaction-card-body">
+          <div className="transaction-field">
+            <span className="field-label-mobile">
+              <FiClock />
+              Date & Time
+            </span>
+            <span className="field-value-mobile">
+              {formatDatePHShort(c.date)}
+              <br />
+              <small style={{ fontSize: '0.75rem', color: '#999' }}>
+                {formatTimePH(c.date)}
+              </small>
+            </span>
+          </div>
+
+          <div className="transaction-field">
+            <span className="field-label-mobile">
+              <FiDollarSign />
+              Amount
+            </span>
+            <span className="field-value-mobile amount-highlight">
+              {formatPrice(c.amount)}
+            </span>
+          </div>
+
+          <div className="transaction-field">
+            <span className="field-label-mobile">
+              <FiTruck />
+              Shipping
+            </span>
+            <span className="field-value-mobile">
+              {formatPrice(c.shippingFee)}
+            </span>
+          </div>
+
+          <div className="transaction-field">
+            <span className="field-label-mobile">
+              <FiDollarSign />
+              Net Amount
+            </span>
+            <span className="field-value-mobile" style={{ color: '#11998e', fontWeight: 700 }}>
+              {formatPrice(c.net)}
+            </span>
+          </div>
+
+          <div className="transaction-field">
+            <span className="field-label-mobile">
+              <FiUser />
+              Customer
+            </span>
+            <span className="field-value-mobile" style={{ fontSize: '0.75rem' }}>
+              {String(c.customer || '—')}
+            </span>
+          </div>
+
+          <div className="transaction-field">
+            <span className="field-label-mobile">
+              <FiCreditCard />
+              Method
+            </span>
+            <span className="field-value-mobile">
+              {c.method || '—'}
+            </span>
+          </div>
+
+          {c.tracking && (
+            <div className="transaction-field">
+              <span className="field-label-mobile">
+                <FiTruck />
+                Tracking
+              </span>
+              <span className="field-value-mobile" style={{ fontSize: '0.75rem' }}>
+                {c.tracking}
+              </span>
+            </div>
+          )}
+
+          {c.courier && (
+            <div className="transaction-field">
+              <span className="field-label-mobile">
+                <FiTruck />
+                Courier
+              </span>
+              <span className="field-value-mobile">
+                {c.courier}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="transaction-card-footer">
+          <button 
+            className="card-action-button primary" 
+            onClick={() => navigate(`/admin/orders/${c.id}`)}
+          >
+            <FiFileText />
+            View Order
+          </button>
+          {user && (
+            <button 
+              className="card-action-button" 
+              onClick={() => toggleCodUser(c.id)}
+            >
+              {isExpanded ? <FiEyeOff /> : <FiEye />}
+              {isExpanded ? 'Hide' : 'Details'}
+            </button>
+          )}
+        </div>
+
+        {isExpanded && user && (
+          <div className="expandable-details">
+            <div className="details-grid-mobile">
+              <div className="detail-item-mobile">
+                <span className="detail-label-mobile">First Name</span>
+                <span className="detail-value-mobile">{user.firstname || '—'}</span>
+              </div>
+              <div className="detail-item-mobile">
+                <span className="detail-label-mobile">Middle Name</span>
+                <span className="detail-value-mobile">{user.middlename || '—'}</span>
+              </div>
+              <div className="detail-item-mobile">
+                <span className="detail-label-mobile">Last Name</span>
+                <span className="detail-value-mobile">{user.lastname || '—'}</span>
+              </div>
+              <div className="detail-item-mobile">
+                <span className="detail-label-mobile">Contact</span>
+                <span className="detail-value-mobile">{user.contact || '—'}</span>
+              </div>
+              <div className="detail-item-mobile">
+                <span className="detail-label-mobile">Customer ID</span>
+                <span className="detail-value-mobile" style={{ fontSize: '0.75rem', wordBreak: 'break-all' }}>
+                  {c.customer || '—'}
+                </span>
+              </div>
+              <div className="detail-item-mobile">
+                <span className="detail-label-mobile">Address</span>
+                <span className="detail-value-mobile">{user.address || '—'}</span>
+              </div>
+              <div className="detail-item-mobile">
+                <span className="detail-label-mobile">Age</span>
+                <span className="detail-value-mobile">{user.age ?? '—'}</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -871,7 +1232,8 @@ const AdminDashboard: React.FC = () => {
                 </div>
               ) : (
                 <>
-                  <div className="table-wrapper">
+                  {/* Desktop Table View */}
+                  <div className="table-wrapper desktop-only">
                     <table className="data-table">
                       <thead>
                         <tr>
@@ -1011,6 +1373,11 @@ const AdminDashboard: React.FC = () => {
                     </table>
                   </div>
                   
+                  {/* Mobile Card View */}
+                  <div className="mobile-transaction-list mobile-only">
+                    {txPageItems.map((t: any) => renderMobileTransactionCard(t))}
+                  </div>
+                  
                   <div className="table-footer">
                     <div className="pagination-info">
                       Showing {(txPage-1)*txPageSize + 1} - {Math.min(txPage*txPageSize, txTotal)} of {txTotal} transactions
@@ -1091,7 +1458,8 @@ const AdminDashboard: React.FC = () => {
                 </div>
               ) : (
                 <>
-                  <div className="table-wrapper">
+                  {/* Desktop Table View */}
+                  <div className="table-wrapper desktop-only">
                     <table className="data-table">
                       <thead>
                         <tr>
@@ -1214,6 +1582,11 @@ const AdminDashboard: React.FC = () => {
                         ))}
                       </tbody>
                     </table>
+                  </div>
+                  
+                  {/* Mobile Card View */}
+                  <div className="mobile-transaction-list mobile-only">
+                    {codPageItems.map((c: any) => renderMobileCODCard(c))}
                   </div>
                   
                   <div className="table-footer">
