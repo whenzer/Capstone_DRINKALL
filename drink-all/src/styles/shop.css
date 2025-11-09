@@ -2475,6 +2475,25 @@ body.modal-open { overflow: hidden; }
   flex: 1;
 }
 
+.inline-stars-rating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inline-average-rating {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--secondary-color);
+  text-shadow: 0 2px 4px rgba(212, 175, 55, 0.3);
+}
+
+.inline-review-count {
+  font-size: 0.875rem;
+  color: var(--text-light);
+  font-weight: 600;
+}
+
 .shop-modal-reviews-inline-header .modal-stars {
   display: flex;
   align-items: center;
@@ -2663,6 +2682,18 @@ body.modal-open { overflow: hidden; }
     width: 100%;
   }
 
+  /* Keep stars and average rating together horizontally */
+  .inline-stars-rating {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Review count goes below */
+  .inline-review-count {
+    padding-left: 0;
+  }
+
   .shop-modal-reviews-inline-header .show-reviews-toggle {
     width: 100%;
     text-align: center;
@@ -2788,6 +2819,18 @@ body.modal-open { overflow: hidden; }
     align-items: flex-start;
     gap: 8px;
     width: 100%;
+  }
+
+  /* Keep stars and average rating together horizontally */
+  .inline-stars-rating {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Review count goes below */
+  .inline-review-count {
+    padding-left: 0;
   }
 
   .shop-modal-reviews-inline-header .show-reviews-toggle {
@@ -2968,6 +3011,36 @@ body.modal-open { overflow: hidden; }
 
   .shop-modal-details {
     max-width: 100%;
+  }
+
+  /* Stack rating info vertically - stars+rating horizontal, count below */
+  .shop-modal-reviews-inline-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .inline-reviews-title {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+  }
+
+  /* Keep stars and average rating together horizontally */
+  .inline-stars-rating {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Review count goes below */
+  .inline-review-count {
+    padding-left: 0;
+  }
+
+  .shop-modal-reviews-inline-header .show-reviews-toggle {
+    width: 100%;
+    text-align: center;
   }
 }
 

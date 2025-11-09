@@ -8,7 +8,6 @@ import { TbShoppingCartPlus } from "react-icons/tb";
 import { FiCheck } from 'react-icons/fi';
 import { useNavigate, useLocation } from 'react-router-dom';
 import toast, { Toaster, ToastBar } from 'react-hot-toast';
-import useIsMobile from '../utils/useIsMobile';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
 import ProductModal from '../components/ProductModal';
@@ -51,7 +50,6 @@ const ShopPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const isMobile = useIsMobile();
   const [mergeInfo, setMergeInfo] = useState<{ count?: number; total?: number } | null>(null);
   // Filters visibility
   const [showFilters, setShowFilters] = useState(false);
@@ -279,11 +277,6 @@ const ShopPage: React.FC = () => {
   };
 
   const openModal = (product: Product) => {
-    if (isMobile) {
-      // Use dedicated product page on mobile
-      navigate(`/product/${product._id}`);
-      return;
-    }
     setActiveProduct(product);
     setShowModalReviews(false);
   };

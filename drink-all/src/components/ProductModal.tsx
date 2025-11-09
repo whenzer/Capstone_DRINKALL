@@ -150,12 +150,15 @@ const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = 
               <div className="shop-modal-reviews-inline">
                 <div className="shop-modal-reviews-inline-header">
                   <div className="inline-reviews-title">
-                    <div className="modal-stars" aria-hidden>
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <span key={i} className={`star ${i < Math.round(product.rating || 0) ? 'filled' : ''}`}>{i < Math.round(product.rating || 0) ? '★' : '☆'}</span>
-                      ))}
+                    <div className="inline-stars-rating">
+                      <div className="modal-stars" aria-hidden>
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <span key={i} className={`star ${i < Math.round(product.rating || 0) ? 'filled' : ''}`}>{i < Math.round(product.rating || 0) ? '★' : '☆'}</span>
+                        ))}
+                      </div>
+                      <span className="inline-average-rating">{(product.rating ?? 0).toFixed(1)}</span>
                     </div>
-                    <div className="modal-rating-meta">{(product.rating ?? 0).toFixed(1)} • {(Array.isArray((product as any).ratings) ? (product as any).ratings.length : 0)} reviews</div>
+                    <div className="inline-review-count">{(Array.isArray((product as any).ratings) ? (product as any).ratings.length : 0)} reviews</div>
                   </div>
                   <button className="show-reviews-toggle" onClick={() => setShowModalReviews((s) => !s)}>
                     {showModalReviews ? 'Hide Reviews' : 'Show Reviews'}
