@@ -4,7 +4,8 @@ import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import { motion } from 'framer-motion';
 import { TbShoppingCartPlus } from 'react-icons/tb';
-import { FiStar } from 'react-icons/fi';
+import { FiStar, FiCheck } from 'react-icons/fi';
+import toast, { Toaster, ToastBar } from 'react-hot-toast';
 import { API_BASE_URL } from '../utils/apiService';
 import { useCart } from '../utils/cartContext';
 import Skeleton from '../components/Skeleton';
@@ -50,8 +51,58 @@ const ProductPage: React.FC = () => {
 
   const addToCart = async (p: any, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    try { await addToCartApi(p._id, 1); } catch {
-      // fallback: guest cart handled elsewhere
+    const token = !!localStorage.getItem('accessToken');
+    
+    if (!token) {
+      // Guest cart handling
+      try {
+        const raw = localStorage.getItem('guest_cart');
+        const list: Array<any> = raw ? JSON.parse(raw) : [];
+        const existing = list.find((it) => it._id === p._id);
+        if (existing) {
+          existing.quantity = (existing.quantity || 0) + 1;
+        } else {
+          list.push({ _id: p._id, name: p.name, price: p.price, image: p.image, quantity: 1 });
+        }
+        localStorage.setItem('guest_cart', JSON.stringify(list));
+        try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch {}
+        
+        toast.success(`${p.name} added to cart (guest)`, {
+          icon: <FiCheck />,
+          style: {
+            background: '#10B981',
+            color: 'white',
+          },
+          duration: 4000,
+        });
+      } catch (err) {
+        toast.error('Failed to add to cart', {
+          style: {
+            background: '#EF4444',
+            color: 'white',
+          },
+        });
+      }
+      return;
+    }
+
+    try { 
+      await addToCartApi(p._id, 1);
+      toast.success(`${p.name} added to cart`, {
+        icon: <FiCheck />,
+        style: {
+          background: '#10B981',
+          color: 'white',
+        },
+        duration: 4000,
+      });
+    } catch {
+      toast.error('Failed to add to cart', {
+        style: {
+          background: '#EF4444',
+          color: 'white',
+        },
+      });
     }
   };
 
@@ -61,6 +112,26 @@ const ProductPage: React.FC = () => {
 
   return (
     <>
+      <Toaster position="top-right">
+        {(t) => (
+          <ToastBar toast={t}>
+            {({ icon, message }) => (
+              <div 
+                onClick={() => toast.dismiss(t.id)}
+                style={{ 
+                  cursor: 'pointer', 
+                  display: 'flex', 
+                  alignItems: 'center',
+                  width: '100%'
+                }}
+              >
+                {icon}
+                {message}
+              </div>
+            )}
+          </ToastBar>
+        )}
+      </Toaster>
       {/* Desktop Layout */}
       <div className="product-page-desktop">
         <div className="product-desktop-container">

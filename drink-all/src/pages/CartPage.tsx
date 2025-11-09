@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { IoCartOutline } from 'react-icons/io5';
 import { MdDeleteForever } from 'react-icons/md';
 import { FiX } from 'react-icons/fi';
-import toast, { Toaster } from 'react-hot-toast';
+import toast, { Toaster, ToastBar } from 'react-hot-toast';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
 import { useCart } from '../utils/cartContext';
@@ -180,7 +180,26 @@ const CartPage: React.FC = () => {
 
   return (
     <div className="cart-page">
-      <Toaster position="top-right" />
+      <Toaster position="top-right">
+        {(t) => (
+          <ToastBar toast={t}>
+            {({ icon, message }) => (
+              <div 
+                onClick={() => toast.dismiss(t.id)}
+                style={{ 
+                  cursor: 'pointer', 
+                  display: 'flex', 
+                  alignItems: 'center',
+                  width: '100%'
+                }}
+              >
+                {icon}
+                {message}
+              </div>
+            )}
+          </ToastBar>
+        )}
+      </Toaster>
       <GlobalHeader />
       <main className="cart-content">
         <div className="cart-container">

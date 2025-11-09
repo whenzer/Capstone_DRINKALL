@@ -4,7 +4,7 @@ import { LazyLoadImage } from 'react-lazy-load-image-component';
 import { IoIosClose } from 'react-icons/io';
 import { TbShoppingCartPlus } from 'react-icons/tb';
 import { FiCheck } from 'react-icons/fi';
-import toast, { Toaster } from 'react-hot-toast';
+import toast, { Toaster, ToastBar } from 'react-hot-toast';
 import { useCart } from '../utils/cartContext';
 import getReviewerName from '../utils/getReviewerName';
 import '../styles/shop.css';
@@ -78,7 +78,26 @@ const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = 
 
   return (
     <div className="shop-modal-overlay" role="dialog" aria-modal="true" aria-label={`Product details for ${product.name}`} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <Toaster position="top-right" />
+      <Toaster position="top-right">
+        {(t) => (
+          <ToastBar toast={t}>
+            {({ icon, message }) => (
+              <div 
+                onClick={() => toast.dismiss(t.id)}
+                style={{ 
+                  cursor: 'pointer', 
+                  display: 'flex', 
+                  alignItems: 'center',
+                  width: '100%'
+                }}
+              >
+                {icon}
+                {message}
+              </div>
+            )}
+          </ToastBar>
+        )}
+      </Toaster>
       <div className="shop-modal">
         <div className="shop-modal-inner">
           <div className="shop-modal-main">

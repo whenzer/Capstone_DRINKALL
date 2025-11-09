@@ -7,7 +7,7 @@ import { FiStar, FiFilter, FiSearch, FiAward, FiShield, FiTruck } from 'react-ic
 import { TbShoppingCartPlus } from "react-icons/tb";
 import { FiCheck } from 'react-icons/fi';
 import { useNavigate, useLocation } from 'react-router-dom';
-import toast, { Toaster } from 'react-hot-toast';
+import toast, { Toaster, ToastBar } from 'react-hot-toast';
 import useIsMobile from '../utils/useIsMobile';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
@@ -329,6 +329,7 @@ const ShopPage: React.FC = () => {
             background: '#10B981',
             color: 'white',
           },
+          duration: 4000,
         });
         setGuestCartItem(product);
       } catch (err) {
@@ -347,6 +348,7 @@ const ShopPage: React.FC = () => {
           background: '#10B981',
           color: 'white',
         },
+        duration: 4000,
       });
     } catch (err) {
       const message = (err as Error)?.message || 'Failed to add to cart';
@@ -357,7 +359,26 @@ const ShopPage: React.FC = () => {
 
   return (
     <div className="shop-page">
-      <Toaster position="top-right" />
+      <Toaster position="top-right">
+        {(t) => (
+          <ToastBar toast={t}>
+            {({ icon, message }) => (
+              <div 
+                onClick={() => toast.dismiss(t.id)}
+                style={{ 
+                  cursor: 'pointer', 
+                  display: 'flex', 
+                  alignItems: 'center',
+                  width: '100%'
+                }}
+              >
+                {icon}
+                {message}
+              </div>
+            )}
+          </ToastBar>
+        )}
+      </Toaster>
       <GlobalHeader />
 
       {/* Luxury Shop Hero Section */}
