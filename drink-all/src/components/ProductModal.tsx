@@ -145,6 +145,106 @@ const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = 
                   <TbShoppingCartPlus size={18} /> Add to Cart
                 </button>
               </div>
+
+              {/* Inline Reviews Section for screens ≤1170px */}
+              <div className="shop-modal-reviews-inline">
+                <div className="shop-modal-reviews-inline-header">
+                  <div className="inline-reviews-title">
+                    <div className="modal-stars" aria-hidden>
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <span key={i} className={`star ${i < Math.round(product.rating || 0) ? 'filled' : ''}`}>{i < Math.round(product.rating || 0) ? '★' : '☆'}</span>
+                      ))}
+                    </div>
+                    <div className="modal-rating-meta">{(product.rating ?? 0).toFixed(1)} • {(Array.isArray((product as any).ratings) ? (product as any).ratings.length : 0)} reviews</div>
+                  </div>
+                  <button className="show-reviews-toggle" onClick={() => setShowModalReviews((s) => !s)}>
+                    {showModalReviews ? 'Hide Reviews' : 'Show Reviews'}
+                  </button>
+                </div>
+                {showModalReviews && (
+                  <div className="shop-modal-review-list inline-scrollable">
+                    <AnimatePresence>
+                      {Array.isArray((product as any).ratings) && (product as any).ratings.length > 0 ? (
+                        (product as any).ratings.slice(0, 50).map((rv: any, idx: number) => {
+                          const r = rv?.rating ?? {};
+                          const star = r?.star ?? 0;
+                          const txt = r?.review ?? '';
+                          const uid = rv?._id ?? `idx-${idx}`;
+                          const user = getReviewerName(rv);
+                          const key = `rev-inline-${uid}`;
+                          const isExpanded = !!expandedReviews[key];
+                          const showToggle = txt && txt.length > 180;
+                          return (
+                            <motion.div
+                              className="shop-modal-review-item"
+                              key={key}
+                              initial={{ opacity: 0, y: 20 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -20 }}
+                              transition={{
+                                duration: 0.4,
+                                delay: idx * 0.05,
+                                ease: [0.25, 0.46, 0.45, 0.94]
+                              }}
+                              layout
+                            >
+                              <div className="review-item-stars" aria-hidden>
+                                {Array.from({ length: 5 }).map((_, j) => (
+                                  <span key={j} className={`star ${j < Math.round(star) ? 'filled' : ''}`}>{j < Math.round(star) ? '★' : '☆'}</span>
+                                ))}
+                              </div>
+                              <div className="review-item-body">
+                                <motion.div
+                                  className={`review-item-text ${isExpanded ? 'expanded' : 'multi-line'}`}
+                                  layout
+                                  transition={{ duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
+                                >
+                                  {txt}
+                                </motion.div>
+                                <AnimatePresence>
+                                  {showToggle && (
+                                    <motion.button
+                                      className="review-expand-toggle"
+                                      onClick={() => setExpandedReviews((prev) => ({ ...prev, [key]: !prev[key] }))}
+                                      aria-expanded={isExpanded}
+                                      initial={{ opacity: 0, scale: 0.8 }}
+                                      animate={{ opacity: 1, scale: 1 }}
+                                      exit={{ opacity: 0, scale: 0.8 }}
+                                      transition={{ duration: 0.2 }}
+                                      whileHover={{ scale: 1.05 }}
+                                      whileTap={{ scale: 0.95 }}
+                                    >
+                                      {isExpanded ? 'Show less' : 'Read more'}
+                                    </motion.button>
+                                  )}
+                                </AnimatePresence>
+                                {user && <div className="review-item-by">— {user}</div>}
+                              </div>
+                            </motion.div>
+                          );
+                        })
+                      ) : (
+                        <motion.div
+                          className="shop-modal-review-item"
+                          initial={{ opacity: 0, scale: 0.9 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
+                          style={{
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                            padding: '40px 20px',
+                            textAlign: 'center',
+                            color: 'var(--text-light)',
+                            fontStyle: 'italic'
+                          }}
+                        >
+                          No reviews yet for this product.
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 

@@ -2451,6 +2451,99 @@ body.modal-open { overflow: hidden; }
 
 /* ==================== MODAL RESPONSIVE STYLES ==================== */
 
+/* Inline Reviews Section (hidden by default, shown on smaller screens) */
+.shop-modal-reviews-inline {
+  display: none;
+}
+
+.shop-modal-reviews-inline-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.08), rgba(212, 175, 55, 0.04));
+  border: 2px solid rgba(212, 175, 55, 0.2);
+  border-radius: 16px;
+}
+
+.inline-reviews-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+}
+
+.shop-modal-reviews-inline-header .modal-stars {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.shop-modal-reviews-inline-header .modal-stars .star {
+  font-size: 18px;
+  color: var(--secondary-color);
+  filter: drop-shadow(0 2px 4px rgba(212, 175, 55, 0.3));
+}
+
+.shop-modal-reviews-inline-header .modal-rating-meta {
+  font-size: 0.875rem;
+  color: var(--text-light);
+  font-weight: 600;
+}
+
+.shop-modal-reviews-inline-header .show-reviews-toggle {
+  background: linear-gradient(135deg, var(--secondary-color), rgba(212, 175, 55, 0.9));
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 20px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.25);
+}
+
+.shop-modal-reviews-inline-header .show-reviews-toggle:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(212, 175, 55, 0.35);
+}
+
+.shop-modal-review-list.inline-scrollable {
+  margin-top: 16px;
+  max-height: 400px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 175, 55, 0.3) transparent;
+}
+
+.shop-modal-review-list.inline-scrollable::-webkit-scrollbar {
+  width: 6px;
+}
+
+.shop-modal-review-list.inline-scrollable::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.02);
+  border-radius: 12px;
+}
+
+.shop-modal-review-list.inline-scrollable::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(212, 175, 55, 0.4), rgba(212, 175, 55, 0.6));
+  border-radius: 12px;
+  transition: all 0.3s ease;
+}
+
+.shop-modal-review-list.inline-scrollable::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(212, 175, 55, 0.6), rgba(212, 175, 55, 0.8));
+}
+
 /* Laptop L (1440px - 1920px) - Full luxury experience */
 @media (min-width: 1441px) and (max-width: 1920px) {
   .shop-modal-main {
@@ -2555,6 +2648,24 @@ body.modal-open { overflow: hidden; }
     margin-top: 24px;
     padding-top: 24px;
     border-top: 2px solid rgba(212, 175, 55, 0.2);
+  }
+
+  /* Stack rating info vertically on tablet */
+  .shop-modal-reviews-inline-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .inline-reviews-title {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .shop-modal-reviews-inline-header .show-reviews-toggle {
+    width: 100%;
+    text-align: center;
   }
 }
 
@@ -2663,6 +2774,27 @@ body.modal-open { overflow: hidden; }
   
   .shop-modal-reviews-panel {
     display: none;
+  }
+
+  /* Stack rating info vertically on mobile */
+  .shop-modal-reviews-inline-header {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 14px 16px;
+  }
+
+  .inline-reviews-title {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .shop-modal-reviews-inline-header .show-reviews-toggle {
+    width: 100%;
+    text-align: center;
+    padding: 10px 18px;
+    font-size: 0.8125rem;
   }
 }
 
@@ -2811,5 +2943,41 @@ body.modal-open { overflow: hidden; }
 @media (min-width: 1025px) {
   .product-page-mobile {
     display: none;
+  }
+}
+
+/* 1170px Breakpoint - Switch from sidebar to inline reviews */
+@media (max-width: 1170px) {
+  /* Show inline reviews, hide sidebar reviews panel */
+  .shop-modal-reviews-inline {
+    display: block !important;
+  }
+  .shop-modal-rating{
+    display: none;
+  }
+
+  .shop-modal-reviews-panel {
+    display: none !important;
+  }
+
+  /* Adjust modal layout without sidebar */
+  .shop-modal-container {
+    grid-template-columns: 1fr;
+    max-width: 680px;
+  }
+
+  .shop-modal-details {
+    max-width: 100%;
+  }
+}
+
+@media (min-width: 1171px) {
+  /* Hide inline reviews, show sidebar panel */
+  .shop-modal-reviews-inline {
+    display: none !important;
+  }
+
+  .shop-modal-reviews-panel {
+    display: flex !important;
   }
 }
