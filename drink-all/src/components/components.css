@@ -71,17 +71,15 @@
   display: flex;
   align-items: center;
   text-decoration: none;
-  transition: transform 0.2s ease;
+
 }
 
-.header-logo-link:hover {
-  transform: scale(1.05);
-}
 
 .header-logo {
   width: 40px;
   height: 40px;
   object-fit: contain;
+  object-position: center;
   border-radius: 8px;
   transition: all 0.3s ease;
   filter: drop-shadow(0 2px 4px var(--shadow-light));
@@ -1699,21 +1697,54 @@ body.modal-open {
 /* Mobile/Tablet/Laptop L - Use Drawer Menu (up to 1440px) */
 @media (max-width: 1440px) {
   .header-content {
-    height: 60px;
+    height: 70px;
     gap: 0.75rem;
   }
   
+  .header-brand {
+    position: static;
+    width: 100%;
+    justify-content: space-between;
+  }
+  
+  .header-logo-link {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  
+  .brand-text {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  
   .header-logo {
-    width: 36px;
-    height: 36px;
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    object-position: center;
   }
   
   .brand-name {
-    font-size: 1.125rem;
+    font-size: 1.35rem;
   }
   
   .brand-subtitle {
-    font-size: 0.6875rem;
+    font-size: 0.85rem;
+    display: block;
+  }
+  
+  /* Add separator between name and subtitle */
+  .brand-subtitle::before {
+    content: '•';
+    margin-right: 0.5rem;
+    color: var(--secondary-color);
   }
   
   .header-nav.desktop-nav {
@@ -1768,21 +1799,53 @@ body.modal-open {
   }
   
   .header-content {
-    height: 56px;
+    height: 64px;
     gap: 0.5rem;
   }
   
+  .header-brand {
+    position: static;
+    width: 100%;
+  }
+  
+  .header-logo-link {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  
+  .brand-text {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    flex-direction: row;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  
   .header-logo {
-    width: 32px;
-    height: 32px;
+    width: 42px;
+    height: 42px;
+    object-fit: contain;
+    object-position: center;
   }
   
   .brand-name {
-    font-size: 1rem;
+    font-size: 1.15rem;
   }
   
   .brand-subtitle {
-    display: none;
+    display: block;
+    font-size: 0.75rem;
+  }
+  
+  /* Add separator between name and subtitle */
+  .brand-subtitle::before {
+    content: '•';
+    margin-right: 0.4rem;
+    color: var(--secondary-color);
   }
   
   .mobile-menu-button {
