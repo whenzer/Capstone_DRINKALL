@@ -10,6 +10,7 @@ A full-stack luxury e-commerce web application for ordering alcoholic and non-al
 ## 📋 Table of Contents
 
 - [Overview](#-overview)
+- [System Architecture Flowchart](#-system-architecture-flowchart)
 - [Key Features](#-key-features)
 - [Tech Stack](#-tech-stack)
 - [Project Structure](#-project-structure)
@@ -21,6 +22,27 @@ A full-stack luxury e-commerce web application for ordering alcoholic and non-al
 - [Deployment](#-deployment)
 - [Security & Compliance](#-security--compliance)
 - [Development Notes](#-development-notes)
+
+---
+
+## 📊 System Architecture Flowchart
+
+For a comprehensive visual overview of the entire system architecture, including frontend routes, backend API endpoints, database models, and external service integrations, see:
+
+**📄 [Complete System Architecture Flowchart](./FLOWCHART.md)**
+
+This interactive flowchart provides:
+- 🎨 All frontend routes (public, protected, admin)
+- ⚙️ Complete backend API structure
+- 🗄️ Database models and relationships
+- ☁️ Third-party service integrations (Stripe, AfterShip, Cloudinary)
+- 🔄 Complete data flow diagrams
+- 🛡️ Security and authentication layers
+
+**Quick View Options:**
+- View in browser: Open `flowchart.html` for an interactive experience
+- Copy Mermaid code: Use `flowchart.js` or `FLOWCHART.md`
+- GitHub native: The flowchart renders automatically in the FLOWCHART.md file
 
 ---
 

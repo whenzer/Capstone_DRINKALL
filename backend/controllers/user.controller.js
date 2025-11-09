@@ -71,7 +71,7 @@ export const userRegister = async (req, res) => {
             html: `Click <a href="${url}">here</a> to verify your email. This link will expire in 24 hours.`
         });
 
-        res.status(201).json({ success: true, data: newUser });
+        res.status(201).json({ success: true });
     } catch (error) {
         console.error("Error in Create User: ", error.message);
         res.status(500).json({ success: false, message: error.message });

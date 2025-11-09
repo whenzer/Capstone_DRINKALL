@@ -1,0 +1,7 @@
+flowchart.js
+node_modules/
+package-lock.json
+package.json
+flowchart.html
+FLOWCHART_GUIDE.md
+FLOWCHART.md
