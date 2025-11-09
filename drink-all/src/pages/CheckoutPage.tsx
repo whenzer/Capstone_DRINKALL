@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IoBagCheckOutline } from 'react-icons/io5';
+import { FiUpload } from 'react-icons/fi';
+import { motion, AnimatePresence } from 'framer-motion';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
 import { useCart } from '../utils/cartContext';
@@ -125,6 +127,13 @@ const CheckoutPage: React.FC = () => {
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [existingOrderMode, setExistingOrderMode] = useState<boolean>(false);
+  
+  // ID Upload states
+  const [isUploadingId, setIsUploadingId] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadIdError, setUploadIdError] = useState<string | null>(null);
+  const [uploadSuccess, setUploadSuccess] = useState(false);
+  const [showIdUploadModal, setShowIdUploadModal] = useState(false);
 
   const isAuthenticated = !!localStorage.getItem('accessToken');
   const navigate = useNavigate();
@@ -221,6 +230,164 @@ const CheckoutPage: React.FC = () => {
     shippingAddress,
     paymentMethod,
   });
+
+  const handleIdUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      setUploadIdError('Please select a valid image file.');
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadIdError('File size must be less than 5MB.');
+      return;
+    }
+
+    setIsUploadingId(true);
+    setUploadIdError(null);
+    setUploadSuccess(false);
+    setUploadProgress(0);
+    setShowIdUploadModal(true);
+
+    const REFRESH_URL = `${API_BASE_URL}/api/user/token`;
+
+    // Helper: refresh access token once if needed
+    const refreshAccessToken = async (): Promise<string | null> => {
+      try {
+        const refreshToken = localStorage.getItem('refreshToken');
+        if (!refreshToken) return null;
+        const res = await fetch(REFRESH_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data?.accessToken) {
+          localStorage.setItem('accessToken', data.accessToken);
+          if (data.refreshToken) localStorage.setItem('refreshToken', data.refreshToken);
+          return data.accessToken as string;
+        }
+      } catch {}
+      return null;
+    };
+
+    // Helper: XHR upload with real progress
+    const uploadWithProgress = (base64: string, token: string): Promise<Response> => {
+      return new Promise((resolve, reject) => {
+        try {
+          const xhr = new XMLHttpRequest();
+          const url = `${API_BASE_URL}/protected/upload-id-card`;
+          xhr.open('POST', url, true);
+          xhr.setRequestHeader('Content-Type', 'application/json');
+          if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+
+          xhr.upload.onprogress = (e) => {
+            if (e.lengthComputable) {
+              const overall = 30 + (e.loaded / e.total) * 69;
+              setUploadProgress(Math.min(99, Math.round(overall)));
+            } else {
+              setUploadProgress((prev) => (prev < 95 ? prev + 1 : prev));
+            }
+          };
+
+          xhr.onerror = () => reject(new Error('Network error'));
+          xhr.onabort = () => reject(new Error('Upload aborted'));
+
+          xhr.onreadystatechange = async () => {
+            if (xhr.readyState !== 4) return;
+            if (xhr.status >= 200 && xhr.status < 300) {
+              setUploadProgress(100);
+              resolve(new Response(xhr.responseText, { status: xhr.status, statusText: xhr.statusText }));
+            } else if (xhr.status === 401 || xhr.status === 403) {
+              resolve(new Response(xhr.responseText, { status: xhr.status, statusText: xhr.statusText }));
+            } else {
+              resolve(new Response(xhr.responseText, { status: xhr.status, statusText: xhr.statusText }));
+            }
+          };
+
+          const body = JSON.stringify({ idCard: base64 });
+          xhr.send(body);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    };
+
+    try {
+      const reader = new FileReader();
+
+      reader.onprogress = (e) => {
+        if (e.lengthComputable) {
+          const readPct = Math.round((e.loaded / e.total) * 30);
+          setUploadProgress(readPct);
+        }
+      };
+
+      reader.onload = async () => {
+        const base64String = reader.result as string;
+        setUploadProgress((p) => (p < 30 ? 30 : p));
+
+        const token = localStorage.getItem('accessToken') || '';
+        let resp = await uploadWithProgress(base64String, token);
+
+        if (resp.status === 401 || resp.status === 403) {
+          const newToken = await refreshAccessToken();
+          if (newToken) {
+            resp = await uploadWithProgress(base64String, newToken);
+          }
+        }
+
+        if (resp.ok) {
+          setUploadProgress(100);
+          setUploadSuccess(true);
+          // Clear the ID upload error from checkout if it was showing
+          if (submitError?.toLowerCase().includes('id')) {
+            setSubmitError(null);
+          }
+          setTimeout(() => {
+            setShowIdUploadModal(false);
+            setIsUploadingId(false);
+            setUploadProgress(0);
+            setUploadSuccess(false);
+            event.target.value = '';
+          }, 2000);
+        } else {
+          let message = 'Failed to upload ID. Please try again.';
+          try {
+            const json = await resp.json();
+            if (json?.message) message = json.message;
+          } catch {}
+          setUploadIdError(message);
+          setIsUploadingId(false);
+          setUploadProgress(0);
+          setShowIdUploadModal(false);
+        }
+      };
+
+      reader.onerror = () => {
+        setUploadIdError('Failed to read file. Please try again.');
+        setIsUploadingId(false);
+        setUploadProgress(0);
+        setShowIdUploadModal(false);
+      };
+
+      reader.readAsDataURL(file);
+    } catch (error) {
+      setUploadIdError('Failed to upload ID. Please try again.');
+      setIsUploadingId(false);
+      setUploadProgress(0);
+      setShowIdUploadModal(false);
+    }
+  };
+
+  const triggerFileInput = () => {
+    const fileInput = document.getElementById('checkout-id-upload') as HTMLInputElement;
+    fileInput?.click();
+  };
 
   const submitCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -477,7 +644,25 @@ const CheckoutPage: React.FC = () => {
                     <div className="checkout-banner checkout-error" role="alert">{formErrors.items}</div>
                   )}
                   {submitError && (
-                    <div className="checkout-banner checkout-error" role="alert">{submitError}</div>
+                    <div className="checkout-banner checkout-error checkout-error-with-action" role="alert">
+                      <div className="error-content">
+                        <span className="error-message">{submitError}</span>
+                        {submitError.toLowerCase().includes('id') && (
+                          <button
+                            type="button"
+                            className="upload-id-inline-button"
+                            onClick={triggerFileInput}
+                            disabled={isUploadingId}
+                          >
+                            <FiUpload size={16} />
+                            <span>{isUploadingId ? 'Uploading...' : 'Upload ID'}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  {uploadIdError && (
+                    <div className="checkout-banner checkout-error" role="alert">{uploadIdError}</div>
                   )}
                   {submitSuccess && (
                     <div className="checkout-banner checkout-success" role="status" aria-live="polite">{submitSuccess}</div>
@@ -527,6 +712,77 @@ const CheckoutPage: React.FC = () => {
           )}
         </div>
       </main>
+      
+      {/* Hidden file input for ID upload */}
+      <input
+        id="checkout-id-upload"
+        type="file"
+        accept="image/*"
+        onChange={handleIdUpload}
+        style={{ display: 'none' }}
+      />
+
+      {/* Upload Progress Modal */}
+      <AnimatePresence>
+        {showIdUploadModal && (
+          <motion.div 
+            className="upload-modal-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.div 
+              className="upload-modal-content"
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              transition={{ type: "spring", duration: 0.5 }}
+            >
+              <div className="upload-icon-container">
+                {uploadSuccess ? (
+                  <motion.div
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: "spring", stiffness: 200, damping: 15 }}
+                  >
+                    <svg className="upload-success-icon" viewBox="0 0 52 52">
+                      <circle className="upload-success-circle" cx="26" cy="26" r="25" fill="none"/>
+                      <path className="upload-success-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+                    </svg>
+                  </motion.div>
+                ) : (
+                  <div className="upload-spinner">
+                    <FiUpload size={32} />
+                  </div>
+                )}
+              </div>
+              
+              <h3 className="upload-modal-title">
+                {uploadSuccess ? 'Upload Complete!' : 'Uploading ID...'}
+              </h3>
+              
+              {!uploadSuccess && (
+                <>
+                  <div className="upload-progress-bar">
+                    <motion.div 
+                      className="upload-progress-fill"
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: uploadProgress / 100 }}
+                      transition={{ duration: 0.2, ease: 'easeOut' }}
+                    />
+                  </div>
+                  <p className="upload-progress-text">{uploadProgress}%</p>
+                </>
+              )}
+              
+              {uploadSuccess && (
+                <p className="upload-success-text">Your ID has been uploaded successfully! You can now proceed with checkout.</p>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      
       <GlobalFooter />
     </div>
   );

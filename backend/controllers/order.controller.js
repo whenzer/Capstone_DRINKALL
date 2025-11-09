@@ -18,7 +18,7 @@ export const checkout = async (req, res) => {
         const user = await User.findById(req.user._id, 'cart age orders idcard').populate('cart.item', 'name price measurement image category');
         // check stock availability
         if (!user.idcard) {
-            return res.status(400).json({ success: false, message: "Please upload your ID card in your profile to proceed with the order." });
+            return res.status(400).json({ success: false, message: "Please upload a valid ID in your profile to proceed with the order." });
         }
 
         for (const selected of req.body.selectedItems) {
