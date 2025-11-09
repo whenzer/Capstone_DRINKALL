@@ -4,6 +4,7 @@ import { useLocation, useParams } from 'react-router-dom';
 
 import '../styles/ProductForm.css';
 import '../styles/admin-products.css';
+import '../styles/admin-products-mobile.css';
 import { 
   MdInventory, 
   MdWarning
@@ -519,7 +520,7 @@ const AdminProducts: React.FC = () => {
         </div>
       </div>
 
-      {/* Products Table */}
+      {/* Products Table - Desktop */}
       <div className="adpr-table-container">
         <table className="adpr-admin-table">
           <thead>
@@ -624,6 +625,69 @@ const AdminProducts: React.FC = () => {
             ))}
           </tbody>
         </table>
+      </div>
+
+      {/* Mobile Product Cards */}
+      <div className="adpr-mobile-products-list">
+        {pageProducts.map((p: any) => (
+          <div key={p._id} className="adpr-mobile-product-card">
+            <div className="adpr-mobile-card-header">
+              <div className="adpr-mobile-card-image">
+                <img src={p.image} alt={p.name} />
+              </div>
+              <div className="adpr-mobile-card-title-section">
+                <div className="adpr-mobile-card-name">{p.name}</div>
+                <div className="adpr-mobile-card-id">ID: {p._id}</div>
+                <div className="adpr-mobile-card-badges">
+                  <span className="adpr-mobile-badge adpr-mobile-badge--category">
+                    {p.category || 'Uncategorized'}
+                  </span>
+                  <span className={`adpr-mobile-badge adpr-mobile-badge--status ${typeof p.stock === 'number' && p.stock <= 5 ? 'low-stock' : ''}`}>
+                    {typeof p.stock === 'number' && p.stock <= 5 ? 'Low Stock' : 'In Stock'}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div className="adpr-mobile-card-body">
+              <div className="adpr-mobile-info-row">
+                <span className="adpr-mobile-info-label">Price</span>
+                <span className="adpr-mobile-info-value">{formatPrice(p.price)}</span>
+              </div>
+              <div className="adpr-mobile-info-row">
+                <span className="adpr-mobile-info-label">Stock</span>
+                <span className="adpr-mobile-info-value">
+                  {p.stock ?? '—'}
+                  {typeof p.stock === 'number' && p.stock <= 5 && <MdWarning />}
+                </span>
+              </div>
+            </div>
+            <div className="adpr-mobile-card-footer">
+              <button 
+                className="btn-small" 
+                onClick={() => setEditing(p)}
+                style={{ background: 'var(--primary-color)', color: 'var(--white)', border: 'none' }}
+              >
+                <FiEdit />
+                Edit
+              </button>
+              <button 
+                className="btn-small" 
+                onClick={() => window.open(p.image || '#', '_blank')}
+                style={{ background: 'var(--gray-100)', color: 'var(--gray-700)', border: '1px solid var(--gray-200)' }}
+              >
+                <FiEye />
+                View
+              </button>
+              <button 
+                className="btn-danger" 
+                onClick={() => onDelete(p._id)}
+              >
+                <FiTrash2 />
+                Delete
+              </button>
+            </div>
+          </div>
+        ))}
       </div>
 
       {/* Pagination */}
