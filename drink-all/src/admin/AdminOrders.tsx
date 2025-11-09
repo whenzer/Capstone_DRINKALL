@@ -21,6 +21,7 @@ import {
   FiCalendar
 } from 'react-icons/fi';
 import '../styles/admin-orders.css'
+import '../styles/admin-orders-mobile.css'
 import '../styles/admin-dashboard.css'
 
 interface OrderItem {
