@@ -32,6 +32,7 @@ interface BackendProduct {
   origin?: string;
   rating?: number;
   ratings?: any[];
+  stock?: number;
 }
 
 interface LandingResponse {
@@ -206,7 +207,15 @@ interface LandingResponse {
   };
 
   // Memoize displayProducts and marquee to avoid re-calculation on every render
-  const displayProducts = useMemo(() => (topProducts && topProducts.length > 0 ? topProducts : sampleProducts).slice(0, 5), [topProducts]);
+  // Filter out products that are out of stock from featured products
+  const displayProducts = useMemo(() => {
+    const products = (topProducts && topProducts.length > 0 ? topProducts : sampleProducts);
+    const inStockProducts = products.filter(p => {
+      const stock = p.stock;
+      return typeof stock !== 'number' || stock > 0;
+    });
+    return inStockProducts.slice(0, 5);
+  }, [topProducts]);
   const marqueeProducts = useMemo(() => [...displayProducts, ...displayProducts], [displayProducts]);
 
   // cart actions are invoked from Shop/ProductModal instead of directly here

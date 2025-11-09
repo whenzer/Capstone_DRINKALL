@@ -223,7 +223,21 @@ const ShopPage: React.FC = () => {
     list = list.filter((p) => p.price >= effectivePriceMin && p.price <= effectivePriceMax);
     // Rating filter
     list = list.filter((p) => (p.rating ?? 0) >= ratingMin);
-    // Sorting
+    
+    // Separate in-stock and out-of-stock products
+    const inStock: Product[] = [];
+    const outOfStock: Product[] = [];
+    
+    list.forEach((p) => {
+      const isOutOfStock = typeof p.stock === 'number' && p.stock <= 0;
+      if (isOutOfStock) {
+        outOfStock.push(p);
+      } else {
+        inStock.push(p);
+      }
+    });
+    
+    // Sorting function
     const cmp = (a: Product, b: Product) => {
       switch (sort) {
         case 'price_asc': return a.price - b.price;
@@ -237,7 +251,13 @@ const ShopPage: React.FC = () => {
           return 0;
       }
     };
-    return list.sort(cmp);
+    
+    // Sort both lists separately
+    inStock.sort(cmp);
+    outOfStock.sort(cmp);
+    
+    // Return in-stock products first, then out-of-stock products at the end
+    return [...inStock, ...outOfStock];
   }, [products, search, selectedCategories, selectedOrigins, effectivePriceMin, effectivePriceMax, ratingMin, sort]);
 
   // Derive pagination values
