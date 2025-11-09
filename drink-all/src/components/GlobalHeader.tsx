@@ -59,6 +59,10 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadIdError, setUploadIdError] = useState<string | null>(null);
   const [uploadSuccess, setUploadSuccess] = useState(false);
+  // Resend verification states
+  const [isResendingVerification, setIsResendingVerification] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendSuccess, setResendSuccess] = useState(false);
   // Cart badge count source
   const { items } = useCart() as any;
   const [cartItemCount, setCartItemCount] = useState<number>(0);
@@ -98,6 +102,55 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isSignInOpen]);
+
+  // Manage resend verification cooldown
+  useEffect(() => {
+    // Check for existing cooldown on mount/modal open
+    if (isSignInOpen) {
+      try {
+        const cooldownData = localStorage.getItem('resendVerificationCooldown');
+        if (cooldownData) {
+          const { expiresAt } = JSON.parse(cooldownData);
+          const remaining = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+          if (remaining > 0) {
+            setResendCooldown(remaining);
+          } else {
+            localStorage.removeItem('resendVerificationCooldown');
+          }
+        }
+      } catch {}
+    }
+
+    // Countdown timer
+    if (resendCooldown > 0) {
+      const timer = setInterval(() => {
+        setResendCooldown((prev) => {
+          if (prev <= 1) {
+            try {
+              localStorage.removeItem('resendVerificationCooldown');
+            } catch {}
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+      return () => clearInterval(timer);
+    }
+  }, [resendCooldown, isSignInOpen]);
+
+  // Clean up temp email on unmount or page unload
+  useEffect(() => {
+    const cleanup = () => {
+      try {
+        localStorage.removeItem('tempEmailLogin');
+      } catch {}
+    };
+    window.addEventListener('beforeunload', cleanup);
+    return () => {
+      cleanup();
+      window.removeEventListener('beforeunload', cleanup);
+    };
+  }, []);
 
   // Lock background scroll when any modal is open
   useEffect(() => {
@@ -198,6 +251,10 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   const closeSignIn = () => {
     setIsSignInOpen(false);
     setIsSubmitting(false);
+    // Clean up temp email on close
+    try {
+      localStorage.removeItem('tempEmailLogin');
+    } catch {}
   };
 
   const openRegister = () => {
@@ -231,10 +288,57 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
     return Object.keys(newErrors).length === 0;
   };
 
+  const resendVerificationEmail = async () => {
+    // Get email from temp storage to prevent manipulation
+    const storedEmail = localStorage.getItem('tempEmailLogin');
+    if (!storedEmail) {
+      setErrors((prev) => ({ ...prev, form: 'Email not found. Please try logging in again.' }));
+      return;
+    }
+
+    setIsResendingVerification(true);
+    setResendSuccess(false);
+    
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/user/resend-verification`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: storedEmail }),
+      });
+      
+      const data = await response.json();
+      
+      if (!response.ok || !data?.success) {
+        const message = data?.message || 'Failed to resend verification email.';
+        setErrors((prev) => ({ ...prev, form: message }));
+      } else {
+        setResendSuccess(true);
+        setErrors((prev) => ({ ...prev, form: 'Verification email sent! Please check your inbox.' }));
+        
+        // Set 60-second cooldown
+        const expiresAt = Date.now() + 60000; // 60 seconds
+        try {
+          localStorage.setItem('resendVerificationCooldown', JSON.stringify({ expiresAt }));
+        } catch {}
+        setResendCooldown(60);
+      }
+    } catch (error) {
+      setErrors((prev) => ({ ...prev, form: 'Failed to resend verification email. Please try again.' }));
+    } finally {
+      setIsResendingVerification(false);
+    }
+  };
+
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateForm()) return;
     setIsSubmitting(true);
+    
+    // Store temp email for potential verification resend
+    try {
+      localStorage.setItem('tempEmailLogin', email);
+    } catch {}
+    
     try {
       const response = await fetch(`${API_BASE_URL}/api/user/login`, {
         method: 'POST',
@@ -1015,7 +1119,31 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
 
             
 
-            {errors.form && <div className="error-text" role="alert">{errors.form}</div>}
+            {errors.form && (
+              <div className="error-banner-with-action" role="alert">
+                <span className="error-text-inline">{errors.form}</span>
+                {(errors.form.toLowerCase().includes('verif') || errors.form.toLowerCase().includes('email')) && (
+                  <button 
+                    type="button"
+                    className="resend-verification-button"
+                    onClick={resendVerificationEmail}
+                    disabled={resendCooldown > 0 || isResendingVerification}
+                  >
+                    {isResendingVerification 
+                      ? 'Sending...' 
+                      : resendCooldown > 0 
+                        ? `Wait ${resendCooldown}s` 
+                        : 'Resend Verification'}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {resendSuccess && (
+              <div className="success-text" role="status">
+                Verification email sent! Check your inbox.
+              </div>
+            )}
 
             <div className="modal-actions">
               <button type="submit" className="submit-button" disabled={isSubmitting}>
