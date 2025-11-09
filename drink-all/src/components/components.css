@@ -1696,7 +1696,8 @@ body.modal-open {
   }
 }
 
-@media (max-width: 1200px) {
+/* Mobile/Tablet/Laptop L - Use Drawer Menu (up to 1440px) */
+@media (max-width: 1440px) {
   .header-content {
     height: 60px;
     gap: 0.75rem;

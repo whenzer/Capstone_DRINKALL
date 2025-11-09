@@ -42,7 +42,7 @@ const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) => {
                 {/* Last Updated */}
                 <div className="terms-last-updated">
                   <FiEye className="update-icon" />
-                  <span><strong>Last Updated:</strong> December 2024</span>
+                  <span><strong>Last Updated:</strong> November 6, 2025</span>
                 </div>
 
                 {/* Introduction */}
