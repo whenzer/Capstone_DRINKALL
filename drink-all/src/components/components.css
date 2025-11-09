@@ -1754,6 +1754,13 @@ body.modal-open {
   }
 }
 
+/* Hide user icon on mobile, tablet, and laptop views (up to 1440px) */
+@media (max-width: 1440px) {
+  .user-menu.desktop-only {
+    display: none !important;
+  }
+}
+
 @media (max-width: 900px) {
   .header-container {
     padding: 0 0.75rem;
