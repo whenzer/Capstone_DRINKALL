@@ -19,6 +19,7 @@ const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = 
   const [showModalReviews, setShowModalReviews] = useState<boolean>(initialShowReviews);
   const [descExpanded, setDescExpanded] = useState(false);
   const [expandedReviews, setExpandedReviews] = useState<Record<string, boolean>>({});
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
   const { addToCart: addToCartApi } = useCart() as any;
 
   useEffect(() => {
@@ -37,10 +38,16 @@ const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = 
 
   const addToCart = async (p: any, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    // Support guest users: store in localStorage without refreshing the page
+    if (isAddingToCart) return; // Prevent spam clicking
+    
+    setIsAddingToCart(true);
+    
     try {
       const token = !!localStorage.getItem('accessToken');
       if (!token) {
+        // Simulate brief delay for visual feedback
+        await new Promise(resolve => setTimeout(resolve, 300));
+        
         const raw = localStorage.getItem('guest_cart');
         const list: Array<any> = raw ? JSON.parse(raw) : [];
         const existing = list.find((it) => it._id === p._id);
@@ -60,20 +67,29 @@ const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = 
             color: 'white',
           },
         });
-        return;
+      } else {
+        // Authenticated path uses backend API
+        await addToCartApi(p._id, 1);
+        
+        // Show success toast for authenticated users
+        toast.success(`${p.name} added to cart`, {
+          icon: <FiCheck />,
+          style: {
+            background: '#10B981',
+            color: 'white',
+          },
+        });
       }
-      // Authenticated path uses backend API
-      await addToCartApi(p._id, 1);
-      
-      // Show success toast for authenticated users
-      toast.success(`${p.name} added to cart`, {
-        icon: <FiCheck />,
+    } catch (error) {
+      toast.error('Failed to add to cart', {
         style: {
-          background: '#10B981',
+          background: '#EF4444',
           color: 'white',
         },
       });
-    } catch { /* ignore */ }
+    } finally {
+      setIsAddingToCart(false);
+    }
   };
 
   return (
@@ -141,8 +157,22 @@ const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = 
               <div className="shop-modal-price">{formatPrice(product.price)}</div>
 
               <div className="shop-modal-actions">
-                <button className="shop-cart-button" aria-label={`Add ${product.name} to cart`} onClick={(e) => addToCart(product, e)}>
-                  <TbShoppingCartPlus size={18} /> Add to Cart
+                <button 
+                  className={`shop-cart-button ${isAddingToCart ? 'loading' : ''}`}
+                  aria-label={`Add ${product.name} to cart`} 
+                  onClick={(e) => addToCart(product, e)}
+                  disabled={isAddingToCart}
+                >
+                  {isAddingToCart ? (
+                    <>
+                      <span className="button-spinner"></span>
+                      Adding...
+                    </>
+                  ) : (
+                    <>
+                      <TbShoppingCartPlus size={18} /> Add to Cart
+                    </>
+                  )}
                 </button>
               </div>
 

@@ -47,6 +47,7 @@ const ShopPage: React.FC = () => {
   const { addToCart: addToCartApi } = useCart();
   const [cartError, setCartError] = useState<string | null>(null);
   const [guestCartItem, setGuestCartItem] = useState<Product | null>(null);
+  const [addingToCartId, setAddingToCartId] = useState<string | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -300,11 +301,17 @@ const ShopPage: React.FC = () => {
 
   const addToCart = async (product: Product, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
+    if (addingToCartId === product._id) return; // Prevent spam clicking
+    
     setCartError(null);
-    // If not authenticated, store a guest cart locally and show a banner
-    const token = !!localStorage.getItem('accessToken');
-    if (!token) {
-      try {
+    setAddingToCartId(product._id);
+    
+    try {
+      const token = !!localStorage.getItem('accessToken');
+      if (!token) {
+        // Simulate brief delay for visual feedback
+        await new Promise(resolve => setTimeout(resolve, 300));
+        
         const raw = localStorage.getItem('guest_cart');
         const list: Array<any> = raw ? JSON.parse(raw) : [];
         const existing = list.find((it) => it._id === product._id);
@@ -314,8 +321,8 @@ const ShopPage: React.FC = () => {
           list.push({ _id: product._id, name: product.name, price: product.price, image: product.image, quantity: 1 });
         }
         localStorage.setItem('guest_cart', JSON.stringify(list));
-            // notify other tabs/components that guest cart changed
-            try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch {}
+        // notify other tabs/components that guest cart changed
+        try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch {}
         toast.success(`${product.name} added to cart (guest)`, {
           icon: <FiCheck />,
           style: {
@@ -325,28 +332,29 @@ const ShopPage: React.FC = () => {
           duration: 4000,
         });
         setGuestCartItem(product);
-      } catch (err) {
-        const message = (err as Error)?.message || 'Failed to add to cart';
-        setCartError(message);
-        setTimeout(() => setCartError(null), 3000);
+      } else {
+        await addToCartApi(product._id, 1);
+        toast.success(`${product.name} added to cart`, {
+          icon: <FiCheck />,
+          style: {
+            background: '#10B981',
+            color: 'white',
+          },
+          duration: 4000,
+        });
       }
-      return;
-    }
-
-    try {
-      await addToCartApi(product._id, 1);
-      toast.success(`${product.name} added to cart`, {
-        icon: <FiCheck />,
-        style: {
-          background: '#10B981',
-          color: 'white',
-        },
-        duration: 4000,
-      });
     } catch (err) {
       const message = (err as Error)?.message || 'Failed to add to cart';
       setCartError(message);
+      toast.error(message, {
+        style: {
+          background: '#EF4444',
+          color: 'white',
+        },
+      });
       setTimeout(() => setCartError(null), 3000);
+    } finally {
+      setAddingToCartId(null);
     }
   };
 
@@ -727,19 +735,28 @@ const ShopPage: React.FC = () => {
                         <div className="shop-product-footer">
                           <div className="product-price shop-price">₱{p.price.toFixed(2)}</div>
                           <button
-                            className="add-to-cart-button shop-cart-button"
+                            className={`add-to-cart-button shop-cart-button ${addingToCartId === p._id ? 'loading' : ''}`}
                             aria-label={`Add ${p.name} to cart`}
                             onClick={(e) => {
                               e.preventDefault();
                               e.stopPropagation();
-                              if (!isOutOfStock) {
+                              if (!isOutOfStock && addingToCartId !== p._id) {
                                 addToCart(p, e);
                               }
                             }}
-                            disabled={isOutOfStock}
-                            aria-disabled={isOutOfStock}
+                            disabled={isOutOfStock || addingToCartId === p._id}
+                            aria-disabled={isOutOfStock || addingToCartId === p._id}
                           >
-                            <TbShoppingCartPlus size={18} /> Add to Cart
+                            {addingToCartId === p._id ? (
+                              <>
+                                <span className="button-spinner"></span>
+                                Adding...
+                              </>
+                            ) : (
+                              <>
+                                <TbShoppingCartPlus size={18} /> Add to Cart
+                              </>
+                            )}
                           </button>
                         </div>
                       </div>
