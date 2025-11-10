@@ -1,7 +1,15 @@
 import User from '../models/user.model.js';
+import Product from '../models/product.model.js';
 
 export const addToCart = async (req, res) => {
     const { productId, quantity } = req.body;
+    const product = await Product.findById(productId);
+    if (!product) {
+        return res.status(404).json({ success: false, message: "Product not found" });
+    }
+    if (product.stock < quantity) {
+        return res.status(400).json({ success: false, message: "Insufficient product stock" });
+    }
     if (!productId || !quantity || quantity < 1) {
         return res.status(400).json({ success: false, message: "Product ID and valid quantity are required" });
     }
@@ -12,6 +20,9 @@ export const addToCart = async (req, res) => {
         }
         const existingItemIndex = user.cart.findIndex(item => item.item.toString() === productId);
         if (existingItemIndex > -1) {
+            if (user.cart[existingItemIndex].quantity + quantity > product.stock) {
+                return res.status(400).json({ success: false, message: "Insufficient stock available" });
+            }
             user.cart[existingItemIndex].quantity += quantity;
         } 
         else {
@@ -57,6 +68,13 @@ export const removeFromCart = async (req, res) => {
 export const updateCartItem = async (req, res) => {
     const productId = req.params.id;
     const { quantity } = req.body;
+    const product = await Product.findById(productId);
+    if (!product) {
+        return res.status(404).json({ success: false, message: "Product not found" });
+    }
+    if (product.stock < quantity) {
+        return res.status(400).json({ success: false, message: "Insufficient product stock" });
+    }
     if (!productId || !quantity || quantity < 1) {
         return res.status(400).json({ success: false, message: "Product ID and valid quantity are required" });
     }
@@ -69,6 +87,7 @@ export const updateCartItem = async (req, res) => {
         if (itemIndex === -1) {
             return res.status(404).json({ success: false, message: "Item not found in cart" });
         }
+        
         user.cart[itemIndex].quantity = quantity;
         await user.save();
         res.status(200).json({ success: true, message: "Cart item updated", cart: user.cart });
