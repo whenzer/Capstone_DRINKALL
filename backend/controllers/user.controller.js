@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import Token from '../models/user.token.model.js';
 import nodemailer from 'nodemailer';
 import cloudinary from '../config/cloudinary.js';
+import { generateVerificationEmailTemplate, generateSuccessPage, generateErrorPage } from '../config/gen.js';
 
 const transporter = nodemailer.createTransport({
     service: 'gmail',
@@ -63,12 +64,12 @@ export const userRegister = async (req, res) => {
         );
         const url = `${process.env.API_BASE_URL}/api/user/verify/${token}`;
 
-        // Send verification email
+        // Send verification email with luxury HTML template
         await transporter.sendMail({
-            from: process.env.EMAIL_USER,
+            from: `"DRINKALL" <${process.env.EMAIL_USER}>`,
             to: newUser.email,
-            subject: 'Verify your email',
-            html: `Click <a href="${url}">here</a> to verify your email. This link will expire in 24 hours.`
+            subject: '✨ Verify Your DRINKALL Account',
+            html: generateVerificationEmailTemplate(newUser.firstname, url, newUser.email, false)
         });
 
         res.status(201).json({ success: true });
@@ -81,25 +82,28 @@ export const userRegister = async (req, res) => {
 export const verifyUser = async (req, res) => {
     const { token } = req.params;
     if (!token) {
-        return res.status(400).json({ success: false, message: "Token is required" });
+        return res.status(400).send(generateErrorPage("Invalid Request", "Verification token is missing."));
     }
     try {
         const decoded = jwt.verify(token, process.env.VERIFY_TOKEN_SECRET);
         const userId = decoded.id;
         const user = await User.findById(userId);
         if (!user) {
-            return res.status(404).json({ success: false, message: "User not found" });
+            return res.status(404).send(generateErrorPage("User Not Found", "The verification link is invalid or has expired."));
         }
         if (user.verified) {
-            return res.status(400).json({ success: false, message: "User already verified" });
+            return res.status(200).send(generateSuccessPage("Already Verified", "Your email has already been verified. You can now sign in to your account."));
         }
         user.verified = true;
         await user.save();
-        res.status(200).json({ success: true, message: "Email verified successfully" });
+        res.status(200).send(generateSuccessPage("Email Verified Successfully!", "Your account has been activated. You can now sign in and start shopping."));
     }
     catch (error) {
         console.error("Error in Verify User: ", error.message);
-        res.status(500).json({ success: false, message: error.message });
+        if (error.name === 'TokenExpiredError') {
+            return res.status(400).send(generateErrorPage("Link Expired", "Your verification link has expired. Please request a new verification email."));
+        }
+        res.status(500).send(generateErrorPage("Verification Failed", "An error occurred while verifying your email. Please try again later."));
     }
 }
 
@@ -122,13 +126,15 @@ export const resendVerificationEmail = async (req, res) => {
             { expiresIn: '1d' }
         );
         const url = `${process.env.API_BASE_URL}/api/user/verify/${token}`;
-        // Send verification email
+        
+        // Send verification email with luxury HTML template
         await transporter.sendMail({
-            from: process.env.EMAIL_USER,
+            from: `"DRINKALL" <${process.env.EMAIL_USER}>`,
             to: user.email,
-            subject: 'Verify your email',
-            html: `Click <a href="${url}">here</a> to verify your email. This link will expire in 24 hours.`
+            subject: '✨ Verify Your DRINKALL Account',
+            html: generateVerificationEmailTemplate(user.firstname, url, user.email, true)
         });
+        
         res.status(200).json({ success: true, message: "Verification email resent" });
     } catch (error) {
         console.error("Error in Resend Verification Email: ", error.message);

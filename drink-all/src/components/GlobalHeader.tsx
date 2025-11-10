@@ -53,6 +53,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   let hoverOpenTimer: number | null = null;
   let hoverCloseTimer: number | null = null;
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [currentUserName, setCurrentUserName] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isUploadingId, setIsUploadingId] = useState(false);
@@ -446,6 +447,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   const closeLogoutConfirm = () => setLogoutConfirmOpen(false);
 
   const onConfirmLogout = async () => {
+    setIsLoggingOut(true);
     try {
       const refreshToken = localStorage.getItem('refreshToken');
       if (refreshToken) {
@@ -463,6 +465,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
       setCurrentUserName(null);
       setUserMenuOpen(false);
       closeLogoutConfirm();
+      setIsLoggingOut(false);
       window.location.href = '/';
     }
   };
@@ -1180,9 +1183,18 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
             <h3 id="logout-title" className="confirm-title">Are you sure you want to logout?</h3>
             <p className="confirm-message">You will need to sign in again to access your account.</p>
             <div className="confirm-actions">
-              <button type="button" className="button-ghost" onClick={closeLogoutConfirm}>Cancel</button>
-              <button type="button" className="button-danger" onClick={onConfirmLogout}>
-                <BiLogOut style={{ marginRight: 6 }} /> Confirm
+              <button type="button" className="button-ghost" onClick={closeLogoutConfirm} disabled={isLoggingOut}>Cancel</button>
+              <button type="button" className="button-danger" onClick={onConfirmLogout} disabled={isLoggingOut}>
+                {isLoggingOut ? (
+                  <>
+                    <span className="button-spinner" style={{ marginRight: 6 }}></span>
+                    Logging out...
+                  </>
+                ) : (
+                  <>
+                    <BiLogOut style={{ marginRight: 6 }} /> Confirm
+                  </>
+                )}
               </button>
             </div>
           </div>

@@ -9,22 +9,60 @@ const authenticateLogin = async (req, res, next) => {
     }
 
     try{
-        const existingUser = await User.find({ email: user.email });
+        const existingUser = await User.findOne({ email: user.email });
 
-        if (existingUser.length === 0) {
+        if (!existingUser) {
             return res.status(404).json({ success: false, message: "User not found" });
         }
-        if (!existingUser[0].verified) {
+
+        // Check if account is locked
+        if (existingUser.isLocked) {
+            const lockTimeRemaining = Math.ceil((existingUser.lockUntil - Date.now()) / 60000); // minutes
+            return res.status(423).json({ 
+                success: false, 
+                message: `Account is temporarily locked due to multiple failed login attempts. Please try again in ${lockTimeRemaining} minute${lockTimeRemaining !== 1 ? 's' : ''}.`,
+                lockUntil: existingUser.lockUntil
+            });
+        }
+
+
+
+        const passwordMatch = await bcrypt.compare(user.password, existingUser.password);
+        
+        if (!passwordMatch) {
+            // Increment login attempts
+            await existingUser.incLoginAttempts();
+            
+            const attempts = existingUser.loginAttempts + 1;
+            const remainingAttempts = Math.max(0, 5 - attempts);
+            
+            if (attempts >= 5) {
+                const lockDurationMinutes = 5 * Math.pow(2, (attempts - 5) * 2);
+                return res.status(401).json({ 
+                    success: false, 
+                    message: `Invalid credentials. Account locked for ${lockDurationMinutes} minutes due to multiple failed attempts.`,
+                    attemptsRemaining: 0,
+                    locked: true
+                });
+            }
+            
+            
+            return res.status(401).json({ 
+                success: false, 
+                message: `Invalid credentials. ${remainingAttempts} attempt${remainingAttempts !== 1 ? 's' : ''} remaining before account lock.`,
+                attemptsRemaining: remainingAttempts
+            });
+        }
+        if (!existingUser.verified) {
             return res.status(403).json({ success: false, message: "User not verified" });
         }
 
-        const passwordMatch = await bcrypt.compare(user.password, existingUser[0].password);
-        
-        if (!passwordMatch) {
-            return res.status(401).json({ success: false, message: "Invalid credentials" });
+        // Reset login attempts on successful login
+        if (existingUser.loginAttempts > 0 || existingUser.lockUntil) {
+            await existingUser.resetLoginAttempts();
         }
 
-        req.body.user = existingUser[0].toObject();
+        req.body.user = existingUser.toObject();
 
     }catch (error) {
         console.error("Error in User Login: ", error.message);
