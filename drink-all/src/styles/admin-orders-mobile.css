@@ -270,6 +270,7 @@
     box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
     position: relative;
     transition: all 0.2s ease;
+    max-width: 280px; /* Enforce maximum width */
   }
 
   .ador-kpi-card.clickable:active {
@@ -297,6 +298,106 @@
     color: #111827;
     margin-bottom: 0.5rem;
     line-height: 1;
+    width: 100%; /* Fixed width relative to parent card */
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    position: relative;
+    display: block; /* Ensure block-level for width to work */
+  }
+
+  /* KPI Value Tooltips - Mobile (tap-activated) */
+  .ador-kpi-value.ador-clickable::before,
+  .ador-kpi-value.ador-clickable::after {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 1000;
+  }
+
+  .ador-kpi-value.ador-clickable::before {
+    content: attr(title);
+    bottom: calc(100% + 8px);
+    right: 0;
+    transform: translateY(-4px);
+    background: linear-gradient(135deg, rgba(26, 26, 26, 0.98), rgba(44, 44, 44, 0.98));
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(212, 175, 55, 0.15);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+  }
+
+  .ador-kpi-value.ador-clickable::after {
+    content: '';
+    bottom: calc(100% + 2px);
+    right: 16px;
+    transform: translateY(-4px);
+    border: 6px solid transparent;
+    border-top-color: rgba(26, 26, 26, 0.98);
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+  }
+
+  /* :active instead of :hover for mobile */
+  .ador-kpi-value.ador-clickable:active::before,
+  .ador-kpi-value.ador-clickable:active::after {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Clickable mobile elements */
+  .ador-clickable {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ador-clickable:active {
+    opacity: 0.7;
+    transform: scale(0.98);
+  }
+
+  /* Info Modal Mobile Styles */
+  .ador-info-modal-card {
+    max-width: 95%;
+    margin: 1rem;
+    border-radius: 20px;
+  }
+
+  .ador-info-modal-header {
+    padding: 20px 20px 16px;
+  }
+
+  .ador-info-modal-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .ador-info-modal-title {
+    font-size: 1.125rem;
+  }
+
+  .ador-info-modal-body {
+    padding: 20px;
+  }
+
+  .ador-info-modal-content {
+    font-size: 1rem;
+    padding: 14px 16px;
+  }
+
+  .ador-info-modal-footer {
+    padding: 16px 20px 20px;
+  }
+
+  .ador-info-modal-btn {
+    width: 100%;
+    padding: 14px 32px;
+    font-size: 1rem;
   }
 
   .ador-kpi-sub {
@@ -364,24 +465,231 @@
     gap: 1rem;
     padding-right: 0;
     align-items: flex-start;
+    min-width: 0; /* CRITICAL: Allow flex item to shrink */
   }
 
+  /* Order ID with mobile overflow protection */
   .ador-order-id {
     font-size: 0.875rem;
     font-weight: 700;
     color: #111827;
+    width: 100%;
     max-width: 100%;
-    overflow: visible;
-    text-overflow: unset;
-    white-space: normal;
-    word-break: break-all;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    position: relative;
+    display: block;
   }
 
+  /* Order ID Mobile Tooltips (tap-activated) */
+  .ador-order-id.ador-clickable::before,
+  .ador-order-id.ador-clickable::after {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 1000;
+  }
+
+  .ador-order-id.ador-clickable::before {
+    content: attr(title);
+    bottom: calc(100% + 8px);
+    right: 0;
+    transform: translateY(-4px);
+    background: linear-gradient(135deg, rgba(26, 26, 26, 0.98), rgba(44, 44, 44, 0.98));
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(212, 175, 55, 0.15);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+  }
+
+  .ador-order-id.ador-clickable::after {
+    content: '';
+    bottom: calc(100% + 2px);
+    right: 16px;
+    transform: translateY(-4px);
+    border: 6px solid transparent;
+    border-top-color: rgba(26, 26, 26, 0.98);
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+  }
+
+  /* :active instead of :hover for mobile */
+  .ador-order-id.ador-clickable:active::before,
+  .ador-order-id.ador-clickable:active::after {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Customer name with mobile overflow protection */
   .ador-order-customer {
     font-size: 0.9375rem;
     font-weight: 600;
     color: #374151;
     margin-top: 0.25rem;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    position: relative;
+    display: block;
+  }
+
+  /* Customer name mobile tooltips */
+  .ador-order-customer.ador-clickable::before,
+  .ador-order-customer.ador-clickable::after {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 1000;
+  }
+
+  .ador-order-customer.ador-clickable::before {
+    content: attr(title);
+    bottom: calc(100% + 8px);
+    right: 0;
+    transform: translateY(-4px);
+    background: linear-gradient(135deg, rgba(26, 26, 26, 0.98), rgba(44, 44, 44, 0.98));
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(212, 175, 55, 0.15);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+  }
+
+  .ador-order-customer.ador-clickable::after {
+    content: '';
+    bottom: calc(100% + 2px);
+    right: 16px;
+    transform: translateY(-4px);
+    border: 6px solid transparent;
+    border-top-color: rgba(26, 26, 26, 0.98);
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+  }
+
+  .ador-order-customer.ador-clickable:active::before,
+  .ador-order-customer.ador-clickable:active::after {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Address with mobile overflow protection */
+  .ador-order-address {
+    font-size: 0.8125rem;
+    color: #6b7280;
+    margin-top: 0.25rem;
+    line-height: 1.4;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    position: relative;
+    display: block;
+  }
+
+  /* Address mobile tooltips */
+  .ador-order-address.ador-clickable::before,
+  .ador-order-address.ador-clickable::after {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 1000;
+  }
+
+  .ador-order-address.ador-clickable::before {
+    content: attr(title);
+    bottom: calc(100% + 8px);
+    right: 0;
+    transform: translateY(-4px);
+    background: linear-gradient(135deg, rgba(26, 26, 26, 0.98), rgba(44, 44, 44, 0.98));
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: normal;
+    max-width: 280px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(212, 175, 55, 0.15);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+  }
+
+  .ador-order-address.ador-clickable::after {
+    content: '';
+    bottom: calc(100% + 2px);
+    right: 16px;
+    transform: translateY(-4px);
+    border: 6px solid transparent;
+    border-top-color: rgba(26, 26, 26, 0.98);
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+  }
+
+  .ador-order-address.ador-clickable:active::before,
+  .ador-order-address.ador-clickable:active::after {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Order price with mobile overflow protection */
+  .ador-order-price {
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    position: relative;
+    display: inline-block;
+  }
+
+  /* Order price mobile tooltips */
+  .ador-order-price.ador-clickable::before,
+  .ador-order-price.ador-clickable::after {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 1000;
+  }
+
+  .ador-order-price.ador-clickable::before {
+    content: attr(title);
+    bottom: calc(100% + 8px);
+    right: 0;
+    transform: translateY(-4px);
+    background: linear-gradient(135deg, rgba(26, 26, 26, 0.98), rgba(44, 44, 44, 0.98));
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(212, 175, 55, 0.15);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+  }
+
+  .ador-order-price.ador-clickable::after {
+    content: '';
+    bottom: calc(100% + 2px);
+    right: 16px;
+    transform: translateY(-4px);
+    border: 6px solid transparent;
+    border-top-color: rgba(26, 26, 26, 0.98);
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+  }
+
+  .ador-order-price.ador-clickable:active::before,
+  .ador-order-price.ador-clickable:active::after {
+    opacity: 1;
+    transform: translateY(0);
   }
 
   .ador-muted {
@@ -514,34 +822,285 @@
     color: #1e40af;
   }
 
-  /* Item List Styles */
-  .ador-order-card > div > div[style*="margin-top: 0.75rem"] {
-    margin-top: 0.75rem !important;
-    padding: 0.75rem !important;
-    background: #f9fafb !important;
-    border-radius: 8px !important;
-    border: 1px solid #e5e7eb !important;
+  /* ==================
+     ORDER ITEMS - EXPANDED SECTION (MOBILE)
+     ================== */
+
+  /* Items container */
+  .ador-items-container {
+    margin-top: 0.75rem;
+    padding: 0.75rem;
+    background: #f9fafb;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+    width: 100%; /* CRITICAL: Match parent card width */
+    max-width: 100%;
+    min-width: 0; /* CRITICAL: Allow container to shrink */
+    box-sizing: border-box;
+    overflow: hidden; /* Prevent container from expanding beyond bounds */
   }
 
-  .ador-order-card > div > div[style*="margin-top: 0.75rem"] > div {
-    display: flex !important;
-    gap: 0.75rem !important;
-    align-items: center !important;
-    padding: 0.75rem 0 !important;
-    border-bottom: 1px solid #e5e7eb !important;
+  /* Item row */
+  .ador-item-row {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #e5e7eb;
+    min-width: 0; /* CRITICAL: Allow flex item to shrink */
+    width: 100%; /* CRITICAL: Match container width */
+    max-width: 100%;
   }
 
-  .ador-order-card > div > div[style*="margin-top: 0.75rem"] > div:last-child {
-    border-bottom: none !important;
+  .ador-item-row:last-child {
+    border-bottom: none;
   }
 
-  .ador-order-card > div > div[style*="margin-top: 0.75rem"] > div img {
-    width: 56px !important;
-    height: 56px !important;
-    object-fit: cover !important;
-    border-radius: 8px !important;
-    background: #f3f4f6 !important;
-    flex-shrink: 0 !important;
+  /* Item image */
+  .ador-item-image {
+    width: 56px;
+    height: 56px;
+    object-fit: cover;
+    border-radius: 8px;
+    background: #f3f4f6;
+    flex-shrink: 0;
+  }
+
+  /* Item details (name + category) */
+  .ador-item-details {
+    flex: 1;
+    min-width: 0; /* CRITICAL: Allow flex item to shrink */
+  }
+
+  /* Item name with mobile overflow protection */
+  .ador-item-name {
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: var(--gray-900);
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    position: relative;
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  /* Item name mobile tooltips */
+  .ador-item-name.ador-clickable::before,
+  .ador-item-name.ador-clickable::after {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 1000;
+  }
+
+  .ador-item-name.ador-clickable::before {
+    content: attr(title);
+    bottom: calc(100% + 8px);
+    right: 0;
+    transform: translateY(-4px);
+    background: linear-gradient(135deg, rgba(26, 26, 26, 0.98), rgba(44, 44, 44, 0.98));
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(212, 175, 55, 0.15);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+  }
+
+  .ador-item-name.ador-clickable::after {
+    content: '';
+    bottom: calc(100% + 2px);
+    right: 16px;
+    transform: translateY(-4px);
+    border: 6px solid transparent;
+    border-top-color: rgba(26, 26, 26, 0.98);
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+  }
+
+  /* :active instead of :hover for mobile */
+  .ador-item-name.ador-clickable:active::before,
+  .ador-item-name.ador-clickable:active::after {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Item category with mobile overflow protection */
+  .ador-item-category {
+    font-size: 0.75rem;
+    text-transform: capitalize;
+    color: #6b7280;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    position: relative;
+    display: block;
+  }
+
+  /* Item category mobile tooltips */
+  .ador-item-category.ador-clickable::before,
+  .ador-item-category.ador-clickable::after {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 1000;
+  }
+
+  .ador-item-category.ador-clickable::before {
+    content: attr(title);
+    bottom: calc(100% + 8px);
+    right: 0;
+    transform: translateY(-4px);
+    background: linear-gradient(135deg, rgba(26, 26, 26, 0.98), rgba(44, 44, 44, 0.98));
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(212, 175, 55, 0.15);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+  }
+
+  .ador-item-category.ador-clickable::after {
+    content: '';
+    bottom: calc(100% + 2px);
+    right: 16px;
+    transform: translateY(-4px);
+    border: 6px solid transparent;
+    border-top-color: rgba(26, 26, 26, 0.98);
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+  }
+
+  .ador-item-category.ador-clickable:active::before,
+  .ador-item-category.ador-clickable:active::after {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Item pricing section */
+  .ador-item-pricing {
+    text-align: right;
+    min-width: 120px;
+    flex-shrink: 0;
+  }
+
+  /* Item total with mobile overflow protection */
+  .ador-item-total {
+    font-weight: 600;
+    color: var(--gray-900);
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    position: relative;
+    display: block;
+    margin-left: auto;
+  }
+
+  /* Item total mobile tooltips */
+  .ador-item-total.ador-clickable::before,
+  .ador-item-total.ador-clickable::after {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 1000;
+  }
+
+  .ador-item-total.ador-clickable::before {
+    content: attr(title);
+    bottom: calc(100% + 8px);
+    right: 0;
+    transform: translateY(-4px);
+    background: linear-gradient(135deg, rgba(26, 26, 26, 0.98), rgba(44, 44, 44, 0.98));
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(212, 175, 55, 0.15);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+  }
+
+  .ador-item-total.ador-clickable::after {
+    content: '';
+    bottom: calc(100% + 2px);
+    right: 16px;
+    transform: translateY(-4px);
+    border: 6px solid transparent;
+    border-top-color: rgba(26, 26, 26, 0.98);
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+  }
+
+  .ador-item-total.ador-clickable:active::before,
+  .ador-item-total.ador-clickable:active::after {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Item quantity with mobile overflow protection */
+  .ador-item-quantity {
+    font-size: 0.75rem;
+    color: #6b7280;
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    position: relative;
+    display: block;
+    margin-left: auto;
+  }
+
+  /* Item quantity mobile tooltips */
+  .ador-item-quantity.ador-clickable::before,
+  .ador-item-quantity.ador-clickable::after {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 1000;
+  }
+
+  .ador-item-quantity.ador-clickable::before {
+    content: attr(title);
+    bottom: calc(100% + 8px);
+    right: 0;
+    transform: translateY(-4px);
+    background: linear-gradient(135deg, rgba(26, 26, 26, 0.98), rgba(44, 44, 44, 0.98));
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(212, 175, 55, 0.15);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+  }
+
+  .ador-item-quantity.ador-clickable::after {
+    content: '';
+    bottom: calc(100% + 2px);
+    right: 16px;
+    transform: translateY(-4px);
+    border: 6px solid transparent;
+    border-top-color: rgba(26, 26, 26, 0.98);
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+  }
+
+  .ador-item-quantity.ador-clickable:active::before,
+  .ador-item-quantity.ador-clickable:active::after {
+    opacity: 1;
+    transform: translateY(0);
   }
 
   /* ==================
@@ -615,49 +1174,85 @@
   }
 
   /* ==================
-     PAGINATION
+     PAGINATION - LUXURY REDESIGN
      ================== */
   
   .ador-pagination {
     display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 1rem;
-    background: #fff;
-    border-top: 1px solid #e5e7eb;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 20px 16px;
+    margin-top: 24px;
   }
 
   .ador-pagination-info {
-    font-size: 0.875rem;
-    color: #6b7280;
-    text-align: center;
-    font-weight: 500;
     order: -1;
+    flex: 1 1 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 20px;
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.08), rgba(232, 193, 95, 0.05));
+    border-radius: 12px;
+    border: 2px solid rgba(212, 175, 55, 0.15);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    box-shadow: 
+      0 2px 8px rgba(2, 6, 23, 0.04),
+      inset 0 1px 0 rgba(255, 255, 255, 0.5);
   }
 
-  .ador-pagination button {
-    flex: 1;
-    min-height: 44px;
-    padding: 0.75rem;
-    background: #2563eb;
-    border: none;
-    border-radius: 8px;
-    color: #fff;
-    font-size: 0.875rem;
+  .ador-pagination-current {
+    color: #1a1a1a;
     font-weight: 700;
+    font-size: 1.125rem;
+  }
+
+  .ador-pagination-separator {
+    color: var(--gray-500);
+    font-weight: 500;
+    font-size: 0.875rem;
+  }
+
+  .ador-pagination-total {
+    color: #1a1a1a;
+    font-weight: 600;
+  }
+
+  .ador-pagination-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 14px 20px;
+    border-radius: 12px;
+    border: 2px solid rgba(212, 175, 55, 0.2);
+    background: linear-gradient(135deg, #ffffff, #f8fafc);
+    color: var(--gray-700);
+    font-weight: 600;
+    font-size: 0.9375rem;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 2px 8px rgba(2, 6, 23, 0.04);
   }
 
-  .ador-pagination button:disabled {
-    background: #e5e7eb;
-    color: #9ca3af;
+  .ador-pagination-btn svg {
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .ador-pagination-btn:active:not(:disabled) {
+    transform: scale(0.97);
+    box-shadow: 0 1px 4px rgba(2, 6, 23, 0.08);
+  }
+
+  .ador-pagination-btn:disabled {
+    opacity: 0.4;
     cursor: not-allowed;
-  }
-
-  .ador-pagination button:not(:disabled):active {
-    transform: scale(0.98);
-    background: #1d4ed8;
+    transform: none !important;
   }
 
   /* ==================
@@ -815,12 +1410,22 @@
   }
 
   .ador-pagination {
-    padding: 0.75rem;
+    padding: 16px 12px;
+    margin-top: 20px;
   }
 
-  .ador-pagination button {
-    font-size: 0.8125rem;
-    padding: 0.625rem;
+  .ador-pagination-btn {
+    padding: 12px 16px;
+    font-size: 0.875rem;
+  }
+
+  .ador-pagination-info {
+    padding: 10px 16px;
+    font-size: 0.875rem;
+  }
+
+  .ador-pagination-current {
+    font-size: 1rem;
   }
 }
 
@@ -975,18 +1580,22 @@
   }
 
   .ador-pagination {
-    flex-direction: row;
+    flex-wrap: nowrap;
     justify-content: center;
-    padding: 1.5rem;
+    align-items: center;
+    gap: 16px;
+    padding: 24px 0;
+    margin-top: 32px;
   }
 
   .ador-pagination-info {
     order: 0;
+    flex: 0 1 auto;
   }
 
-  .ador-pagination button {
+  .ador-pagination-btn {
     flex: 0 1 auto;
-    min-width: 100px;
+    min-height: auto;
   }
 }
 

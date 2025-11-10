@@ -564,6 +564,8 @@ body {
   line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  word-break: break-word;
+  text-overflow: ellipsis;
 }
 
 .lp-desc {
@@ -582,6 +584,10 @@ body {
   font-weight: var(--font-weight-extrabold);
   color: var(--secondary-color);
   margin-bottom: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 /* meta: stack price above rating for landing cards */
@@ -591,6 +597,8 @@ body {
   gap: 6px;
   margin-bottom: 10px;
   align-items: flex-start;
+  overflow: hidden;
+  max-width: 100%;
 }
 
 .lp-rating {

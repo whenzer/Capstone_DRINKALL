@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import AdminOrderModal from './AdminOrderModal';
 import ShipModal from './ShipModal';
+import ConfirmModal from './ConfirmModal';
 import parseMeasurementToMl from '../utils/volume';
 import { formatDatePH } from '../utils/formatDatePH';
 
@@ -18,11 +19,15 @@ import {
   FiEye,
   FiPlay,
   FiSend,
-  FiCalendar
+  FiCalendar,
+  FiInfo,
+  FiChevronLeft,
+  FiChevronRight
 } from 'react-icons/fi';
 import '../styles/admin-orders.css'
 import '../styles/admin-orders-mobile.css'
 import '../styles/admin-dashboard.css'
+import '../styles/admin-orders-redesign.css'
 
 interface OrderItem {
   _id: string;
@@ -43,12 +48,44 @@ interface OrderItem {
   deliveryDate?: string;
 }
 
+interface InfoModalProps {
+  title: string;
+  content: string;
+  onClose: () => void;
+}
+
+const InfoModal: React.FC<InfoModalProps> = ({ title, content, onClose }) => {
+  return (
+    <div className="ador-info-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="ador-info-modal-card" role="dialog" aria-modal="true">
+        <div className="ador-info-modal-header">
+          <div className="ador-info-modal-icon">
+            <FiInfo size={24} />
+          </div>
+          <h3 className="ador-info-modal-title">{title}</h3>
+        </div>
+        <div className="ador-info-modal-body">
+          <p className="ador-info-modal-content">{content}</p>
+        </div>
+        <div className="ador-info-modal-footer">
+          <button className="ador-info-modal-btn" onClick={onClose}>
+            Got it
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const AdminOrders: React.FC = () => {
   const [orders, setOrders] = useState<OrderItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [startDate, setStartDate] = useState<string>(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0,10));
   const [endDate, setEndDate] = useState<string>(() => new Date().toISOString().slice(0,10));
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const progressRef = useRef<number | null>(null);
 
   // KPIs
   const ordersInRange = useMemo(() => {
@@ -71,6 +108,23 @@ const AdminOrders: React.FC = () => {
   const avgOrderValue = ordersInRange.reduce((s, o) => s + (Number(o.totalAmount) || 0), 0) / Math.max(1, ordersInRange.length);
   const totalRevenue = ordersInRange.reduce((s, o) => s + (Number(o.totalAmount) || 0), 0);
 
+  const startProgress = () => {
+    setProgress(10);
+    if (progressRef.current) window.clearInterval(progressRef.current);
+    progressRef.current = window.setInterval(() => {
+      setProgress(p => {
+        const inc = Math.random() * 6 + 1;
+        return Math.min(90, Math.round((p + inc) * 10) / 10);
+      });
+    }, 350) as unknown as number;
+  };
+
+  const stopProgress = () => {
+    if (progressRef.current) { window.clearInterval(progressRef.current); progressRef.current = null; }
+    setProgress(100);
+    setTimeout(() => setProgress(0), 450);
+  };
+
   useEffect(() => {
     (async () => {
       setLoading(true);
@@ -79,6 +133,7 @@ const AdminOrders: React.FC = () => {
         if (!res.ok) throw new Error(`Failed to load orders (${res.status})`);
         const data = await res.json();
         setOrders(Array.isArray(data?.orders) ? data.orders : []);
+        setHasLoadedOnce(true);
       } catch (err) {
         setError((err as Error).message || 'Failed to load orders');
       } finally {
@@ -103,16 +158,45 @@ const AdminOrders: React.FC = () => {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const sd = new Date(startDate);
+    const ed = new Date(endDate);
+    ed.setHours(23, 59, 59, 999);
+    
     return orders.filter((o) => {
+      // Date range filter
+      const orderDate = new Date(o.createdAt || o.updatedAt || 0);
+      if (orderDate < sd || orderDate > ed) return false;
+      
+      // Status filter
       if (statusFilter !== 'All' && o.status !== statusFilter) return false;
+      
+      // Search query filter
       if (!q) return true;
       const name = o.user ? `${o.user.firstname || ''} ${o.user.lastname || ''}`.toLowerCase() : '';
       return (o._id || '').toLowerCase().includes(q) || name.includes(q) || String((o as any).paymentMethod || '').toLowerCase().includes(q);
     });
-  }, [orders, query, statusFilter]);
+  }, [orders, query, statusFilter, startDate, endDate]);
 
-  // pagination
-  const pageSize = 9;
+  // pagination - dynamic based on screen size
+  // Grid is auto-fill with minmax(380px, 1fr), so calculate columns dynamically
+  // Desktop (1920px): ~4 cols, Tablet (1024px): ~2 cols, Mobile: 1 col
+  const [pageSize, setPageSize] = useState(12); // Default: 3 rows × 4 cols
+  
+  useEffect(() => {
+    const updatePageSize = () => {
+      const width = window.innerWidth;
+      let cols = 1;
+      if (width >= 1600) cols = 4; // Large desktop
+      else if (width >= 1200) cols = 3; // Desktop
+      else if (width >= 768) cols = 2; // Tablet
+      else cols = 1; // Mobile
+      setPageSize(cols * 3); // 3 rows
+    };
+    updatePageSize();
+    window.addEventListener('resize', updatePageSize);
+    return () => window.removeEventListener('resize', updatePageSize);
+  }, []);
+
   const [page, setPage] = useState(1);
   // sort filtered list by selected date sort (createdAt/updatedAt/deliveryDate)
   const sortedFiltered = useMemo(() => {
@@ -137,37 +221,14 @@ const AdminOrders: React.FC = () => {
   const [shipOpenFor, setShipOpenFor] = useState<string | null>(null);
   const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({});
   const [viewOrderId, setViewOrderId] = useState<string | null>(null);
+  const [infoModal, setInfoModal] = useState<{ title: string; content: string } | null>(null);
+  const [processConfirm, setProcessConfirm] = useState<{ orderId: string; orderData: any } | null>(null);
+  const [reevaluateConfirm, setReevaluateConfirm] = useState(false);
 
-  // UI standardization: status tags and action button sizes
-  const STATUS_TAG_STYLE: React.CSSProperties = { color: '#000', border: '1px solid #000', background: 'transparent' };
-  const ACTION_BTN_STYLE: React.CSSProperties = { minWidth: 92, height: 36, padding: '8px 12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', lineHeight: 1, gap: 6 };
   const formatPrice = (value: any) => {
     const v = Number(value) || 0;
     try { return v.toLocaleString('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 2 }); } catch { return `₱${v.toFixed(2)}`; }
   };
-
-  // Helper: map status to ador-badge variants
-  function getStatusBadgeClass(s: string): string {
-    const v = (s || '').toLowerCase();
-    switch (v) {
-      case 'pending': return 'status-pending';
-      case 'paid': return 'status-paid';
-      case 'processing': return 'status-processing';
-      case 'shipped':
-      case 'out for delivery':
-      case 'in transit': return 'status-in-transit';
-      case 'delivered': return 'status-delivered';
-      default: return 'status-pending';
-    }
-  }
-
-  // Helper: map payment method to ador-badge variants
-  function getPaymentBadgeClass(p: string): string {
-    const v = (p || '').toLowerCase();
-    if (v.includes('cash') || v.includes('cod')) return 'payment-cod';
-    if (v.includes('card') || v.includes('stripe')) return 'payment-card';
-    return 'payment-default';
-  }
 
   // Approximate densities (kg per liter) by category. Tune as needed.
   const CATEGORY_DENSITY: { [key: string]: number } = {
@@ -187,7 +248,16 @@ const AdminOrders: React.FC = () => {
     else if (pm.includes('cash') || pm.includes('cod')) canProcess = o.status === 'Pending';
     else canProcess = o.status === 'Paid';
     if (!canProcess) { showToast('Cannot process this order at its current status/payment'); return; }
-    if (!confirm('Mark order as Processing?')) return;
+    
+    // Show confirmation modal instead of browser confirm
+    setProcessConfirm({ orderId, orderData: o });
+  };
+
+  const confirmProcessOrder = async () => {
+    if (!processConfirm) return;
+    const { orderId } = processConfirm;
+    setProcessConfirm(null);
+    
     try {
       const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/order/${orderId}/process`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
@@ -201,7 +271,12 @@ const AdminOrders: React.FC = () => {
   };
 
   const handleReevaluate = async () => {
-    if (!confirm('Re-evaluate order statuses for all orders? This will trigger backend checks and may update order statuses. Continue?')) return;
+    setReevaluateConfirm(true);
+  };
+
+  const confirmReevaluate = async () => {
+    setReevaluateConfirm(false);
+    if (hasLoadedOnce) startProgress();
     setLoading(true);
     try {
       const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/reevaluate-orders`, { method: 'POST' });
@@ -216,6 +291,7 @@ const AdminOrders: React.FC = () => {
       showToast((err as Error).message || 'Failed to re-evaluate orders');
     } finally {
       setLoading(false);
+      stopProgress();
     }
   };
 
@@ -237,6 +313,7 @@ const AdminOrders: React.FC = () => {
             Re-evaluate
           </button>
           <button className="ador-btn-small" onClick={async () => { 
+            if (hasLoadedOnce) startProgress();
             setLoading(true); 
             try { 
               const r = await fetchWithRefresh(`${API_BASE_URL}/api/admin/orders`, { method: 'GET' }); 
@@ -244,6 +321,7 @@ const AdminOrders: React.FC = () => {
               setOrders(Array.isArray(d?.orders) ? d.orders : orders); 
             } catch {} finally { 
               setLoading(false); 
+              stopProgress();
             } 
           }}>
             <FiRefreshCw />
@@ -252,9 +330,30 @@ const AdminOrders: React.FC = () => {
         </div>
       </div>
 
-      {loading && <div className="ador-loading">Loading orders...</div>}
+      {/* Progress Bar */}
+      {loading && hasLoadedOnce && progress > 0 && (
+        <div className="progress-wrap">
+          <div className="progress-bar" style={{ width: `${progress}%` }} />
+        </div>
+      )}
+
+      {loading && !hasLoadedOnce && (
+        <div className="ador-loading">
+          <div className="ador-loading-spinner">
+            <MdShoppingBag className="ador-loading-icon" />
+          </div>
+          <div className="ador-loading-text">Loading orders...</div>
+          <div className="ador-loading-subtext">Please wait while we fetch your data</div>
+        </div>
+      )}
       {error && <div className="ador-error">{error}</div>}
-      {!loading && filtered.length === 0 && <div className="ador-loading">No orders found.</div>}
+      {!loading && filtered.length === 0 && (
+        <div className="ador-empty-state">
+          <MdShoppingBag size={48} className="ador-empty-icon" />
+          <div className="ador-empty-text">No orders found</div>
+          <div className="ador-empty-subtext">Try adjusting your filters or search criteria</div>
+        </div>
+      )}
 
       {/* Search and Filters */}
       <div className="ador-controls-row">
@@ -394,7 +493,13 @@ const AdminOrders: React.FC = () => {
       <div className="ador-kpis">
         <div className="ador-kpi-card">
           <div className="ador-kpi-title">Total Orders</div>
-          <div className="ador-kpi-value">{totalOrders}</div>
+          <div 
+            className="ador-kpi-value ador-clickable"
+            title={String(totalOrders)}
+            onClick={() => setInfoModal({ title: 'Total Orders', content: String(totalOrders) })}
+          >
+            {totalOrders}
+          </div>
           <div className="ador-kpi-sub">Orders in selected period</div>
         </div>
         <div 
@@ -405,17 +510,35 @@ const AdminOrders: React.FC = () => {
           onKeyDown={(e) => { if (e.key === 'Enter') togglePendingShipments(); }}
         >
           <div className="ador-kpi-title">Pending Shipments</div>
-          <div className="ador-kpi-value">{pendingShipments}</div>
+          <div 
+            className="ador-kpi-value ador-clickable"
+            title={String(pendingShipments)}
+            onClick={(e) => { e.stopPropagation(); setInfoModal({ title: 'Pending Shipments', content: String(pendingShipments) }); }}
+          >
+            {pendingShipments}
+          </div>
           <div className="ador-kpi-sub">Processing / Paid orders</div>
         </div>
         <div className="ador-kpi-card">
           <div className="ador-kpi-title">Average Order Value</div>
-          <div className="ador-kpi-value">{isNaN(avgOrderValue) ? '—' : `₱${avgOrderValue.toFixed(2)}`}</div>
+          <div 
+            className="ador-kpi-value ador-clickable"
+            title={isNaN(avgOrderValue) ? '—' : `₱${avgOrderValue.toFixed(2)}`}
+            onClick={() => setInfoModal({ title: 'Average Order Value', content: isNaN(avgOrderValue) ? 'No data' : `₱${avgOrderValue.toFixed(2)}` })}
+          >
+            {isNaN(avgOrderValue) ? '—' : `₱${avgOrderValue.toFixed(2)}`}
+          </div>
           <div className="ador-kpi-sub">Per order average</div>
         </div>
         <div className="ador-kpi-card">
           <div className="ador-kpi-title">Total Revenue</div>
-          <div className="ador-kpi-value">{formatPrice(totalRevenue)}</div>
+          <div 
+            className="ador-kpi-value ador-clickable"
+            title={formatPrice(totalRevenue)}
+            onClick={() => setInfoModal({ title: 'Total Revenue', content: formatPrice(totalRevenue) })}
+          >
+            {formatPrice(totalRevenue)}
+          </div>
           <div className="ador-kpi-sub">Total order value</div>
         </div>
       </div>
@@ -423,118 +546,185 @@ const AdminOrders: React.FC = () => {
       {/* Orders Grid */}
       <div className="ador-orders-grid">
         {pageItems.map((o) => (
-          <div key={o._id} className="ador-order-card clickable" onClick={() => setViewOrderId(o._id)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setViewOrderId(o._id); }}>
-            <div className="ador-order-row" style={{ paddingRight: 0 }}>
-              <div>
-                <div className="ador-order-id" style={{ maxWidth: 'unset', overflow: 'visible', textOverflow: 'unset' }}>{o._id}</div>
-                <div className="ador-order-customer">{o.user ? `${o.user.firstname || ''} ${o.user.lastname || ''}` : 'Guest Customer'}</div>
-                <div className="ador-muted" style={{ marginTop: 4, fontSize: '0.75rem' }}>
-                  {o.user?.address ? (o.user.address.length > 60 ? `${o.user.address.slice(0,60)}…` : o.user.address) : 'No address provided'}
+          <div key={o._id} className="ador-order-card-new">
+            {/* Card Header */}
+            <div className="ador-card-header">
+              <div className="ador-card-header-left">
+                <div className="ador-card-icon">
+                  <MdShoppingBag size={24} />
+                </div>
+                <div className="ador-card-header-info">
+                  <div 
+                    className="ador-card-order-id ador-clickable"
+                    title={o._id}
+                    onClick={(e) => { e.stopPropagation(); setInfoModal({ title: 'Order ID', content: o._id }); }}
+                  >
+                    #{o._id.slice(-8).toUpperCase()}
+                  </div>
+                  <div className="ador-card-date">
+                    <FiCalendar size={14} />
+                    {o.createdAt ? formatDatePH(o.createdAt) : 'No date'}
+                  </div>
                 </div>
               </div>
-              <div className="ador-order-meta">
-                 <div className={`ador-badge ${getStatusBadgeClass(o.status || '')}`} style={STATUS_TAG_STYLE}>
-                   {o.status || 'Unknown'}
-                 </div>
-                 <div className={`ador-badge ${getPaymentBadgeClass((o as any).paymentMethod || '')}`}>
-                   {(o as any).paymentMethod || 'Unknown'}
-                 </div>
-               </div>
-            </div>
-            
-            <div className="ador-order-info">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ fontWeight: '600', color: 'var(--gray-900)' }}>
-                  {Array.isArray(o.items) ? o.items.length : 0} items
-                </span>
-                <span style={{ color: 'var(--gray-400)' }}>•</span>
-                <span style={{ fontWeight: '700', color: 'var(--primary-color)', fontSize: '1.1rem' }}>
-                  {formatPrice((o as any).totalAmount)}
-                </span>
-              </div>
-              <div className="ador-muted">
-                {o.createdAt ? formatDatePH(o.createdAt) : 'No date'}
+              <div className="ador-card-badges">
+                <div className={`ador-card-status-badge status-${(o.status || 'unknown').toLowerCase()}`}>
+                  <div className="ador-status-dot"></div>
+                  {o.status || 'Unknown'}
+                </div>
+                <div className={`ador-card-payment-badge payment-${((o as any).paymentMethod || 'unknown').toLowerCase()}`}>
+                  {(o as any).paymentMethod || 'Unknown'}
+                </div>
               </div>
             </div>
 
-            {Array.isArray(o.items) && o.items.length > 0 && (
-              <div style={{ marginTop: '1rem' }} onClick={(e) => e.stopPropagation()}>
-                <button
-                  className="ador-pill-toggle"
-                  onClick={(e) => { e.stopPropagation(); setExpandedItems((s) => ({ ...s, [o._id]: !s[o._id] })); }}
-                  aria-pressed={!!expandedItems[o._id]}
+            {/* Card Body */}
+            <div className="ador-card-body">
+              {/* Customer Info */}
+              <div className="ador-card-section">
+                <div className="ador-card-section-title">Customer</div>
+                <div 
+                  className="ador-card-customer-name ador-clickable"
+                  title={o.user ? `${o.user.firstname || ''} ${o.user.lastname || ''}` : 'Guest Customer'}
+                  onClick={(e) => { e.stopPropagation(); setInfoModal({ title: 'Customer Name', content: o.user ? `${o.user.firstname || ''} ${o.user.lastname || ''}` : 'Guest Customer' }); }}
                 >
-                  {expandedItems[o._id] ? 'Hide items' : `Show items (${o.items.length})`}
-                </button>
-                {expandedItems[o._id] && (
-                  <div style={{ marginTop: '0.75rem', padding: '0.75rem', background: 'var(--gray-50)', borderRadius: 'var(--border-radius)', border: '1px solid var(--gray-200)' }}>
-                    {o.items.map((it: any) => (
-                      <div key={it._id} style={{ 
-                        display: 'flex', 
-                        gap: '0.75rem', 
-                        alignItems: 'center', 
-                        padding: '0.5rem 0',
-                        borderBottom: '1px solid var(--gray-200)'
-                      }}>
-                        <img 
-                          src={it.productId?.image || ''} 
-                          alt={it.productId?.name || ''} 
-                          style={{ 
-                            width: 48, 
-                            height: 48, 
-                            objectFit: 'cover', 
-                            borderRadius: 'var(--border-radius)', 
-                            background: 'var(--gray-100)' 
-                          }} 
-                        />
-                        <div style={{ flex: 1 }}>
-                          <div style={{ fontWeight: '600', fontSize: '0.875rem', color: 'var(--gray-900)' }}>
-                            {it.productId?.name || it.productId || 'Unnamed Product'}
+                  {o.user ? `${o.user.firstname || ''} ${o.user.lastname || ''}` : 'Guest Customer'}
+                </div>
+                <div 
+                  className="ador-card-customer-address ador-clickable"
+                  title={o.user?.address || 'No address provided'}
+                  onClick={(e) => { e.stopPropagation(); setInfoModal({ title: 'Shipping Address', content: o.user?.address || 'No address provided' }); }}
+                >
+                  {o.user?.address || 'No address provided'}
+                </div>
+              </div>
+
+              {/* Order Summary */}
+              <div className="ador-card-summary">
+                <div className="ador-card-summary-item">
+                  <span className="ador-card-summary-label">Items</span>
+                  <span className="ador-card-summary-value">
+                    {Array.isArray(o.items) ? o.items.length : 0}
+                  </span>
+                </div>
+                <div className="ador-card-summary-divider"></div>
+                <div className="ador-card-summary-item">
+                  <span className="ador-card-summary-label">Total</span>
+                  <span 
+                    className="ador-card-summary-value ador-card-total ador-clickable"
+                    title={formatPrice((o as any).totalAmount)}
+                    onClick={(e) => { e.stopPropagation(); setInfoModal({ title: 'Order Total', content: formatPrice((o as any).totalAmount) }); }}
+                  >
+                    {formatPrice((o as any).totalAmount)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Items Preview */}
+              {Array.isArray(o.items) && o.items.length > 0 && (
+                <div className="ador-card-items-preview">
+                  <button
+                    className="ador-card-items-toggle"
+                    onClick={(e) => { e.stopPropagation(); setExpandedItems((s) => ({ ...s, [o._id]: !s[o._id] })); }}
+                    aria-pressed={!!expandedItems[o._id]}
+                  >
+                    <span>
+                      {expandedItems[o._id] ? <FiChevronUp size={16} /> : <FiChevronDown size={16} />}
+                      {expandedItems[o._id] ? 'Hide items' : `View ${o.items.length} item${o.items.length !== 1 ? 's' : ''}`}
+                    </span>
+                  </button>
+                  
+                  {expandedItems[o._id] && (
+                    <div className="ador-card-items-list">
+                      {o.items.map((it: any) => (
+                        <div key={it._id} className="ador-card-item">
+                          <div className="ador-card-item-image-container">
+                            <img 
+                              src={it.productId?.image || ''} 
+                              alt={it.productId?.name || ''} 
+                              className="ador-card-item-image"
+                            />
                           </div>
-                          <div className="ador-muted" style={{ fontSize: '0.75rem', textTransform: 'capitalize' }}>
-                            {it.productId?.category || 'Uncategorized'}
+                          <div className="ador-card-item-details">
+                            <div 
+                              className="ador-card-item-name ador-clickable"
+                              title={it.productId?.name || it.productId || 'Unnamed Product'}
+                              onClick={(e) => { e.stopPropagation(); setInfoModal({ title: 'Product Name', content: it.productId?.name || it.productId || 'Unnamed Product' }); }}
+                            >
+                              {it.productId?.name || it.productId || 'Unnamed Product'}
+                            </div>
+                            <div 
+                              className="ador-card-item-category ador-clickable"
+                              title={it.productId?.category || 'Uncategorized'}
+                              onClick={(e) => { e.stopPropagation(); setInfoModal({ title: 'Category', content: it.productId?.category || 'Uncategorized' }); }}
+                            >
+                              {it.productId?.category || 'Uncategorized'}
+                            </div>
+                            <div 
+                              className="ador-card-item-quantity ador-clickable"
+                              title={`${it.quantity} × ${formatPrice(it.price)}`}
+                              onClick={(e) => { e.stopPropagation(); setInfoModal({ title: 'Quantity & Price', content: `${it.quantity} × ${formatPrice(it.price)}` }); }}
+                            >
+                              Qty: {it.quantity} × {formatPrice(it.price)}
+                            </div>
                           </div>
-                        </div>
-                        <div style={{ textAlign: 'right', minWidth: 120 }}>
-                          <div style={{ fontWeight: '600', color: 'var(--gray-900)' }}>
+                          <div 
+                            className="ador-card-item-total ador-clickable"
+                            title={formatPrice((it.price || 0) * (it.quantity || 1))}
+                            onClick={(e) => { e.stopPropagation(); setInfoModal({ title: 'Item Total', content: formatPrice((it.price || 0) * (it.quantity || 1)) }); }}
+                          >
                             {formatPrice((it.price || 0) * (it.quantity || 1))}
                           </div>
-                          <div className="ador-muted" style={{ fontSize: '0.75rem' }}>
-                            {it.quantity} × {formatPrice(it.price)}
-                          </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-            
-            <div className="ador-order-actions" onClick={(e) => e.stopPropagation()}>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Card Footer */}
+            <div className="ador-card-footer">
               <button 
-                className="ador-btn-outline" 
-                onClick={() => setViewOrderId(o._id)}
-                style={ACTION_BTN_STYLE}
+                className="ador-card-btn ador-card-btn-ghost" 
+                onClick={(e) => { e.stopPropagation(); setViewOrderId(o._id); }}
               >
-                <FiEye className="button-icon" />
+                <FiEye size={16} />
                 Details
               </button>
-              <button 
-                className="ador-btn-primary" 
-                onClick={() => handleProcess(o._id, o)}
-                style={ACTION_BTN_STYLE}
-              >
-                <FiPlay className="button-icon" />
-                Process
-              </button>
-              <button 
-                className="ador-btn-cta" 
-                onClick={() => setShipOpenFor(o._id)}
-                style={ACTION_BTN_STYLE}
-              >
-                <FiSend className="button-icon" />
-                Ship
-              </button>
+              
+              {/* Process Button - Show only when: Pending+COD OR Paid+Card */}
+              {(() => {
+                const status = (o.status || '').toLowerCase();
+                const payment = ((o as any).paymentMethod || '').toLowerCase();
+                const showProcess = 
+                  (status === 'pending' && (payment.includes('cash') || payment.includes('cod'))) ||
+                  (status === 'paid' && payment.includes('card'));
+                
+                return showProcess ? (
+                  <button 
+                    className="ador-card-btn ador-card-btn-secondary" 
+                    onClick={(e) => { e.stopPropagation(); handleProcess(o._id, o); }}
+                  >
+                    <FiPlay size={16} />
+                    Process
+                  </button>
+                ) : null;
+              })()}
+
+              {/* Ship Button - Show only when status is Processing */}
+              {(() => {
+                const status = (o.status || '').toLowerCase();
+                return status === 'processing' ? (
+                  <button 
+                    className="ador-card-btn ador-card-btn-primary" 
+                    onClick={(e) => { e.stopPropagation(); setShipOpenFor(o._id); }}
+                  >
+                    <FiSend size={16} />
+                    Ship
+                  </button>
+                ) : null;
+              })()}
             </div>
           </div>
         ))}
@@ -543,19 +733,25 @@ const AdminOrders: React.FC = () => {
       {/* Pagination */}
       <div className="ador-pagination">
         <button 
+          className="ador-pagination-btn ador-pagination-prev"
           onClick={() => setPage((p) => Math.max(1, p - 1))} 
           disabled={page <= 1}
         >
-          Previous
+          <FiChevronLeft size={18} strokeWidth={2.5} />
+          <span className="ador-pagination-text">Previous</span>
         </button>
         <div className="ador-pagination-info">
-          Page {page} of {totalPages}
+          <span className="ador-pagination-current">Page {page}</span>
+          <span className="ador-pagination-separator">of</span>
+          <span className="ador-pagination-total">{totalPages}</span>
         </div>
         <button 
+          className="ador-pagination-btn ador-pagination-next"
           onClick={() => setPage((p) => Math.min(totalPages, p + 1))} 
           disabled={page >= totalPages}
         >
-          Next
+          <span className="ador-pagination-text">Next</span>
+          <FiChevronRight size={18} strokeWidth={2.5} />
         </button>
       </div>
 
@@ -589,6 +785,42 @@ const AdminOrders: React.FC = () => {
             const d = await r.json().catch(() => ({}));
             setOrders(Array.isArray(d?.orders) ? d.orders : orders);
           }} 
+        />
+      )}
+
+      {infoModal && (
+        <InfoModal 
+          title={infoModal.title}
+          content={infoModal.content}
+          onClose={() => setInfoModal(null)}
+        />
+      )}
+
+      {/* Process Confirmation Modal */}
+      {processConfirm && (
+        <ConfirmModal
+          isOpen={!!processConfirm}
+          title="Process Order"
+          message="Mark this order as Processing? This will move the order forward in the fulfillment workflow."
+          icon={<FiPlay size={32} strokeWidth={2.5} />}
+          confirmText="Mark as Processing"
+          cancelText="Cancel"
+          onConfirm={confirmProcessOrder}
+          onCancel={() => setProcessConfirm(null)}
+        />
+      )}
+
+      {/* Re-evaluate Confirmation Modal */}
+      {reevaluateConfirm && (
+        <ConfirmModal
+          isOpen={reevaluateConfirm}
+          title="Re-evaluate Orders"
+          message="Re-evaluate order statuses for all orders? This will trigger backend checks and may update order statuses based on payment verification."
+          icon={<FiRefreshCw size={32} strokeWidth={2.5} />}
+          confirmText="Re-evaluate"
+          cancelText="Cancel"
+          onConfirm={confirmReevaluate}
+          onCancel={() => setReevaluateConfirm(false)}
         />
       )}
     </div>

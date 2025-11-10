@@ -1,52 +1,134 @@
 import React, { useState } from 'react';
+import { FiTruck, FiPackage, FiInfo } from 'react-icons/fi';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
+import '../styles/admin-modals.css';
 
-interface Props { orderId: string; onClose: () => void; onShipped: () => void; }
+interface Props { 
+  orderId: string; 
+  onClose: () => void; 
+  onShipped: () => void; 
+}
 
 const ShipModal: React.FC<Props> = ({ orderId, onClose, onShipped }) => {
   const [slug, setSlug] = useState('');
   const [tracking, setTracking] = useState('');
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const submit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!slug || !tracking) return alert('Please fill both fields');
+    if (!slug || !tracking) return;
     setSaving(true);
+    setError(null);
     try {
       const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/order/${orderId}/ship`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug, trackingNumber: tracking })
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json' }, 
+        body: JSON.stringify({ slug, trackingNumber: tracking })
       });
       if (!res.ok) throw new Error(`Ship failed (${res.status})`);
       onShipped();
       onClose();
-      alert('Order marked as shipped');
     } catch (err) {
-      alert((err as Error).message || 'Failed to ship');
-    } finally { setSaving(false); }
+      console.error('Failed to ship order:', err);
+      setError('Error: Make sure the courier slug and tracking number are correct');
+    } finally { 
+      setSaving(false); 
+    }
+  };
+
+  const handleOverlayClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.target === e.currentTarget) {
+      onClose();
+    }
   };
 
   return (
-    <div className="modal-overlay admin-modal" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal-card" style={{ maxWidth: 520 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h3 style={{ margin: 0 }}>Mark Order as Shipped</h3>
-          <div className="muted" style={{ fontSize: 13 }}>Order: <strong>{orderId}</strong></div>
-        </div>
-        <form onSubmit={submit} style={{ marginTop: 12 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <label style={{ display: 'block' }}>
-              <div style={{ fontSize: 13, marginBottom: 6 }}>Courier slug</div>
-              <input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="e.g. lbc" />
-            </label>
-            <label style={{ display: 'block' }}>
-              <div style={{ fontSize: 13, marginBottom: 6 }}>Tracking number</div>
-              <input value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder="Tracking number" />
-            </label>
+    <div className="ship-modal-overlay" onClick={handleOverlayClick}>
+      <div className="ship-modal-card">
+        <div className="ship-modal-header">
+          <div className="ship-modal-title-row">
+            <div className="ship-modal-icon-badge">
+              <FiTruck size={28} strokeWidth={2.5} />
+            </div>
+            <h3 className="ship-modal-title">Mark Order as Shipped</h3>
           </div>
-          <div className="muted" style={{ marginTop: 8, fontSize: 13 }}>Tip: use the courier slug used in the shipping provider integration (e.g. lbc, j&t) so tracking links work.</div>
-          <div className="modal-actions" style={{ marginTop: 14, display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-            <button type="button" className="button-ghost" onClick={onClose} disabled={saving}>Cancel</button>
-            <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Marking…' : 'Mark as Shipped'}</button>
+          <div className="ship-modal-order-id">
+            Order: <strong>{orderId}</strong>
+          </div>
+        </div>
+
+        <form onSubmit={submit}>
+          <div className="ship-modal-body">
+            <div className="ship-modal-fields">
+              <div className="ship-field-group">
+                <label className="ship-field-label">
+                  <FiPackage size={16} />
+                  Courier Slug
+                </label>
+                <input 
+                  type="text"
+                  className="ship-field-input"
+                  value={slug} 
+                  onChange={(e) => setSlug(e.target.value)} 
+                  placeholder="e.g. lbc, j&t"
+                  disabled={saving}
+                  required
+                />
+              </div>
+
+              <div className="ship-field-group">
+                <label className="ship-field-label">
+                  <FiTruck size={16} />
+                  Tracking Number
+                </label>
+                <input 
+                  type="text"
+                  className="ship-field-input"
+                  value={tracking} 
+                  onChange={(e) => setTracking(e.target.value)} 
+                  placeholder="Enter tracking number"
+                  disabled={saving}
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="ship-modal-tip">
+              <div className="ship-modal-tip-icon">
+                <FiInfo size={18} />
+              </div>
+              <div className="ship-modal-tip-text">
+                Use the courier slug from your shipping provider integration (e.g. lbc, j&t) 
+                to ensure tracking links work correctly.
+              </div>
+            </div>
+          </div>
+
+          <div className="ship-modal-footer">
+            {error && (
+              <div className="ship-modal-error">
+                {error}
+              </div>
+            )}
+            <div className="ship-modal-actions">
+              <button 
+                type="button" 
+                className="ship-btn ship-btn-cancel" 
+                onClick={onClose} 
+                disabled={saving}
+              >
+                Cancel
+              </button>
+              <button 
+                type="submit" 
+                className="ship-btn ship-btn-submit" 
+                disabled={saving || !slug || !tracking}
+              >
+                <FiTruck size={18} />
+                {saving ? 'Shipping Order...' : 'Mark as Shipped'}
+              </button>
+            </div>
           </div>
         </form>
       </div>

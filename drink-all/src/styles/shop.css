@@ -814,6 +814,13 @@ body.modal-open { overflow: hidden; }
   letter-spacing: -0.02em;
   margin: 0;
   transition: color 0.3s ease;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
 }
 
 .shop-product-card:hover .shop-product-name {
@@ -825,6 +832,8 @@ body.modal-open { overflow: hidden; }
   gap: 8px;
   flex-wrap: wrap;
   margin: 8px 0;
+  overflow: hidden;
+  max-width: 100%;
 }
 
 .shop-chip {
@@ -838,6 +847,10 @@ body.modal-open { overflow: hidden; }
   letter-spacing: 0.02em;
   text-transform: uppercase;
   transition: all 0.3s ease;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 .shop-product-card:hover .shop-chip {
@@ -929,6 +942,10 @@ body.modal-open { overflow: hidden; }
   letter-spacing: -0.02em;
   margin: 0;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 .shop-cart-button {
@@ -1349,6 +1366,10 @@ body.modal-open { overflow: hidden; }
   font-size: 1.5rem;
   color: var(--secondary-color);
   text-shadow: 0 2px 4px rgba(212, 175, 55, 0.3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 .product-mobile-rating {
@@ -1794,6 +1815,10 @@ body.modal-open { overflow: hidden; }
   margin: 20px 0 16px;
   letter-spacing: -0.5px;
   filter: drop-shadow(0 2px 4px rgba(212, 175, 55, 0.2));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 .shop-modal-actions {
@@ -2265,6 +2290,10 @@ body.modal-open { overflow: hidden; }
   font-weight: 800;
   color: var(--secondary-color);
   text-shadow: 0 2px 8px rgba(212, 175, 55, 0.3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 .product-desktop-rating {

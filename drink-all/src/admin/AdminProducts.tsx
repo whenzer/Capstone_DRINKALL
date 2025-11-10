@@ -16,7 +16,8 @@ import {
   FiTrash2, 
   FiEye, 
   FiUploadCloud,
-  FiDownload
+  FiDownload,
+  FiInfo
 } from 'react-icons/fi';
 import { RxCross2 } from 'react-icons/rx';
 
@@ -364,6 +365,35 @@ const ProductModal: React.FC<ProductModalProps> = ({ product = null, onClose, on
   );
 };
 
+interface InfoModalProps {
+  title: string;
+  content: string;
+  onClose: () => void;
+}
+
+const InfoModal: React.FC<InfoModalProps> = ({ title, content, onClose }) => {
+  return (
+    <div className="adpr-info-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="adpr-info-modal-card" role="dialog" aria-modal="true">
+        <div className="adpr-info-modal-header">
+          <div className="adpr-info-modal-icon">
+            <FiInfo size={24} />
+          </div>
+          <h3 className="adpr-info-modal-title">{title}</h3>
+        </div>
+        <div className="adpr-info-modal-body">
+          <p className="adpr-info-modal-content">{content}</p>
+        </div>
+        <div className="adpr-info-modal-footer">
+          <button className="adpr-info-modal-btn" onClick={onClose}>
+            Got it
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const AdminProducts: React.FC = () => {
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -372,6 +402,7 @@ const AdminProducts: React.FC = () => {
   const [showCreate, setShowCreate] = useState(false);
   const [filterLowStock, setFilterLowStock] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [infoModal, setInfoModal] = useState<{ title: string; content: string } | null>(null);
   const location = useLocation();
   const params = useParams();
 
@@ -498,7 +529,13 @@ const AdminProducts: React.FC = () => {
       <div className="adpr-kpis">
         <div className="adpr-kpi-card">
           <div className="adpr-kpi-title">Total Products</div>
-          <div className="adpr-kpi-value">{totalProducts}</div>
+          <div 
+            className="adpr-kpi-value adpr-clickable"
+            title={String(totalProducts)}
+            onClick={() => setInfoModal({ title: 'Total Products', content: String(totalProducts) })}
+          >
+            {totalProducts}
+          </div>
           <div className="adpr-kpi-sub">All active products</div>
         </div>
         <div 
@@ -510,12 +547,24 @@ const AdminProducts: React.FC = () => {
           onKeyDown={(e) => { if (e.key === 'Enter') setFilterLowStock(!filterLowStock); }}
         >
           <div className="adpr-kpi-title">Low Stock Alert</div>
-          <div className="adpr-kpi-value">{lowStock}</div>
+          <div 
+            className="adpr-kpi-value adpr-clickable"
+            title={String(lowStock)}
+            onClick={(e) => { e.stopPropagation(); setInfoModal({ title: 'Low Stock Alert', content: String(lowStock) }); }}
+          >
+            {lowStock}
+          </div>
           <div className="adpr-kpi-sub">Products ≤ 5 units</div>
         </div>
         <div className="adpr-kpi-card">
           <div className="adpr-kpi-title">Average Price</div>
-          <div className="adpr-kpi-value">{isNaN(avgPrice) ? '—' : `₱${avgPrice.toFixed(2)}`}</div>
+          <div 
+            className="adpr-kpi-value adpr-clickable"
+            title={isNaN(avgPrice) ? '—' : `₱${avgPrice.toFixed(2)}`}
+            onClick={() => setInfoModal({ title: 'Average Price', content: isNaN(avgPrice) ? 'No data' : `₱${avgPrice.toFixed(2)}` })}
+          >
+            {isNaN(avgPrice) ? '—' : `₱${avgPrice.toFixed(2)}`}
+          </div>
           <div className="adpr-kpi-sub">Average product price</div>
         </div>
       </div>
@@ -542,7 +591,12 @@ const AdminProducts: React.FC = () => {
                       <img src={p.image} alt={p.name} />
                     </div>
                     <div>
-                      <div style={{ fontWeight: 600, color: 'var(--gray-900)', marginBottom: '0.25rem' }}>
+                      <div 
+                        style={{ fontWeight: 600, color: 'var(--gray-900)', marginBottom: '0.25rem' }}
+                        className="adpr-product-name adpr-clickable"
+                        title={p.name}
+                        onClick={() => setInfoModal({ title: 'Product Name', content: p.name })}
+                      >
                         {p.name}
                       </div>
                       <div className="muted" style={{ fontSize: '0.75rem', fontFamily: 'monospace' }}>
@@ -564,12 +618,23 @@ const AdminProducts: React.FC = () => {
                     {p.category || 'Uncategorized'}
                   </span>
                 </td>
-                <td style={{ fontWeight: '600', color: 'var(--gray-900)' }}>
-                  {formatPrice(p.price)}
+                <td>
+                  <div 
+                    className="adpr-product-price adpr-clickable"
+                    title={formatPrice(p.price)}
+                    onClick={() => setInfoModal({ title: 'Product Price', content: formatPrice(p.price) })}
+                  >
+                    {formatPrice(p.price)}
+                  </div>
                 </td>
                 <td>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <span style={{ fontWeight: '600', color: 'var(--gray-900)' }}>
+                    <span 
+                      style={{ fontWeight: '600', color: 'var(--gray-900)' }}
+                      className="adpr-product-stock adpr-clickable"
+                      title={p.stock != null ? String(p.stock) : '—'}
+                      onClick={() => setInfoModal({ title: 'Stock Count', content: p.stock != null ? String(p.stock) : 'Not set' })}
+                    >
                       {p.stock ?? '—'}
                     </span>
                     {typeof p.stock === 'number' && p.stock <= 5 && (
@@ -636,7 +701,13 @@ const AdminProducts: React.FC = () => {
                 <img src={p.image} alt={p.name} />
               </div>
               <div className="adpr-mobile-card-title-section">
-                <div className="adpr-mobile-card-name">{p.name}</div>
+                <div 
+                  className="adpr-mobile-card-name adpr-clickable" 
+                  title={p.name}
+                  onClick={() => setInfoModal({ title: 'Product Name', content: p.name })}
+                >
+                  {p.name}
+                </div>
                 <div className="adpr-mobile-card-id">ID: {p._id}</div>
                 <div className="adpr-mobile-card-badges">
                   <span className="adpr-mobile-badge adpr-mobile-badge--category">
@@ -651,11 +722,21 @@ const AdminProducts: React.FC = () => {
             <div className="adpr-mobile-card-body">
               <div className="adpr-mobile-info-row">
                 <span className="adpr-mobile-info-label">Price</span>
-                <span className="adpr-mobile-info-value">{formatPrice(p.price)}</span>
+                <span 
+                  className="adpr-mobile-info-value adpr-product-price adpr-clickable" 
+                  title={formatPrice(p.price)}
+                  onClick={() => setInfoModal({ title: 'Product Price', content: formatPrice(p.price) })}
+                >
+                  {formatPrice(p.price)}
+                </span>
               </div>
               <div className="adpr-mobile-info-row">
                 <span className="adpr-mobile-info-label">Stock</span>
-                <span className="adpr-mobile-info-value">
+                <span 
+                  className="adpr-mobile-info-value adpr-product-stock adpr-clickable" 
+                  title={p.stock != null ? String(p.stock) : '—'}
+                  onClick={() => setInfoModal({ title: 'Stock Count', content: p.stock != null ? String(p.stock) : 'Not set' })}
+                >
                   {p.stock ?? '—'}
                   {typeof p.stock === 'number' && p.stock <= 5 && <MdWarning />}
                 </span>
@@ -730,6 +811,14 @@ const AdminProducts: React.FC = () => {
             setEditing(null); 
             await load(); 
           }} 
+        />
+      )}
+
+      {infoModal && (
+        <InfoModal 
+          title={infoModal.title}
+          content={infoModal.content}
+          onClose={() => setInfoModal(null)}
         />
       )}
     </div>

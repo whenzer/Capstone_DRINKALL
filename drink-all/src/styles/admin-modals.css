@@ -1,0 +1,557 @@
+/* ==========================================
+   LUXURY ADMIN MODALS
+   Redesigned modals matching website aesthetics
+   ========================================== */
+
+/* Ship Modal */
+.ship-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.7);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3000;
+  animation: ship-fade-in 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes ship-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.ship-modal-card {
+  background: linear-gradient(135deg, #ffffff, #f8fafc);
+  border-radius: 20px;
+  max-width: 600px;
+  width: 92%;
+  box-shadow: 
+    0 32px 80px rgba(2, 6, 23, 0.4),
+    0 12px 32px rgba(212, 175, 55, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  animation: ship-slide-up 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+  position: relative;
+}
+
+@keyframes ship-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Decorative top border */
+.ship-modal-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--accent), #e8c15f, var(--accent));
+  background-size: 200% 100%;
+  animation: ship-border-shine 3s ease-in-out infinite;
+}
+
+@keyframes ship-border-shine {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.ship-modal-header {
+  padding: 28px 32px 20px;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.12);
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.03), rgba(232, 193, 95, 0.02));
+}
+
+.ship-modal-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.ship-modal-icon-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--accent), #e8c15f);
+  color: #1a1a1a;
+  box-shadow: 
+    0 8px 20px rgba(212, 175, 55, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  flex-shrink: 0;
+}
+
+.ship-modal-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--gray-900);
+  flex: 1;
+}
+
+.ship-modal-order-id {
+  display: inline-block;
+  padding: 6px 12px;
+  background: rgba(212, 175, 55, 0.1);
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--gray-700);
+  border: 1px solid rgba(212, 175, 55, 0.2);
+}
+
+.ship-modal-order-id strong {
+  color: #1a1a1a;
+  font-family: 'Courier New', monospace;
+}
+
+.ship-modal-body {
+  padding: 28px 32px;
+}
+
+.ship-modal-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.ship-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ship-field-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--gray-700);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ship-field-label svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.ship-field-input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 2px solid rgba(212, 175, 55, 0.15);
+  border-radius: 12px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--gray-900);
+  background: #ffffff;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 2px 8px rgba(2, 6, 23, 0.04);
+}
+
+.ship-field-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 
+    0 4px 16px rgba(212, 175, 55, 0.15),
+    0 0 0 4px rgba(212, 175, 55, 0.08);
+  transform: translateY(-1px);
+}
+
+.ship-field-input::placeholder {
+  color: var(--gray-400);
+  font-weight: 500;
+}
+
+.ship-modal-tip {
+  padding: 16px 20px;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.06), rgba(232, 193, 95, 0.04));
+  border-radius: 12px;
+  border-left: 4px solid var(--accent);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ship-modal-tip-icon {
+  color: var(--accent);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.ship-modal-tip-text {
+  font-size: 0.8125rem;
+  color: var(--gray-600);
+  line-height: 1.6;
+  font-weight: 500;
+}
+
+.ship-modal-footer {
+  padding: 20px 32px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: linear-gradient(135deg, rgba(248, 250, 252, 0.5), rgba(255, 255, 255, 0.3));
+  border-top: 1px solid rgba(212, 175, 55, 0.08);
+}
+
+.ship-modal-error {
+  padding: 12px 16px;
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.08), rgba(220, 38, 38, 0.05));
+  border-left: 4px solid #ef4444;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #dc2626;
+  animation: ship-error-shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes ship-error-shake {
+  0%, 100% { transform: translateX(0); }
+  10%, 30%, 50%, 70%, 90% { transform: translateX(-4px); }
+  20%, 40%, 60%, 80% { transform: translateX(4px); }
+}
+
+.ship-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.ship-btn {
+  padding: 12px 28px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  position: relative;
+  overflow: hidden;
+}
+
+.ship-btn-cancel {
+  background: #ffffff;
+  color: var(--gray-700);
+  border: 2px solid rgba(212, 175, 55, 0.2);
+  box-shadow: 0 2px 8px rgba(2, 6, 23, 0.04);
+}
+
+.ship-btn-cancel:hover:not(:disabled) {
+  background: rgba(212, 175, 55, 0.05);
+  border-color: rgba(212, 175, 55, 0.35);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(2, 6, 23, 0.08);
+}
+
+.ship-btn-submit {
+  background: linear-gradient(135deg, var(--accent), #e8c15f);
+  color: #1a1a1a;
+  box-shadow: 
+    0 6px 20px rgba(212, 175, 55, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+}
+
+.ship-btn-submit:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 
+    0 10px 28px rgba(212, 175, 55, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  filter: brightness(1.05);
+}
+
+.ship-btn-submit:active:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(212, 175, 55, 0.3);
+}
+
+.ship-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* Confirmation Modal (for Process & Re-evaluate) */
+.confirm-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.7);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3000;
+  animation: confirm-fade-in 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes confirm-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.confirm-modal-card {
+  background: linear-gradient(135deg, #ffffff, #f8fafc);
+  border-radius: 20px;
+  max-width: 480px;
+  width: 90%;
+  box-shadow: 
+    0 32px 80px rgba(2, 6, 23, 0.4),
+    0 12px 32px rgba(212, 175, 55, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  animation: confirm-pop 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+  overflow: hidden;
+  position: relative;
+}
+
+@keyframes confirm-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  70% {
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Decorative top border */
+.confirm-modal-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--accent), #e8c15f, var(--accent));
+  background-size: 200% 100%;
+  animation: confirm-border-shine 2.5s ease-in-out infinite;
+}
+
+@keyframes confirm-border-shine {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.confirm-modal-header {
+  padding: 32px 28px 24px;
+  text-align: center;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.04), rgba(232, 193, 95, 0.02));
+}
+
+.confirm-modal-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), #e8c15f);
+  color: #1a1a1a;
+  box-shadow: 
+    0 12px 28px rgba(212, 175, 55, 0.4),
+    inset 0 2px 0 rgba(255, 255, 255, 0.3);
+  margin-bottom: 20px;
+  animation: confirm-icon-pulse 2s ease-in-out infinite;
+}
+
+@keyframes confirm-icon-pulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 
+      0 12px 28px rgba(212, 175, 55, 0.4),
+      inset 0 2px 0 rgba(255, 255, 255, 0.3);
+  }
+  50% {
+    transform: scale(1.05);
+    box-shadow: 
+      0 16px 36px rgba(212, 175, 55, 0.5),
+      inset 0 2px 0 rgba(255, 255, 255, 0.4);
+  }
+}
+
+.confirm-modal-title {
+  margin: 0 0 12px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--gray-900);
+}
+
+.confirm-modal-message {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--gray-600);
+  line-height: 1.6;
+  font-weight: 500;
+}
+
+.confirm-modal-footer {
+  padding: 24px 28px 32px;
+  display: flex;
+  gap: 12px;
+  background: linear-gradient(135deg, rgba(248, 250, 252, 0.5), rgba(255, 255, 255, 0.3));
+}
+
+.confirm-btn {
+  flex: 1;
+  padding: 14px 24px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.confirm-btn-cancel {
+  background: #ffffff;
+  color: var(--gray-700);
+  border: 2px solid rgba(212, 175, 55, 0.2);
+  box-shadow: 0 2px 8px rgba(2, 6, 23, 0.04);
+}
+
+.confirm-btn-cancel:hover {
+  background: rgba(212, 175, 55, 0.05);
+  border-color: rgba(212, 175, 55, 0.35);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(2, 6, 23, 0.08);
+}
+
+.confirm-btn-confirm {
+  background: linear-gradient(135deg, var(--accent), #e8c15f);
+  color: #1a1a1a;
+  box-shadow: 
+    0 6px 20px rgba(212, 175, 55, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+}
+
+.confirm-btn-confirm:hover {
+  transform: translateY(-3px);
+  box-shadow: 
+    0 10px 28px rgba(212, 175, 55, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  filter: brightness(1.05);
+}
+
+.confirm-btn-confirm:active {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(212, 175, 55, 0.3);
+}
+
+/* Mobile Responsive */
+@media (max-width: 640px) {
+  .ship-modal-card,
+  .confirm-modal-card {
+    width: 96%;
+    border-radius: 16px;
+  }
+
+  .ship-modal-header,
+  .ship-modal-body,
+  .ship-modal-footer {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .ship-modal-header {
+    padding-top: 24px;
+    padding-bottom: 16px;
+  }
+
+  .ship-modal-body {
+    padding-top: 20px;
+    padding-bottom: 20px;
+  }
+
+  .ship-modal-footer {
+    padding-top: 16px;
+    padding-bottom: 24px;
+  }
+
+  .ship-modal-icon-badge {
+    width: 48px;
+    height: 48px;
+  }
+
+  .ship-modal-title {
+    font-size: 1.25rem;
+  }
+
+  .ship-modal-fields {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .ship-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .ship-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .confirm-modal-header {
+    padding: 24px 20px 20px;
+  }
+
+  .confirm-modal-icon {
+    width: 64px;
+    height: 64px;
+    margin-bottom: 16px;
+  }
+
+  .confirm-modal-title {
+    font-size: 1.25rem;
+  }
+
+  .confirm-modal-footer {
+    padding: 20px 20px 24px;
+    flex-direction: column-reverse;
+  }
+
+  .confirm-btn {
+    width: 100%;
+  }
+}
