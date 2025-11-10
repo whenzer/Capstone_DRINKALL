@@ -1,117 +1,117 @@
 // Email Template Generator
-export const generateVerificationEmailTemplate = (firstName, verificationUrl, userEmail, isResend = false) => {
-    return `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verify Your Email</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #fafafa 0%, #f0f0f0 100%);">
-    <table role="presentation">
-        <tr>
-            <td align="center">
-                <!-- Main Container -->
-                <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="max-width: 600px; background: #ffffff; border-radius: 16px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1); overflow: hidden;">
+// const generateVerificationEmailTemplate = (firstName, verificationUrl, userEmail, isResend = false) => {
+//     return `
+// <!DOCTYPE html>
+// <html lang="en">
+// <head>
+//     <meta charset="UTF-8">
+//     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+//     <title>Verify Your Email</title>
+// </head>
+// <body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: rgba(223, 223, 223, 1);">
+//     <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background: linear-gradient(135deg, #fafafa 0%, #f0f0f0 100%); padding: 40px 5px;">
+//         <tr>
+//             <td align="center">
+//                 <!-- Main Container -->
+//                 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="max-width: 600px; background: #ffffff; border-radius: 16px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1); overflow: hidden;">
                     
-                    <!-- Header with Gold Gradient -->
-                    <tr>
-                        <td style="background: linear-gradient(135deg, #1a1a1a 0%, #2c2c2c 100%); background-color: #1a1a1a; padding: 40px 30px; text-align: center; border-bottom: 3px solid #d4af37;">
-                            <h1 style="margin: 0 !important; color: #d4af37 !important; font-size: 32px; font-weight: 700; letter-spacing: 1px; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3); mso-line-height-rule: exactly;">
-                                <span style="color: #d4af37 !important; background-color: transparent !important;">DRINKALL</span>
-                            </h1>
-                            <p style="margin: 8px 0 0 0 !important; color: #d4af37 !important; font-size: 14px; font-weight: 500; letter-spacing: 2px; text-transform: uppercase;">
-                                <span style="color: #d4af37 !important; background-color: transparent !important;">Premium Beverages</span>
-                            </p>
-                        </td>
-                    </tr>
+//                     <!-- Header with Gold Gradient -->
+//                     <tr>
+//                         <td style="background: linear-gradient(135deg, #1a1a1a 0%, #2c2c2c 100%); background-color: #1a1a1a; padding: 40px 30px; text-align: center; border-bottom: 3px solid #d4af37;">
+//                             <h1 style="margin: 0 !important; color: #d4af37 !important; font-size: 32px; font-weight: 700; letter-spacing: 1px; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3); mso-line-height-rule: exactly;">
+//                                 <span style="color: #d4af37 !important; background-color: transparent !important;">DRINKALL</span>
+//                             </h1>
+//                             <p style="margin: 8px 0 0 0 !important; color: #d4af37 !important; font-size: 14px; font-weight: 500; letter-spacing: 2px; text-transform: uppercase;">
+//                                 <span style="color: #d4af37 !important; background-color: transparent !important;">Premium Beverages</span>
+//                             </p>
+//                         </td>
+//                     </tr>
 
-                    <!-- Content Section -->
-                    <tr>
-                        <td style="padding: 50px 40px;">
-                            <h2 style="margin: 0 0 20px 0; color: #1a1a1a; font-size: 26px; font-weight: 600; text-align: center;">
-                                ${isResend ? 'Verify Your Email' : 'Welcome to DRINKALL!'}
-                            </h2>
+//                     <!-- Content Section -->
+//                     <tr>
+//                         <td style="padding: 50px 40px;">
+//                             <h2 style="margin: 0 0 20px 0; color: #1a1a1a; font-size: 26px; font-weight: 600; text-align: center;">
+//                                 ${isResend ? 'Verify Your Email' : 'Welcome to DRINKALL!'}
+//                             </h2>
                             
-                            <p style="margin: 0 0 20px 0; color: #2c2c2c; font-size: 16px; line-height: 1.6; text-align: center;">
-                                Hi <strong>${firstName}</strong>,
-                            </p>
+//                             <p style="margin: 0 0 20px 0; color: #2c2c2c; font-size: 16px; line-height: 1.6; text-align: center;">
+//                                 Hi <strong>${firstName}</strong>,
+//                             </p>
                             
-                            <p style="margin: 0 0 30px 0; color: #6b7280; font-size: 15px; line-height: 1.6; text-align: center;">
-                                ${isResend 
-                                    ? 'You requested a new verification email. Please click the button below to verify your email address.'
-                                    : 'Thank you for joining our exclusive community. We\'re excited to have you! To complete your registration, please verify your email address.'}
-                            </p>
+//                             <p style="margin: 0 0 30px 0; color: #6b7280; font-size: 15px; line-height: 1.6; text-align: center;">
+//                                 ${isResend 
+//                                     ? 'You requested a new verification email. Please click the button below to verify your email address.'
+//                                     : 'Thank you for joining our exclusive community. We\'re excited to have you! To complete your registration, please verify your email address.'}
+//                             </p>
 
-                            <!-- CTA Button -->
-                            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-                                <tr>
-                                    <td align="center" style="padding: 20px 0;">
-                                        <a href="${verificationUrl}" style="display: inline-block; background: linear-gradient(135deg, #d4af37 0%, #b8941f 100%); color: #1a1a1a; text-decoration: none; padding: 16px 48px; border-radius: 8px; font-size: 16px; font-weight: 600; letter-spacing: 0.5px; box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3); transition: all 0.3s ease;">
-                                            Verify Email Address
-                                        </a>
-                                    </td>
-                                </tr>
-                            </table>
+//                             <!-- CTA Button -->
+//                             <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+//                                 <tr>
+//                                     <td align="center" style="padding: 20px 0;">
+//                                         <a href="${verificationUrl}" style="display: inline-block; background: linear-gradient(135deg, #d4af37 0%, #b8941f 100%); color: #1a1a1a; text-decoration: none; padding: 16px 48px; border-radius: 8px; font-size: 16px; font-weight: 600; letter-spacing: 0.5px; box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3); transition: all 0.3s ease;">
+//                                             Verify Email Address
+//                                         </a>
+//                                     </td>
+//                                 </tr>
+//                             </table>
 
-                            <!-- Divider -->
-                            <div style="margin: 30px 0; height: 1px; background: linear-gradient(90deg, transparent 0%, #e5e7eb 50%, transparent 100%);"></div>
+//                             <!-- Divider -->
+//                             <div style="margin: 30px 0; height: 1px; background: linear-gradient(90deg, transparent 0%, #e5e7eb 50%, transparent 100%);"></div>
 
-                            <!-- Alternative Link -->
-                            <p style="margin: 20px 0 10px 0; color: #6b7280; font-size: 13px; line-height: 1.5; text-align: center;">
-                                If the button doesn't work, copy and paste this link into your browser:
-                            </p>
-                            <p style="margin: 0; padding: 12px; background: #fafafa; border-left: 3px solid #d4af37; border-radius: 4px; word-break: break-all;">
-                                <a href="${verificationUrl}" style="color: #d4af37; font-size: 13px; text-decoration: none;">${verificationUrl}</a>
-                            </p>
+//                             <!-- Alternative Link -->
+//                             <p style="margin: 20px 0 10px 0; color: #6b7280; font-size: 13px; line-height: 1.5; text-align: center;">
+//                                 If the button doesn't work, copy and paste this link into your browser:
+//                             </p>
+//                             <p style="margin: 0; padding: 12px; background: #fafafa; border-left: 3px solid #d4af37; border-radius: 4px; word-break: break-all;">
+//                                 <a href="${verificationUrl}" style="color: #d4af37; font-size: 13px; text-decoration: none;">${verificationUrl}</a>
+//                             </p>
 
-                            <!-- Expiry Notice -->
-                            <div style="margin-top: 30px; padding: 16px; background: linear-gradient(135deg, #fff9e6 0%, #fff4d6 100%); border-left: 4px solid #d4af37; border-radius: 8px;">
-                                <p style="margin: 0; color: #b8941f; font-size: 13px; font-weight: 500; display: flex; align-items: center;">
-                                    <span style="margin-right: 8px;"></span>
-                                    This verification link will expire in&nbsp;<strong> 24 hours</strong>.
-                                </p>
-                            </div>
-                        </td>
-                    </tr>
+//                             <!-- Expiry Notice -->
+//                             <div style="margin-top: 30px; padding: 16px; background: linear-gradient(135deg, #fff9e6 0%, #fff4d6 100%); border-left: 4px solid #d4af37; border-radius: 8px;">
+//                                 <p style="margin: 0; color: #b8941f; font-size: 13px; font-weight: 500; display: flex; align-items: center;">
+//                                     <span style="margin-right: 8px;"></span>
+//                                     This verification link will expire in <strong> 24 hours</strong>.
+//                                 </p>
+//                             </div>
+//                         </td>
+//                     </tr>
 
-                    <!-- Footer -->
-                    <tr>
-                        <td style="background: linear-gradient(135deg, #1a1a1a 0%, #2c2c2c 100%); background-color: #1a1a1a; padding: 30px 40px; border-top: 3px solid #d4af37;">
-                            <p style="margin: 0 0 10px 0 !important; color: #9ca3af !important; font-size: 12px; text-align: center; line-height: 1.5;">
-                                <span style="color: #9ca3af !important;">
-                                ${isResend 
-                                    ? 'If you didn\'t request this email, please ignore it.'
-                                    : 'If you didn\'t create this account, please ignore this email.'}
-                                </span>
-                            </p>
-                            <p style="margin: 0 !important; color: #6b7280 !important; font-size: 11px; text-align: center;">
-                                <span style="color: #6b7280 !important;">© ${new Date().getFullYear()} DRINKALL. All rights reserved.</span>
-                            </p>
-                        </td>
-                    </tr>
+//                     <!-- Footer -->
+//                     <tr>
+//                         <td style="background: linear-gradient(135deg, #1a1a1a 0%, #2c2c2c 100%); background-color: #1a1a1a; padding: 30px 40px; border-top: 3px solid #d4af37;">
+//                             <p style="margin: 0 0 10px 0 !important; color: #9ca3af !important; font-size: 12px; text-align: center; line-height: 1.5;">
+//                                 <span style="color: #9ca3af !important;">
+//                                 ${isResend 
+//                                     ? 'If you didn\'t request this email, please ignore it.'
+//                                     : 'If you didn\'t create this account, please ignore this email.'}
+//                                 </span>
+//                             </p>
+//                             <p style="margin: 0 !important; color: #6b7280 !important; font-size: 11px; text-align: center;">
+//                                 <span style="color: #6b7280 !important;">© ${new Date().getFullYear()} DRINKALL. All rights reserved.</span>
+//                             </p>
+//                         </td>
+//                     </tr>
 
-                </table>
+//                 </table>
 
-                <!-- Bottom Spacing -->
-                <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="max-width: 600px;">
-                    <tr>
-                        <td style="padding: 20px; text-align: center;">
-                            <p style="margin: 0; color: #9ca3af; font-size: 11px;">
-                                This email was sent to ${userEmail}
-                            </p>
-                        </td>
-                    </tr>
-                </table>
+//                 <!-- Bottom Spacing -->
+//                 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="max-width: 600px;">
+//                     <tr>
+//                         <td style="padding: 20px; text-align: center;">
+//                             <p style="margin: 0; color: #9ca3af; font-size: 11px;">
+//                                 This email was sent to ${userEmail}
+//                             </p>
+//                         </td>
+//                     </tr>
+//                 </table>
 
-            </td>
-        </tr>
-    </table>
-</body>
-</html>
-    `;
-};
+//             </td>
+//         </tr>
+//     </table>
+// </body>
+// </html>
+//     `;
+// };
 
 // Success Page Generator
 export const generateSuccessPage = (title, message) => {
@@ -142,7 +142,6 @@ export const generateSuccessPage = (title, message) => {
         .container {
             max-width: 600px;
             width: 100%;
-            background: #ffffff;
             border-radius: 20px;
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
             overflow: hidden;
@@ -187,6 +186,7 @@ export const generateSuccessPage = (title, message) => {
         .content {
             padding: 60px 40px;
             text-align: center;
+            background: rgb(255,255,255);
         }
         
         .icon-container {
@@ -490,7 +490,6 @@ export const generateErrorPage = (title, message) => {
         .container {
             max-width: 600px;
             width: 100%;
-            background: #ffffff;
             border-radius: 20px;
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
             overflow: hidden;
@@ -535,6 +534,7 @@ export const generateErrorPage = (title, message) => {
         .content {
             padding: 60px 40px;
             text-align: center;
+            background: rgb(255,255,255);
         }
         
         .icon-container {
@@ -799,352 +799,352 @@ export const generateErrorPage = (title, message) => {
     `;
 };
 
-// const generateVerificationEmailTemplate = (firstName, verificationUrl, userEmail, isResend = false) => {
-//     return `
-// <!DOCTYPE html>
-// <html lang="en">
-// <head>
-//     <meta charset="UTF-8">
-//     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-//     <title>Verify Your Email - DRINKALL</title>
-//     <style>
-//         * {
-//             margin: 0;
-//             padding: 0;
-//             box-sizing: border-box;
-//         }
+export const generateVerificationEmailTemplate = (firstName, verificationUrl, userEmail, isResend = false) => {
+    return `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Your Email - DRINKALL</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
         
-//         body {
-//             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-//             background: linear-gradient(135deg, #fafafa 0%, #f0f0f0 100%);
-//             min-height: 100vh;
-//             padding: 40px 20px;
-//         }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #fafafa 0%, #f0f0f0 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
         
-//         .email-wrapper {
-//             max-width: 600px;
-//             margin: 0 auto;
-//         }
+        .email-wrapper {
+            max-width: 600px;
+            margin: 0 auto;
+        }
         
-//         .container {
-//             background: #ffffff;
-//             border-radius: 16px;
-//             box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-//             overflow: hidden;
-//             animation: slideUp 0.6s ease-out;
-//         }
+        .container {
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            animation: slideUp 0.6s ease-out;
+        }
         
-//         @keyframes slideUp {
-//             from {
-//                 opacity: 0;
-//                 transform: translateY(30px);
-//             }
-//             to {
-//                 opacity: 1;
-//                 transform: translateY(0);
-//             }
-//         }
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
         
-//         .header {
-//             background: linear-gradient(135deg, #1a1a1a 0%, #2c2c2c 100%);
-//             padding: 40px 30px;
-//             text-align: center;
-//             border-bottom: 4px solid #d4af37;
-//         }
+        .header {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2c2c2c 100%);
+            padding: 40px 30px;
+            text-align: center;
+            border-bottom: 4px solid #d4af37;
+        }
         
-//         .logo {
-//             color: #d4af37;
-//             font-size: 32px;
-//             font-weight: 700;
-//             letter-spacing: 1.5px;
-//             text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-//             margin-bottom: 8px;
-//         }
+        .logo {
+            color: #d4af37;
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            margin-bottom: 8px;
+        }
         
-//         .tagline {
-//             color: #d4af37;
-//             font-size: 14px;
-//             font-weight: 500;
-//             letter-spacing: 2px;
-//             text-transform: uppercase;
-//         }
+        .tagline {
+            color: #d4af37;
+            font-size: 14px;
+            font-weight: 500;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
         
-//         .content {
-//             padding: 50px 40px;
-//         }
+        .content {
+            padding: 50px 40px;
+        }
         
-//         .title {
-//             color: #1a1a1a;
-//             font-size: 26px;
-//             font-weight: 600;
-//             text-align: center;
-//             margin-bottom: 20px;
-//         }
+        .title {
+            color: #1a1a1a;
+            font-size: 26px;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 20px;
+        }
         
-//         .greeting {
-//             color: #2c2c2c;
-//             font-size: 16px;
-//             line-height: 1.6;
-//             text-align: center;
-//             margin-bottom: 20px;
-//         }
+        .greeting {
+            color: #2c2c2c;
+            font-size: 16px;
+            line-height: 1.6;
+            text-align: center;
+            margin-bottom: 20px;
+        }
         
-//         .greeting strong {
-//             color: #1a1a1a;
-//             font-weight: 600;
-//         }
+        .greeting strong {
+            color: #1a1a1a;
+            font-weight: 600;
+        }
         
-//         .message {
-//             color: #6b7280;
-//             font-size: 15px;
-//             line-height: 1.6;
-//             text-align: center;
-//             margin-bottom: 30px;
-//         }
+        .message {
+            color: #6b7280;
+            font-size: 15px;
+            line-height: 1.6;
+            text-align: center;
+            margin-bottom: 30px;
+        }
         
-//         .button-wrapper {
-//             text-align: center;
-//             padding: 20px 0;
-//         }
+        .button-wrapper {
+            text-align: center;
+            padding: 20px 0;
+        }
         
-//         .button {
-//             display: inline-block;
-//             background: linear-gradient(135deg, #d4af37 0%, #b8941f 100%);
-//             color: #1a1a1a;
-//             text-decoration: none;
-//             padding: 16px 48px;
-//             border-radius: 8px;
-//             font-size: 16px;
-//             font-weight: 600;
-//             letter-spacing: 0.5px;
-//             box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
-//             transition: all 0.3s ease;
-//         }
+        .button {
+            display: inline-block;
+            background: linear-gradient(135deg, #d4af37 0%, #b8941f 100%);
+            color: #1a1a1a;
+            text-decoration: none;
+            padding: 16px 48px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+            transition: all 0.3s ease;
+        }
         
-//         .button:hover {
-//             transform: translateY(-2px);
-//             box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4);
-//         }
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4);
+        }
         
-//         .divider {
-//             margin: 30px 0;
-//             height: 1px;
-//             background: linear-gradient(90deg, transparent 0%, #e5e7eb 50%, transparent 100%);
-//         }
+        .divider {
+            margin: 30px 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent 0%, #e5e7eb 50%, transparent 100%);
+        }
         
-//         .alt-link-text {
-//             color: #6b7280;
-//             font-size: 13px;
-//             line-height: 1.5;
-//             text-align: center;
-//             margin-bottom: 10px;
-//         }
+        .alt-link-text {
+            color: #6b7280;
+            font-size: 13px;
+            line-height: 1.5;
+            text-align: center;
+            margin-bottom: 10px;
+        }
         
-//         .alt-link {
-//             background: #fafafa;
-//             border-left: 3px solid #d4af37;
-//             border-radius: 4px;
-//             padding: 12px;
-//             margin-bottom: 30px;
-//             word-break: break-all;
-//         }
+        .alt-link {
+            background: #fafafa;
+            border-left: 3px solid #d4af37;
+            border-radius: 4px;
+            padding: 12px;
+            margin-bottom: 30px;
+            word-break: break-all;
+        }
         
-//         .alt-link a {
-//             color: #d4af37;
-//             font-size: 13px;
-//             text-decoration: none;
-//         }
+        .alt-link a {
+            color: #d4af37;
+            font-size: 13px;
+            text-decoration: none;
+        }
         
-//         .notice-box {
-//             background: linear-gradient(135deg, #fff9e6 0%, #fff4d6 100%);
-//             border-left: 4px solid #d4af37;
-//             border-radius: 8px;
-//             padding: 16px;
-//         }
+        .notice-box {
+            background: linear-gradient(135deg, #fff9e6 0%, #fff4d6 100%);
+            border-left: 4px solid #d4af37;
+            border-radius: 8px;
+            padding: 16px;
+        }
         
-//         .notice-text {
-//             color: #b8941f;
-//             font-size: 13px;
-//             font-weight: 500;
-//             margin: 0;
-//         }
+        .notice-text {
+            color: #b8941f;
+            font-size: 13px;
+            font-weight: 500;
+            margin: 0;
+        }
         
-//         .notice-text strong {
-//             color: #1a1a1a;
-//         }
+        .notice-text strong {
+            color: #1a1a1a;
+        }
         
-//         .footer {
-//             background: linear-gradient(135deg, #1a1a1a 0%, #2c2c2c 100%);
-//             padding: 30px 40px;
-//             border-top: 3px solid #d4af37;
-//         }
+        .footer {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2c2c2c 100%);
+            padding: 30px 40px;
+            border-top: 3px solid #d4af37;
+        }
         
-//         .footer-text {
-//             color: #9ca3af;
-//             font-size: 12px;
-//             text-align: center;
-//             line-height: 1.5;
-//             margin-bottom: 10px;
-//         }
+        .footer-text {
+            color: #9ca3af;
+            font-size: 12px;
+            text-align: center;
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
         
-//         .footer-copyright {
-//             color: #6b7280;
-//             font-size: 11px;
-//             text-align: center;
-//             margin: 0;
-//         }
+        .footer-copyright {
+            color: #6b7280;
+            font-size: 11px;
+            text-align: center;
+            margin: 0;
+        }
         
-//         .bottom-info {
-//             text-align: center;
-//             padding: 20px;
-//         }
+        .bottom-info {
+            text-align: center;
+            padding: 20px;
+        }
         
-//         .bottom-info-text {
-//             color: #9ca3af;
-//             font-size: 11px;
-//             margin: 0;
-//         }
+        .bottom-info-text {
+            color: #9ca3af;
+            font-size: 11px;
+            margin: 0;
+        }
         
-//         /* Mobile Responsive */
-//         @media (max-width: 640px) {
-//             body {
-//                 padding: 20px 12px;
-//             }
+        /* Mobile Responsive */
+        @media (max-width: 640px) {
+            body {
+                padding: 20px 12px;
+            }
             
-//             .header {
-//                 padding: 32px 24px;
-//             }
+            .header {
+                padding: 32px 24px;
+            }
             
-//             .logo {
-//                 font-size: 28px;
-//                 letter-spacing: 1px;
-//             }
+            .logo {
+                font-size: 28px;
+                letter-spacing: 1px;
+            }
             
-//             .tagline {
-//                 font-size: 12px;
-//                 letter-spacing: 1.5px;
-//             }
+            .tagline {
+                font-size: 12px;
+                letter-spacing: 1.5px;
+            }
             
-//             .content {
-//                 padding: 40px 24px;
-//             }
+            .content {
+                padding: 40px 24px;
+            }
             
-//             .title {
-//                 font-size: 22px;
-//             }
+            .title {
+                font-size: 22px;
+            }
             
-//             .greeting {
-//                 font-size: 15px;
-//             }
+            .greeting {
+                font-size: 15px;
+            }
             
-//             .message {
-//                 font-size: 14px;
-//             }
+            .message {
+                font-size: 14px;
+            }
             
-//             .button {
-//                 padding: 14px 36px;
-//                 font-size: 15px;
-//                 width: 100%;
-//                 max-width: 300px;
-//             }
+            .button {
+                padding: 14px 36px;
+                font-size: 15px;
+                width: 100%;
+                max-width: 300px;
+            }
             
-//             .footer {
-//                 padding: 24px 24px;
-//             }
-//         }
+            .footer {
+                padding: 24px 24px;
+            }
+        }
         
-//         @media (max-width: 480px) {
-//             .header {
-//                 padding: 28px 20px;
-//             }
+        @media (max-width: 480px) {
+            .header {
+                padding: 28px 20px;
+            }
             
-//             .logo {
-//                 font-size: 24px;
-//             }
+            .logo {
+                font-size: 24px;
+            }
             
-//             .tagline {
-//                 font-size: 11px;
-//             }
+            .tagline {
+                font-size: 11px;
+            }
             
-//             .content {
-//                 padding: 32px 20px;
-//             }
+            .content {
+                padding: 32px 20px;
+            }
             
-//             .title {
-//                 font-size: 20px;
-//             }
+            .title {
+                font-size: 20px;
+            }
             
-//             .button {
-//                 padding: 12px 28px;
-//                 font-size: 14px;
-//             }
-//         }
-//     </style>
-// </head>
-// <body>
-//     <div class="email-wrapper">
-//         <div class="container">
-//             <div class="header">
-//                 <div class="logo">DRINKALL</div>
-//                 <div class="tagline">Premium Beverages</div>
-//             </div>
+            .button {
+                padding: 12px 28px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="email-wrapper">
+        <div class="container">
+            <div class="header">
+                <div class="logo">DRINKALL</div>
+                <div class="tagline">Premium Beverages</div>
+            </div>
             
-//             <div class="content">
-//                 <h2 class="title">
-//                     ${isResend ? 'Verify Your Email 📧' : 'Welcome to DRINKALL! 🎉'}
-//                 </h2>
+            <div class="content">
+                <h2 class="title">
+                    ${isResend ? 'Verify Your Email' : 'Welcome to DRINKALL!'}
+                </h2>
                 
-//                 <p class="greeting">
-//                     Hi <strong>${firstName}</strong>,
-//                 </p>
+                <p class="greeting">
+                    Hi <strong>${firstName}</strong>,
+                </p>
                 
-//                 <p class="message">
-//                     ${isResend 
-//                         ? 'You requested a new verification email. Please click the button below to verify your email address.'
-//                         : 'Thank you for joining our exclusive community. We\'re excited to have you! To complete your registration, please verify your email address.'}
-//                 </p>
+                <p class="message">
+                    ${isResend 
+                        ? 'You requested a new verification email. Please click the button below to verify your email address.'
+                        : 'Thank you for joining our exclusive community. We\'re excited to have you! To complete your registration, please verify your email address.'}
+                </p>
 
-//                 <div class="button-wrapper">
-//                     <a href="${verificationUrl}" class="button">
-//                         Verify Email Address
-//                     </a>
-//                 </div>
+                <div class="button-wrapper">
+                    <a href="${verificationUrl}" style="display: inline-block; background: linear-gradient(135deg, #d4af37 0%, #b8941f 100%); color: #1a1a1a; text-decoration: none; padding: 16px 48px; border-radius: 8px; font-size: 16px; font-weight: 600; letter-spacing: 0.5px; box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3); transition: all 0.3s ease;">
+                        Verify Email Address
+                    </a>
+                </div>
 
-//                 <div class="divider"></div>
+                <div class="divider"></div>
 
-//                 <p class="alt-link-text">
-//                     If the button doesn't work, copy and paste this link into your browser:
-//                 </p>
-//                 <div class="alt-link">
-//                     <a href="${verificationUrl}">${verificationUrl}</a>
-//                 </div>
+                <p class="alt-link-text">
+                    If the button doesn't work, copy and paste this link into your browser:
+                </p>
+                <div class="alt-link">
+                    <a href="${verificationUrl}">${verificationUrl}</a>
+                </div>
 
-//                 <div class="notice-box">
-//                     <p class="notice-text">
-//                         ⏰ This verification link will expire in <strong>24 hours</strong>.
-//                     </p>
-//                 </div>
-//             </div>
+                <div class="notice-box">
+                    <p class="notice-text">
+                        This verification link will expire in&nbsp;<strong>24 hours</strong>.
+                    </p>
+                </div>
+            </div>
             
-//             <div class="footer">
-//                 <p class="footer-text">
-//                     ${isResend 
-//                         ? 'If you didn\'t request this email, please ignore it.'
-//                         : 'If you didn\'t create this account, please ignore this email.'}
-//                 </p>
-//                 <p class="footer-copyright">
-//                     © ${new Date().getFullYear()} DRINKALL. All rights reserved.
-//                 </p>
-//             </div>
-//         </div>
+            <div class="footer">
+                <p class="footer-text">
+                    ${isResend 
+                        ? 'If you didn\'t request this email, please ignore it.'
+                        : 'If you didn\'t create this account, please ignore this email.'}
+                </p>
+                <p class="footer-copyright">
+                    © ${new Date().getFullYear()} DRINKALL. All rights reserved.
+                </p>
+            </div>
+        </div>
         
-//         <div class="bottom-info">
-//             <p class="bottom-info-text">
-//                 This email was sent to ${userEmail}
-//             </p>
-//         </div>
-//     </div>
-// </body>
-// </html>
-//     `;
-// };
+        <div class="bottom-info">
+            <p class="bottom-info-text">
+                This email was sent to ${userEmail}
+            </p>
+        </div>
+    </div>
+</body>
+</html>
+    `;
+};

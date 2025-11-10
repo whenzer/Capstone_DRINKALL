@@ -314,8 +314,6 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
         setErrors((prev) => ({ ...prev, form: message }));
       } else {
         setResendSuccess(true);
-        setErrors((prev) => ({ ...prev, form: 'Verification email sent! Please check your inbox.' }));
-        
         // Set 60-second cooldown
         const expiresAt = Date.now() + 60000; // 60 seconds
         try {
