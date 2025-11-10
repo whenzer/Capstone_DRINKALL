@@ -48,16 +48,30 @@ export const checkout = async (req, res) => {
         if (!user) {
             return res.status(404).json({ success: false, message: "User not found" });
         }
-
+        if (!shippingFee[userRegion]){
+            return res.status(400).json({ success: false, message: "Invalid shipping region" });
+        }
         if (!user.cart || user.cart.length === 0) {
             return res.status(400).json({ success: false, message: "Cart is empty" });
         }
+
+        
 
         const selectedCartItems = user.cart.filter(cartItem => 
             req.body.selectedItems.some(selected => selected.cartId === cartItem._id.toString())
         );
         if (selectedCartItems.length === 0) {
             return res.status(400).json({ success: false, message: "No valid cart items selected" });
+        }
+        // calculate total amount and prepare order items
+        let totalAmount = selectedCartItems.reduce((acc, cartItem) => {
+            return acc + (cartItem.item.price * cartItem.quantity);
+        }, 0);
+        totalAmount += shippingFee[userRegion];
+        // if total amount is more than 999999 and payment method is card
+        console.log("Total Amount: ", totalAmount);
+        if (totalAmount > 999999 && req.body.paymentMethod === 'Card') {
+            return res.status(400).json({ success: false, message: "For orders above ₱999,999, please choose Cash on Delivery as your payment method." });
         }
         let orderPayload = {
             user: req.user._id,
@@ -66,7 +80,7 @@ export const checkout = async (req, res) => {
                 quantity: cartItem.quantity,
                 price: cartItem.item.price,
             })),
-            shippingFee: shippingFee[userRegion] || 0,
+            shippingFee: shippingFee[userRegion],
             totalAmount: 0,
             shippingAddress: req.body.shippingAddress,
             deliveryDate: req.body.deliveryDate || null,

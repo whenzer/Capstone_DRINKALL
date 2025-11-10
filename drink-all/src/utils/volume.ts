@@ -24,7 +24,7 @@ export const DEFAULT_SHOT_ML = 30;
 
 // Default shot sizes by category (ml). These are approximations and can be tuned.
 export const CATEGORY_SHOT_ML: { [category: string]: number } = {
-  spirits: 30, // standard spirit shot
+  spirits: 44, // standard spirit shot
   wine: 150, // approximate small wine glass
   beer: 330, // typical bottle/can
   'non-alcoholic': 250, // generic serving size for non-alcoholic beverages

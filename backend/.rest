@@ -56,18 +56,18 @@ Content-Type: application/json
 ###
 
 POST http://localhost:10000/protected/checkout
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGYwN2QzZmFmODBkMmNmMTkwOWZiMzYiLCJmaXJzdG5hbWUiOiJXaGVuemVyIiwibWlkZGxlbmFtZSI6IktsZWQiLCJsYXN0bmFtZSI6IkNhYmFuZ2lzIiwiZW1haWwiOiJrbGVkMG5nMTIzQGdtYWlsLmNvbSIsInZlcmlmaWVkIjp0cnVlLCJjb250YWN0IjoiMDkwODY1Mjc4ODkiLCJhZGRyZXNzIjoiUGhhc2UgMSBCbG9jayAxMSBMb3QgMyBWaWxsYSBBcnNlbmlhIE1hbWJvZyAzIiwiZGF0ZW9mYmlydGgiOiIyMDEyLTEyLTAzVDAwOjAwOjAwLjAwMFoiLCJyb2xlIjoidXNlciIsImNyZWF0ZWRBdCI6IjIwMjUtMTAtMTZUMDU6MDY6MDcuMjAxWiIsInVwZGF0ZWRBdCI6IjIwMjUtMTAtMTZUMDU6NTk6MzkuNTA4WiIsImFnZSI6MjIsImlhdCI6MTc2MDYwMjAzNCwiZXhwIjoxNzYwNjAyOTM0fQ.t9WxcDdh0JBYzUJMC_B5wP4Bum3UwoV5KUIMPIoSftY
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGYwN2QzZmFmODBkMmNmMTkwOWZiMzYiLCJmaXJzdG5hbWUiOiJXaGVuemVyIiwibWlkZGxlbmFtZSI6IktsZWQiLCJsYXN0bmFtZSI6IkNhYmFuZ2lzIiwiZW1haWwiOiJrbGVkMG5nMTIzQGdtYWlsLmNvbSIsInZlcmlmaWVkIjp0cnVlLCJjb250YWN0IjoiMDkwODY1Mjc4ODkiLCJhZGRyZXNzIjoiUGhhc2UgMSBCbG9jayAxMSBMb3QgMyBWaWxsYSBBcnNlbmlhIE1hbWJvZyAzIiwiZGF0ZW9mYmlydGgiOiIyMDAyLTEyLTAzVDAwOjAwOjAwLjAwMFoiLCJyb2xlIjoiYWRtaW4iLCJjcmVhdGVkQXQiOiIyMDI1LTEwLTE2VDA1OjA2OjA3LjIwMVoiLCJ1cGRhdGVkQXQiOiIyMDI1LTExLTEwVDEzOjU0OjI1LjQxNVoiLCJhZ2UiOjIyLCJpZGNhcmQiOiJodHRwczovL3Jlcy5jbG91ZGluYXJ5LmNvbS9keGw4d2t4ZWgvaW1hZ2UvdXBsb2FkL3YxNzYyNzA3MDU0L2RyaW5rYWxsL2lkY2FyZHMvcmN2MTJpZngzYzIwZnV6Mm14NXYucG5nIiwibG9naW5BdHRlbXB0cyI6MCwiaWF0IjoxNzYyNzgzMDU4LCJleHAiOjE3NjI3ODM5NTh9.4fKWuHKenTs9E9W7nl7eyvDf9fp89Ji1RsakX6Gt8Uk
 Content-Type: application/json
 
 {
     "selectedItems": [
         {
-            "cartId": "68f0a7be60306f27bd2b3905"
+            "cartId": "6911ee91b04ed6b58c300611"
         }
     ],
     "region": "Luzon",
     "shippingAddress": "123 Main St, Anytown, USA",
-    "paymentMethod": "Cash on Delivery"
+    "paymentMethod": "Card"
 }
 ###
 

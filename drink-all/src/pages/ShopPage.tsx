@@ -642,13 +642,37 @@ const ShopPage: React.FC = () => {
 
               <div className="shop-filter-group">
                 <h4 className="shop-filter-title">Minimum Rating</h4>
-                <select value={ratingMin} onChange={(e) => setRatingMin(Number(e.target.value))} aria-label="Minimum rating">
-                  <option value={0}>All ratings</option>
-                  <option value={1}>1+</option>
-                  <option value={2}>2+</option>
-                  <option value={3}>3+</option>
-                  <option value={4}>4+</option>
-                </select>
+                <div className="shop-select-wrapper">
+                  <select 
+                    value={ratingMin} 
+                    aria-label="Minimum rating"
+                    onMouseDown={(e) => {
+                      const select = e.currentTarget;
+                      const wrapper = select.parentElement;
+                      // Toggle the open class
+                      if (wrapper?.classList.contains('open')) {
+                        wrapper.classList.remove('open');
+                      } else {
+                        wrapper?.classList.add('open');
+                      }
+                    }}
+                    onBlur={(e) => {
+                      // Remove open class when dropdown loses focus
+                      e.currentTarget.parentElement?.classList.remove('open');
+                    }}
+                    onChange={(e) => {
+                      setRatingMin(Number(e.target.value));
+                      // Remove open class after selection
+                      e.currentTarget.parentElement?.classList.remove('open');
+                    }}
+                  >
+                    <option value={0}>All ratings</option>
+                    <option value={1}>1+</option>
+                    <option value={2}>2+</option>
+                    <option value={3}>3+</option>
+                    <option value={4}>4+</option>
+                  </select>
+                </div>
               </div>
 
               <button className="shop-reset-button" onClick={resetFilters}>Reset filters</button>
