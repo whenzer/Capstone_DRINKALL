@@ -1,0 +1,477 @@
+/*
+ * PURCHASES MODAL LUXURY STYLES
+ * Tracking details modal with glassmorphic overlay and animated borders
+ */
+
+/* ========================================
+   1. MODAL OVERLAY
+======================================== */
+.purchases-modal-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 6, 23, 0.6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  z-index: 1200;
+  padding: 20px;
+  animation: modalFadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ========================================
+   2. MODAL CARD
+======================================== */
+.purchases-modal {
+  background: linear-gradient(135deg, #ffffff, #f8fafc);
+  width: 100%;
+  max-width: 820px;
+  border-radius: 20px;
+  box-shadow: 0 20px 60px rgba(2, 6, 23, 0.35),
+              0 8px 24px rgba(212, 175, 55, 0.08),
+              inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  overflow: hidden;
+  position: relative;
+  animation: modalSlideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes modalSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Animated gold gradient top border */
+.purchases-modal::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #d4af37, #e8c15f, #d4af37);
+  background-size: 200% 100%;
+  animation: shimmer 3s linear infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 0% 0%;
+  }
+  100% {
+    background-position: 200% 0%;
+  }
+}
+
+/* ========================================
+   3. MODAL CLOSE BUTTON
+======================================== */
+.purchases-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  padding: 0;
+  cursor: pointer;
+  color: #374151;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 10;
+  box-shadow: 0 2px 8px rgba(2, 6, 23, 0.1);
+}
+
+.purchases-modal-close:hover {
+  background: #d4af37;
+  color: #ffffff;
+  transform: rotate(90deg) scale(1.1);
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
+}
+
+.purchases-modal-close:active {
+  transform: rotate(90deg) scale(1);
+}
+
+/* ========================================
+   4. MODAL BODY
+======================================== */
+.purchases-modal-body {
+  padding: 28px 32px;
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
+  color: #374151;
+}
+
+.purchases-modal-body h3 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #0b1220;
+  margin: 0 0 20px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.purchases-modal-body h3::before {
+  content: '';
+  display: inline-block;
+  width: 48px;
+  height: 48px;
+  background: linear-gradient(135deg, #d4af37, #e8c15f);
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.25);
+  flex-shrink: 0;
+}
+
+/* ========================================
+   5. STATUS LINE
+======================================== */
+.purchase-status-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 14px 16px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.8), rgba(248, 250, 252, 0.6));
+  border-left: 4px solid #d4af37;
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  color: #6b7280;
+  box-shadow: 0 2px 8px rgba(2, 6, 23, 0.06);
+}
+
+.purchase-status-line strong {
+  color: #0b1220;
+  font-weight: 700;
+}
+
+.status-tab {
+  margin-left: auto;
+  background: linear-gradient(135deg, #d4af37, #e8c15f);
+  color: #ffffff;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(212, 175, 55, 0.2);
+}
+
+/* ========================================
+   6. TRACKING STATES
+======================================== */
+.tracking-loading,
+.tracking-empty {
+  text-align: center;
+  padding: 48px 24px;
+  color: #6b7280;
+}
+
+.tracking-loading::before,
+.tracking-empty::before {
+  content: '';
+  display: block;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 16px;
+  border: 4px solid rgba(212, 175, 55, 0.1);
+  border-top-color: #d4af37;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.tracking-empty::before {
+  border-color: #e5e7eb;
+  border-top-color: #9ca3af;
+  animation: none;
+}
+
+.tracking-error {
+  padding: 16px 18px;
+  background: linear-gradient(135deg, #fee2e2, #fecaca);
+  color: #b91c1c;
+  border-radius: 10px;
+  border-left: 4px solid #dc2626;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.12);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tracking-error::before {
+  content: '⚠';
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+/* ========================================
+   7. TRACKING CHECKPOINTS
+======================================== */
+.tracking-checkpoints {
+  margin-top: 20px;
+}
+
+.tracking-checkpoints h4 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #0b1220;
+  margin: 0 0 16px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tracking-checkpoints h4::before {
+  content: '📍';
+  font-size: 1.25rem;
+}
+
+.tracking-checkpoints ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  position: relative;
+}
+
+/* Timeline connector line */
+.tracking-checkpoints ul::before {
+  content: '';
+  position: absolute;
+  left: 24px;
+  top: 20px;
+  bottom: 20px;
+  width: 2px;
+  background: linear-gradient(180deg, #d4af37, #e8c15f, #d4af37);
+  opacity: 0.3;
+}
+
+/* ========================================
+   8. CHECKPOINT ITEMS
+======================================== */
+.tracking-checkpoint {
+  display: flex;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.1);
+  align-items: flex-start;
+  position: relative;
+}
+
+.tracking-checkpoint:last-child {
+  border-bottom: none;
+}
+
+/* Checkpoint dot */
+.tracking-checkpoint::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  background: linear-gradient(135deg, #d4af37, #e8c15f);
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 4px;
+  box-shadow: 0 2px 6px rgba(212, 175, 55, 0.3),
+              0 0 0 4px rgba(212, 175, 55, 0.1);
+  position: relative;
+  z-index: 1;
+}
+
+.tracking-checkpoint:first-child::before {
+  background: linear-gradient(135deg, #059669, #10b981);
+  box-shadow: 0 2px 6px rgba(5, 150, 105, 0.3),
+              0 0 0 4px rgba(5, 150, 105, 0.1);
+}
+
+.cp-time {
+  width: 160px;
+  flex: 0 0 160px;
+  color: #6b7280;
+  font-size: 0.875rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cp-time::before {
+  content: '🕐';
+  font-size: 1rem;
+}
+
+.cp-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.cp-location {
+  color: #0b1220;
+  font-weight: 700;
+  margin-bottom: 6px;
+  font-size: 0.9375rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cp-location::before {
+  content: '📍';
+  font-size: 1rem;
+}
+
+.cp-message {
+  color: #374151;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  background: rgba(212, 175, 55, 0.05);
+  padding: 8px 12px;
+  border-radius: 8px;
+  border-left: 2px solid rgba(212, 175, 55, 0.2);
+}
+
+/* ========================================
+   9. MOBILE MODAL STYLES
+======================================== */
+@media (max-width: 768px) {
+  
+  .purchases-modal {
+    max-width: 96%;
+    border-radius: 16px;
+  }
+
+  .purchases-modal-body {
+    padding: 24px 20px;
+  }
+
+  .purchases-modal-body h3 {
+    font-size: 1.25rem;
+    margin-bottom: 16px;
+  }
+
+  .purchases-modal-body h3::before {
+    width: 40px;
+    height: 40px;
+  }
+
+  .purchase-status-line {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px 14px;
+  }
+
+  .status-tab {
+    margin-left: 0;
+  }
+
+  .tracking-checkpoints h4 {
+    font-size: 1rem;
+  }
+
+  .tracking-checkpoint {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .cp-time {
+    width: auto;
+    flex: 0 0 auto;
+    margin-left: 28px;
+  }
+
+  .cp-body {
+    margin-left: 28px;
+  }
+
+  .tracking-checkpoints ul::before {
+    left: 5px;
+  }
+
+}
+
+@media (max-width: 520px) {
+  
+  .purchases-modal-close {
+    width: 32px;
+    height: 32px;
+    font-size: 20px;
+    top: 12px;
+    right: 12px;
+  }
+
+  .purchases-modal-body {
+    padding: 20px 16px;
+  }
+
+  .purchases-modal-body h3 {
+    font-size: 1.125rem;
+  }
+
+  .purchases-modal-body h3::before {
+    width: 36px;
+    height: 36px;
+  }
+
+  .tracking-checkpoints h4 {
+    font-size: 0.9375rem;
+  }
+
+  .cp-location {
+    font-size: 0.875rem;
+  }
+
+  .cp-message {
+    font-size: 0.8125rem;
+    padding: 6px 10px;
+  }
+
+}
+
+/* ========================================
+   10. SCROLLBAR STYLING (WEBKIT)
+======================================== */
+.purchases-modal-body::-webkit-scrollbar {
+  width: 8px;
+}
+
+.purchases-modal-body::-webkit-scrollbar-track {
+  background: rgba(212, 175, 55, 0.05);
+  border-radius: 10px;
+}
+
+.purchases-modal-body::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #d4af37, #e8c15f);
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+}
+
+.purchases-modal-body::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #e8c15f, #d4af37);
+}

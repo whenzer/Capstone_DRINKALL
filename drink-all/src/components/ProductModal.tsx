@@ -206,7 +206,11 @@ const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = 
                           const user = getReviewerName(rv);
                           const key = `rev-inline-${uid}`;
                           const isExpanded = !!expandedReviews[key];
-                          const showToggle = txt && txt.length > 180;
+                          // Show toggle if text is long OR has multiple lines that might exceed 4 lines
+                          const lineCount = txt ? txt.split('\n').length : 0;
+                          const avgCharsPerLine = 50; // approximate chars per line
+                          const estimatedLines = Math.ceil(txt.length / avgCharsPerLine) + lineCount;
+                          const showToggle = txt && (txt.length > 200 || lineCount > 2 || estimatedLines > 4);
                           return (
                             <motion.div
                               className="shop-modal-review-item"
@@ -302,7 +306,11 @@ const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = 
                     const user = getReviewerName(rv);
                     const key = `rev-${uid}`;
                     const isExpanded = !!expandedReviews[key];
-                    const showToggle = txt && txt.length > 180;
+                    // Show toggle if text is long OR has multiple lines that might exceed 4 lines
+                    const lineCount = txt ? txt.split('\n').length : 0;
+                    const avgCharsPerLine = 50; // approximate chars per line
+                    const estimatedLines = Math.ceil(txt.length / avgCharsPerLine) + lineCount;
+                    const showToggle = txt && (txt.length > 200 || lineCount > 2 || estimatedLines > 4);
                     return (
                       <motion.div
                         className="shop-modal-review-item"

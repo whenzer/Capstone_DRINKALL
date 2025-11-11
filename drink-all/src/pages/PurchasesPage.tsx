@@ -1,11 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import { BiPurchaseTagAlt } from 'react-icons/bi';
 import RatingModal from '../components/RatingModal';
-import { FiSearch } from 'react-icons/fi';
-import '../styles/purchases.css';
+import { FiSearch, FiChevronLeft, FiChevronRight, FiPackage, FiRefreshCw } from 'react-icons/fi';
+import '../styles/purchases-luxury.css';
+import '../styles/purchases-luxury-mobile.css';
+import '../styles/purchases-modals.css';
 import { formatDatePH } from '../utils/formatDatePH';
 
 // Stripe handled on Checkout page; here we initiate payment intent and redirect
@@ -79,26 +81,90 @@ const PurchasesPage: React.FC = () => {
   const [trackingInfo, setTrackingInfo] = useState<any | null>(null);
   const [recentPayment, setRecentPayment] = useState<{ orderId?: string; amount?: number; message?: string } | null>(null);
   const [receiptLoadingMap, setReceiptLoadingMap] = useState<Record<string, boolean>>({});
-  const [receiptErrorMap, setReceiptErrorMap] = useState<Record<string, string | null>>({});
+  
+  // Luxury redesign states
+  const [toast, setToast] = useState<string | null>(null);
+  const [progress, setProgress] = useState(0);
+  const progressRef = useRef<number | null>(null);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(9); // 3 columns × 3 rows default
 
   const isAuthenticated = !!localStorage.getItem('accessToken');
+
+  // Toast notification helper
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 3500);
+  };
+
+  // Progress bar utilities
+  const startProgress = () => {
+    setProgress(10);
+    if (progressRef.current) clearInterval(progressRef.current);
+    progressRef.current = window.setInterval(() => {
+      setProgress((prev) => {
+        if (prev >= 90) return prev;
+        const inc = Math.random() * 7 + 1;
+        return Math.min(prev + inc, 90);
+      });
+    }, 350);
+  };
+
+  const stopProgress = () => {
+    if (progressRef.current) {
+      clearInterval(progressRef.current);
+      progressRef.current = null;
+    }
+    setProgress(100);
+    setTimeout(() => setProgress(0), 450);
+  };
+
+  // Dynamic page size calculation based on viewport width
+  useEffect(() => {
+    const calcPageSize = () => {
+      const w = window.innerWidth;
+      let cols = 1;
+      if (w >= 1600) cols = 4;
+      else if (w >= 1200) cols = 3;
+      else if (w >= 768) cols = 2;
+      else cols = 1;
+      setPageSize(cols * 3); // 3 rows
+    };
+    calcPageSize();
+    window.addEventListener('resize', calcPageSize);
+    return () => window.removeEventListener('resize', calcPageSize);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
     const loadOrders = async () => {
       if (!isAuthenticated) { setLoading(false); return; }
+      
+      // Use spinner for first load, progress bar for subsequent
+      if (!hasLoadedOnce) {
+        setLoading(true);
+      } else {
+        startProgress();
+      }
+      
       try {
         const response = await fetchWithRefresh(`${API_BASE_URL}/protected/orders`, { method: 'GET' });
         const data = await response.json().catch(() => ({}));
         if (mounted && response.ok && data?.success && Array.isArray(data.orders)) {
           setOrders(data.orders);
+          setHasLoadedOnce(true);
         } else if (mounted) {
           setErrorMessage(data?.message || 'Failed to load orders');
         }
       } catch (err) {
         console.error('Failed to load orders', err);
+        if (mounted) showToast('Failed to load orders');
       } finally {
-        if (mounted) setLoading(false);
+        if (mounted) {
+          setLoading(false);
+          if (hasLoadedOnce) stopProgress();
+        }
       }
     };
     loadOrders();
@@ -141,6 +207,18 @@ const PurchasesPage: React.FC = () => {
     })));
   }, [orders, activeTab, search]);
 
+  // Pagination
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const paginatedOrders = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filtered.slice(start, start + pageSize);
+  }, [filtered, currentPage, pageSize]);
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, search]);
+
   const onPayExisting = async (order: Order) => {
     try {
       setErrorMessage(null);
@@ -160,7 +238,8 @@ const PurchasesPage: React.FC = () => {
       const params = new URLSearchParams({ orderId: order._id, mode: 'existing' });
       window.location.assign(`/checkout?${params.toString()}`);
     } catch (err) {
-      setErrorMessage((err as Error)?.message || 'Payment initiation failed');
+      const errMsg = (err as Error)?.message || 'Payment initiation failed';
+      showToast(errMsg);
       setRedirectingOrderId(null);
     }
   };
@@ -191,7 +270,6 @@ const PurchasesPage: React.FC = () => {
   };
 
   const openReceipt = async (orderId: string) => {
-    setReceiptErrorMap(m => ({ ...m, [orderId]: null }));
     setReceiptLoadingMap(m => ({ ...m, [orderId]: true }));
     try {
       const token = localStorage.getItem('accessToken');
@@ -199,10 +277,14 @@ const PurchasesPage: React.FC = () => {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body?.message || 'Receipt not available');
       const url = body.receiptUrl;
-      if (url) window.open(url, '_blank');
-      else setReceiptErrorMap(m => ({ ...m, [orderId]: 'Receipt not available' }));
+      if (url) {
+        window.open(url, '_blank');
+      } else {
+        showToast('Receipt not available');
+      }
     } catch (err) {
-      setReceiptErrorMap(m => ({ ...m, [orderId]: (err as Error)?.message || 'Failed to fetch receipt' }));
+      const errMsg = (err as Error)?.message || 'Failed to fetch receipt';
+      showToast(errMsg);
     } finally {
       setReceiptLoadingMap(m => ({ ...m, [orderId]: false }));
     }
@@ -234,31 +316,67 @@ const PurchasesPage: React.FC = () => {
   return (
     <div className="purchases-page">
       <GlobalHeader />
+      
+      {/* Progress Bar */}
+      {progress > 0 && progress < 100 && (
+        <div 
+          className="purchases-progress-bar" 
+          style={{ transform: `scaleX(${progress / 100})` }}
+        />
+      )}
+      
       <main className="purchases-content">
         <div className="purchases-container">
-          <header className="purchases-header">
-            <h1 className="purchases-title"><BiPurchaseTagAlt aria-hidden="true" /> My Purchases</h1>
-            <p className="purchases-subtitle">Track orders and complete payments</p>
-          </header>
+          <div className="purchases-panel">
+            <header className="purchases-header">
+              <div className="purchases-title-section">
+                <h1 className="purchases-title">
+                  <BiPurchaseTagAlt aria-hidden="true" /> 
+                  My Purchases
+                </h1>
+                <p className="purchases-subtitle">Track orders and complete payments</p>
+              </div>
+              <div className="purchases-actions">
+                <button 
+                  className="po-button secondary"
+                  onClick={() => window.location.reload()}
+                  aria-label="Refresh orders"
+                >
+                  <FiRefreshCw /> Refresh
+                </button>
+              </div>
+            </header>
 
-          {!isAuthenticated && (
-            <div className="purchases-banner purchases-error" role="alert">Please sign in to view your purchases.</div>
-          )}
+            {!isAuthenticated && (
+              <div className="purchases-banner error" role="alert">
+                Please sign in to view your purchases.
+              </div>
+            )}
 
-          {recentPayment && (
-            <div className="purchases-banner purchases-success" role="status">
-              {recentPayment.message || 'Payment successful.'} {recentPayment.orderId && (<span>Order ID: <strong>{recentPayment.orderId}</strong></span>)} {typeof recentPayment.amount === 'number' && (<span> — Paid ₱{recentPayment.amount.toFixed(2)}</span>)}
-            </div>
-          )}
+            {recentPayment && (
+              <div className="purchases-banner success" role="status">
+                {recentPayment.message || 'Payment successful.'} 
+                {recentPayment.orderId && (
+                  <span>Order ID: <strong>{recentPayment.orderId}</strong></span>
+                )} 
+                {typeof recentPayment.amount === 'number' && (
+                  <span> — Paid ₱{recentPayment.amount.toFixed(2)}</span>
+                )}
+              </div>
+            )}
 
-          {loading ? (
-            <div className="purchases-loading">Loading your orders…</div>
-          ) : (
-            <>
-              {errorMessage && (
-                <div className="purchases-banner purchases-error" role="alert">{errorMessage}</div>
-              )}
-              <div className="purchases-toolbar">
+            {loading && !hasLoadedOnce ? (
+              <div className="purchases-loading">
+                <div className="purchases-spinner"></div>
+                <p>Loading your orders…</p>
+              </div>
+            ) : (
+              <>
+                {errorMessage && (
+                  <div className="purchases-banner error" role="alert">{errorMessage}</div>
+                )}
+                
+                {/* Tabs */}
                 <div className="purchases-tabs" role="tablist" aria-label="Order status categories">
                   {tabs.map(t => (
                     <button
@@ -274,156 +392,266 @@ const PurchasesPage: React.FC = () => {
                   ))}
                 </div>
 
-                <div className="purchases-search purchases-search-bar">
-                  <FiSearch className="purchases-search-icon" aria-hidden="true" />
-                  <input
-                    type="text"
-                    placeholder="Search by Order ID / Name"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    aria-label="Search orders"
-                  />
-                </div>
-              </div>
-
-              <section className="purchases-list" aria-labelledby="orders-title">
-                <h2 id="orders-title" className="visually-hidden">Orders</h2>
-                {filtered.length === 0 ? (
-                  <div className="purchases-empty" role="status">No orders in {activeTab}.</div>
-                ) : (
-                  filtered.map(order => (
-                    <div
-                      className={`purchase-card clickable`}
-                      key={order._id}
-                      onClick={() => openTrackingModal(order)}
-                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTrackingModal(order); } }}
-                      role="button"
-                      aria-label={`View order ${order._id} details`}
-                      tabIndex={0}
-                    >
-                                      <div className="purchase-header">
-                                        <div className="purchase-id">Order ID: {order._id}</div>
-                                        <div className={`purchase-status status-${String(order.status || 'Unknown').replace(/\s+/g, '-')}`}>{order.status || 'Unknown'}</div>
-                                      </div>
-                      <div className="purchase-items">
-                        {(order.items || []).map((it, idx) => {
-                          const p = (it.productId && typeof it.productId === 'object') ? (it.productId as any) : undefined;
-                          const name = p?.name || (typeof it.productId === 'string' ? it.productId : 'Product');
-                          const img = p?.image || undefined;
-                          const priceVal = (typeof it.price !== 'undefined' && it.price !== null) ? Number(it.price) : (p?.price ?? 0);
-                          const lineTotal = (priceVal || 0) * (it.quantity || 0);
-                          return (
-                            <div className="purchase-item" key={`${order._id}-item-${idx}`}>
-                              <div className="purchase-media">
-                                {img ? <img src={img} alt={name} /> : <div className="placeholder" aria-hidden="true" />}
-                              </div>
-                              <div className="purchase-info">
-                                <div className="purchase-name">{name}</div>
-                                <div className="purchase-meta">Qty: {it.quantity}</div>
-                              </div>
-                              <div className="purchase-price">₱{lineTotal.toFixed(2)}</div>
-                              {mapToTab(order.status) === 'Completed' && (
-                                <div className="purchase-rate">
-                                  {(() => {
-                                    const already = !!(it as any).rated;
-                                    const pid = (it.productId && typeof it.productId === 'object') ? (it.productId as any)?._id : String(it.productId || '');
-                                    return (
-                                      <button
-                                        className="po-button"
-                                        onClick={(e) => { e.stopPropagation(); if (!already && pid) { setRatingProductId(pid); setRatingOrderId(order._id); setRatingModalOpen(true); } }}
-                                        disabled={already || !pid}
-                                        aria-disabled={already || !pid}
-                                      >
-                                        {already ? 'Rated' : 'Rate'}
-                                      </button>
-                                    );
-                                  })()}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                      <div className="purchase-footer">
-                        <div className="purchase-total">Total: ₱{(order.totalAmount || 0).toFixed(2)}</div>
-                        {mapToTab(order.status) === 'To Pay' && order.paymentMethod === 'Card' && (
-                          <button
-                            className="po-button primary"
-                            onClick={(e) => { e.stopPropagation(); onPayExisting(order); }}
-                            disabled={redirectingOrderId === order._id}
-                          >
-                            {redirectingOrderId === order._id ? 'Redirecting…' : 'Pay Now'}
-                          </button>
-                        )}
-                        {order.paymentMethod === 'Card' && (
-                          <div style={{ marginLeft: 12, display: 'inline-block' }}>
-                            <button className="po-button" onClick={(e) => { e.stopPropagation(); openReceipt(order._id); }} disabled={!!receiptLoadingMap[order._id]}> {receiptLoadingMap[order._id] ? 'Loading…' : 'View receipt'}</button>
-                            {receiptErrorMap[order._id] && <div className="muted" style={{ color: '#b91c1c', marginTop: 6 }}>{receiptErrorMap[order._id]}</div>}
-                          </div>
-                        )}
-                      </div>
-                      {/* Inline payment modal removed; we now redirect to Checkout */}
-                    </div>
-                  ))
-                )}
-              </section>
-              
-              {/* Tracking modal */}
-              {/* Rating modal */}
-              <RatingModal
-                open={ratingModalOpen}
-                onClose={() => setRatingModalOpen(false)}
-                productId={ratingProductId}
-                orderId={ratingOrderId}
-                onSubmitted={(updatedProduct) => {
-                  // Notify other parts of the app to refresh product data
-                  try { window.dispatchEvent(new CustomEvent('product_updated', { detail: updatedProduct })); } catch {}
-                  setErrorMessage('Thanks for your review — it will appear shortly.');
-                  setTimeout(() => setErrorMessage(null), 3000);
-                }}
-              />
-              {activeOrder && (
-                <div
-                  className="purchases-modal-overlay"
-                  role="dialog"
-                  aria-modal="true"
-                  aria-label={`Tracking details for order ${activeOrder._id}`}
-                  onClick={(e) => { if (e.target === e.currentTarget) closeTrackingModal(); }}
-                >
-                  <div className="purchases-modal">
-                    <button className="purchases-modal-close" aria-label="Close" onClick={closeTrackingModal}>×</button>
-                    <div className="purchases-modal-body">
-                      <h3>Order {activeOrder._id}</h3>
-                      <div className="purchase-status-line">Status: <strong>{activeOrder.status}</strong> <span className="status-tab">({mapToTab(activeOrder.status)})</span></div>
-
-                      {trackingLoading ? (
-                        <div className="tracking-loading">Loading tracking information…</div>
-                      ) : trackingError ? (
-                        <div className="tracking-error" role="alert">{trackingError}</div>
-                      ) : trackingInfo && Array.isArray(trackingInfo.checkpoints) && trackingInfo.checkpoints.length > 0 ? (
-                        <div className="tracking-checkpoints">
-                          <h4>Tracking checkpoints</h4>
-                          <ul>
-                            {trackingInfo.checkpoints.slice().reverse().map((cp: any, idx: number) => (
-                              <li key={`cp-${idx}`} className="tracking-checkpoint">
-                                <div className="cp-time">{formatDatePH(cp.checkpoint_time || cp.time || cp.updated_at || cp.created_at)}</div>
-                                <div className="cp-location">{cp.location ? `${cp.location.city || ''}${cp.location.city && cp.location.country_name ? ', ' : ''}${cp.location.country_name || ''}` : ''}</div>
-                                <div className="cp-message">{cp.message || cp.status || cp.tag || ''}</div>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      ) : (
-                        <div className="tracking-empty">No tracking information available yet.</div>
-                      )}
-                    </div>
+                {/* Search Bar */}
+                <div className="purchases-controls-row">
+                  <div className="purchases-search-bar">
+                    <FiSearch className="purchases-search-icon" aria-hidden="true" />
+                    <input
+                      type="text"
+                      placeholder="Search by Order ID or Product Name"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      aria-label="Search orders"
+                    />
                   </div>
                 </div>
-              )}
-            </>
-          )}
+
+                {/* Orders Grid */}
+                <section aria-labelledby="orders-title">
+                  <h2 id="orders-title" className="visually-hidden">Orders</h2>
+                  
+                  {filtered.length === 0 ? (
+                    <div className="purchases-empty" role="status">
+                      <div className="purchases-empty-icon">
+                        <FiPackage />
+                      </div>
+                      <div className="purchases-empty-text">No orders found</div>
+                      <div className="purchases-empty-subtext">
+                        {activeTab === 'All' 
+                          ? 'Start shopping to see your orders here'
+                          : `No orders in ${activeTab}`
+                        }
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="purchases-grid">
+                        {paginatedOrders.map(order => (
+                          <div
+                            className="purchase-card"
+                            key={order._id}
+                            onClick={() => openTrackingModal(order)}
+                            onKeyDown={(e) => { 
+                              if (e.key === 'Enter' || e.key === ' ') { 
+                                e.preventDefault(); 
+                                openTrackingModal(order); 
+                              } 
+                            }}
+                            role="button"
+                            aria-label={`View order ${order._id} details`}
+                            tabIndex={0}
+                          >
+                            <div className="purchase-header">
+                              <div className="purchase-id" title={`Order ID: ${order._id}`}>
+                                Order ID: {order._id}
+                              </div>
+                              <div className={`purchase-status status-${String(order.status || 'Unknown').replace(/\s+/g, '-')}`}>
+                                {order.status || 'Unknown'}
+                              </div>
+                            </div>
+                            
+                            <div className="purchase-items">
+                              {(order.items || []).map((it, idx) => {
+                                const p = (it.productId && typeof it.productId === 'object') ? (it.productId as any) : undefined;
+                                const name = p?.name || (typeof it.productId === 'string' ? it.productId : 'Product');
+                                const img = p?.image || undefined;
+                                const priceVal = (typeof it.price !== 'undefined' && it.price !== null) ? Number(it.price) : (p?.price ?? 0);
+                                const lineTotal = (priceVal || 0) * (it.quantity || 0);
+                                return (
+                                  <div className="purchase-item" key={`${order._id}-item-${idx}`}>
+                                    <div className="purchase-media">
+                                      {img ? (
+                                        <img src={img} alt={name} />
+                                      ) : (
+                                        <div className="placeholder" aria-hidden="true">
+                                          <FiPackage />
+                                        </div>
+                                      )}
+                                    </div>
+                                    <div className="purchase-info">
+                                      <div className="purchase-name" title={name}>{name}</div>
+                                      <div className="purchase-meta">Qty: {it.quantity}</div>
+                                    </div>
+                                    <div className="purchase-price">₱{lineTotal.toFixed(2)}</div>
+                                    {mapToTab(order.status) === 'Completed' && (
+                                      <div className="purchase-rate">
+                                        {(() => {
+                                          const already = !!(it as any).rated;
+                                          const pid = (it.productId && typeof it.productId === 'object') ? (it.productId as any)?._id : String(it.productId || '');
+                                          return (
+                                            <button
+                                              className="po-button secondary"
+                                              onClick={(e) => { 
+                                                e.stopPropagation(); 
+                                                if (!already && pid) { 
+                                                  setRatingProductId(pid); 
+                                                  setRatingOrderId(order._id); 
+                                                  setRatingModalOpen(true); 
+                                                } 
+                                              }}
+                                              disabled={already || !pid}
+                                              aria-disabled={already || !pid}
+                                            >
+                                              {already ? 'Rated' : 'Rate'}
+                                            </button>
+                                          );
+                                        })()}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            
+                            <div className="purchase-footer">
+                              <div className="purchase-total">
+                                Total: ₱{(order.totalAmount || 0).toFixed(2)}
+                              </div>
+                              <div className="purchase-footer-actions">
+                                {/* Payment Method Badge */}
+                                <div className="payment-method-badge">
+                                  {order.paymentMethod === 'Card' ? '💳 Card' : '💵 COD'}
+                                </div>
+                                
+                                {/* Pay Now button for pending card payments */}
+                                {mapToTab(order.status) === 'To Pay' && order.paymentMethod === 'Card' && (
+                                  <button
+                                    className="po-button primary"
+                                    onClick={(e) => { e.stopPropagation(); onPayExisting(order); }}
+                                    disabled={redirectingOrderId === order._id}
+                                  >
+                                    {redirectingOrderId === order._id ? 'Redirecting…' : 'Pay Now'}
+                                  </button>
+                                )}
+                                
+                                {/* View Receipt button - only for card payments that are NOT pending */}
+                                {order.paymentMethod === 'Card' && mapToTab(order.status) !== 'To Pay' && (
+                                  <button 
+                                    className="po-button secondary" 
+                                    onClick={(e) => { e.stopPropagation(); openReceipt(order._id); }} 
+                                    disabled={!!receiptLoadingMap[order._id]}
+                                  >
+                                    {receiptLoadingMap[order._id] ? 'Loading…' : 'View Receipt'}
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Pagination */}
+                      {totalPages > 1 && (
+                        <div className="purchases-pagination">
+                          <button
+                            className="purchases-pagination-btn"
+                            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                            disabled={currentPage === 1}
+                            aria-label="Previous page"
+                          >
+                            <FiChevronLeft /> <span>Previous</span>
+                          </button>
+                          
+                          <div className="purchases-pagination-info">
+                            Page <span className="purchases-pagination-current">{currentPage}</span> of <span className="purchases-pagination-total">{totalPages}</span>
+                          </div>
+                          
+                          <button
+                            className="purchases-pagination-btn"
+                            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                            disabled={currentPage === totalPages}
+                            aria-label="Next page"
+                          >
+                            <span>Next</span> <FiChevronRight />
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                  </section>
+              </>
+            )}
+          </div>
+          
+          {/* Toast Notifications */}
+          <div className="purchases-toast-container">
+            {toast && <div className="purchases-toast">{toast}</div>}
+          </div>
         </div>
       </main>
+      
+      {/* Rating Modal */}
+      <RatingModal
+        open={ratingModalOpen}
+        onClose={() => setRatingModalOpen(false)}
+        productId={ratingProductId}
+        orderId={ratingOrderId}
+        onSubmitted={(updatedProduct) => {
+          // Notify other parts of the app to refresh product data
+          try { 
+            window.dispatchEvent(new CustomEvent('product_updated', { detail: updatedProduct })); 
+          } catch {}
+          showToast('Thanks for your review — it will appear shortly.');
+        }}
+      />
+      
+      {/* Tracking Modal */}
+      {activeOrder && (
+        <div
+          className="purchases-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Tracking details for order ${activeOrder._id}`}
+          onClick={(e) => { if (e.target === e.currentTarget) closeTrackingModal(); }}
+        >
+          <div className="purchases-modal">
+            <button 
+              className="purchases-modal-close" 
+              aria-label="Close" 
+              onClick={closeTrackingModal}
+            >
+              ×
+            </button>
+            <div className="purchases-modal-body">
+              <h3>Order {activeOrder._id}</h3>
+              <div className="purchase-status-line">
+                Status: <strong>{activeOrder.status}</strong> 
+                <span className="status-tab">({mapToTab(activeOrder.status)})</span>
+              </div>
+
+              {trackingLoading ? (
+                <div className="tracking-loading">Loading tracking information…</div>
+              ) : trackingError ? (
+                <div className="tracking-error" role="alert">{trackingError}</div>
+              ) : trackingInfo && Array.isArray(trackingInfo.checkpoints) && trackingInfo.checkpoints.length > 0 ? (
+                <div className="tracking-checkpoints">
+                  <h4>Tracking checkpoints</h4>
+                  <ul>
+                    {trackingInfo.checkpoints.slice().reverse().map((cp: any, idx: number) => (
+                      <li key={`cp-${idx}`} className="tracking-checkpoint">
+                        <div className="cp-time">
+                          {formatDatePH(cp.checkpoint_time || cp.time || cp.updated_at || cp.created_at)}
+                        </div>
+                        <div className="cp-body">
+                          <div className="cp-location">
+                            {cp.location ? `${cp.location.city || ''}${cp.location.city && cp.location.country_name ? ', ' : ''}${cp.location.country_name || ''}` : ''}
+                          </div>
+                          <div className="cp-message">
+                            {cp.message || cp.status || cp.tag || ''}
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <div className="tracking-empty">No tracking information available yet.</div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      
       <GlobalFooter />
     </div>
   );

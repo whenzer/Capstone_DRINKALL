@@ -1,0 +1,575 @@
+/*
+ * PURCHASES PAGE LUXURY MOBILE STYLES
+ * Responsive adjustments for tablets and mobile devices
+ * Applies at ≤1440px breakpoint
+ */
+
+/* ========================================
+   MOBILE BREAKPOINT: ≤1440px (Laptop L and below)
+======================================== */
+@media (max-width: 1440px) {
+  
+  /* ========================================
+     1. CONTAINER & LAYOUT
+  ======================================== */
+  .purchases-container {
+    padding: 24px 16px;
+  }
+
+  .purchases-panel {
+    padding: 20px;
+  }
+
+  /* ========================================
+     2. HEADER
+  ======================================== */
+  .purchases-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .purchases-title {
+    font-size: 1.625rem;
+  }
+
+  .purchases-actions {
+    justify-content: flex-start;
+  }
+
+  /* ========================================
+     3. CONTROLS
+  ======================================== */
+  .purchases-controls-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .purchases-search-bar {
+    min-width: 100%;
+    width: 100%;
+  }
+
+  /* ========================================
+     4. TABS - HORIZONTAL SCROLL
+  ======================================== */
+  .purchases-tabs {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+  }
+
+  .purchases-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .purchases-tab {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  /* ========================================
+     5. GRID - 2 COLUMNS ON TABLET
+  ======================================== */
+  .purchases-grid {
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+  }
+
+  /* ========================================
+     6. CARD ADJUSTMENTS
+  ======================================== */
+  .purchase-card {
+    padding: 16px;
+  }
+
+  .purchase-media img,
+  .purchase-media .placeholder {
+    width: 56px;
+    height: 56px;
+  }
+
+  .purchase-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .purchase-footer-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  /* Fixed width buttons to prevent stretching */
+  .po-button {
+    flex: 0 0 auto;
+    min-width: 110px;
+  }
+  
+  .payment-method-badge {
+    flex: 0 0 auto;
+  }
+
+  /* ========================================
+     7. PAGINATION - WRAPPED MOBILE LAYOUT
+  ======================================== */
+  .purchases-pagination {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .purchases-pagination-info {
+    order: -1;
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  /* Fixed width pagination buttons to prevent stretching */
+  .purchases-pagination-btn {
+    flex: 0 0 auto;
+    min-width: 120px;
+  }
+
+  /* ========================================
+     8. TOAST ADJUSTMENTS
+  ======================================== */
+  .purchases-toast-container {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+  }
+
+  .purchases-toast {
+    min-width: auto;
+    width: 100%;
+  }
+
+}
+
+/* ========================================
+   TABLET BREAKPOINT: ≤1024px
+======================================== */
+@media (max-width: 1024px) {
+  
+  .purchases-container {
+    padding: 20px 16px;
+  }
+
+  .purchases-title {
+    font-size: 1.5rem;
+  }
+
+  /* Single column grid on tablet portrait */
+  .purchases-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .purchase-id {
+    max-width: 180px;
+  }
+
+}
+
+/* ========================================
+   MOBILE BREAKPOINT: ≤768px
+======================================== */
+@media (max-width: 768px) {
+  
+  /* ========================================
+     1. SPACING REDUCTIONS
+  ======================================== */
+  .purchases-container {
+    padding: 16px 12px;
+  }
+
+  .purchases-panel {
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+
+  .purchases-header {
+    margin-bottom: 16px;
+  }
+
+  /* ========================================
+     2. TYPOGRAPHY
+  ======================================== */
+  .purchases-title {
+    font-size: 1.375rem;
+    gap: 10px;
+  }
+
+  .purchases-title svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .purchases-subtitle {
+    font-size: 0.875rem;
+  }
+
+  /* ========================================
+     3. TABS - SCROLL SNAP
+  ======================================== */
+  .purchases-tabs {
+    scroll-snap-type: x mandatory;
+    gap: 6px;
+  }
+
+  .purchases-tab {
+    scroll-snap-align: start;
+    padding: 8px 14px;
+    font-size: 0.8125rem;
+  }
+
+  .tab-badge {
+    font-size: 0.6875rem;
+    padding: 2px 6px;
+  }
+
+  /* ========================================
+     4. SEARCH BAR
+  ======================================== */
+  .purchases-search-bar {
+    padding: 8px 12px;
+  }
+
+  .purchases-search-bar input {
+    font-size: 0.875rem;
+  }
+
+  /* ========================================
+     5. CARDS
+  ======================================== */
+  .purchase-card {
+    padding: 14px;
+  }
+
+  .purchase-header {
+    margin-bottom: 12px;
+  }
+
+  .purchase-id {
+    font-size: 0.875rem;
+    max-width: 160px;
+  }
+
+  .purchase-status {
+    font-size: 0.75rem;
+    padding: 5px 10px;
+  }
+
+  /* ========================================
+     6. ITEMS
+  ======================================== */
+  .purchase-items {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .purchase-item {
+    padding: 10px;
+  }
+
+  .purchase-media img,
+  .purchase-media .placeholder {
+    width: 52px;
+    height: 52px;
+  }
+
+  .purchase-name {
+    font-size: 0.875rem;
+  }
+
+  .purchase-meta {
+    font-size: 0.8125rem;
+  }
+
+  .purchase-price {
+    font-size: 0.875rem;
+  }
+  
+  .purchase-rate .po-button {
+    min-width: 75px;
+  }
+
+  /* ========================================
+     7. FOOTER
+  ======================================== */
+  .purchase-footer {
+    padding-top: 12px;
+  }
+
+  .purchase-total {
+    font-size: 1rem;
+  }
+
+  .po-button {
+    padding: 9px 14px;
+    font-size: 0.8125rem;
+    min-width: 100px;
+  }
+
+  /* ========================================
+     8. PAGINATION
+  ======================================== */
+  .purchases-pagination {
+    margin-top: 24px;
+  }
+
+  .purchases-pagination-btn,
+  .purchases-pagination-info {
+    padding: 8px 14px;
+    font-size: 0.8125rem;
+  }
+  
+  .purchases-pagination-btn {
+    min-width: 110px;
+  }
+
+  /* ========================================
+     9. EMPTY STATE
+  ======================================== */
+  .purchases-empty {
+    padding: 48px 20px;
+  }
+
+  .purchases-empty-icon {
+    font-size: 3rem;
+  }
+
+  .purchases-empty-text {
+    font-size: 1rem;
+  }
+
+  .purchases-empty-subtext {
+    font-size: 0.875rem;
+  }
+
+}
+
+/* ========================================
+   SMALL MOBILE BREAKPOINT: ≤480px
+======================================== */
+@media (max-width: 480px) {
+  
+  /* ========================================
+     1. ULTRA-COMPACT SPACING
+  ======================================== */
+  .purchases-container {
+    padding: 12px 8px;
+  }
+
+  .purchases-panel {
+    padding: 12px;
+  }
+
+  /* ========================================
+     2. HEADER
+  ======================================== */
+  .purchases-title {
+    font-size: 1.25rem;
+    gap: 8px;
+  }
+
+  .purchases-title svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .purchases-subtitle {
+    font-size: 0.8125rem;
+  }
+
+  /* ========================================
+     3. TABS
+  ======================================== */
+  .purchases-tab {
+    padding: 7px 12px;
+    font-size: 0.75rem;
+  }
+
+  .tab-badge {
+    font-size: 0.625rem;
+    padding: 1px 5px;
+    min-width: 20px;
+  }
+
+  /* ========================================
+     4. CARDS
+  ======================================== */
+  .purchase-card {
+    padding: 12px;
+  }
+
+  .purchase-id {
+    font-size: 0.8125rem;
+    max-width: 140px;
+  }
+
+  .purchase-status {
+    font-size: 0.6875rem;
+    padding: 4px 8px;
+  }
+
+  /* ========================================
+     5. ITEMS
+  ======================================== */
+  .purchase-media img,
+  .purchase-media .placeholder {
+    width: 48px;
+    height: 48px;
+  }
+
+  .purchase-name {
+    font-size: 0.8125rem;
+  }
+
+  .purchase-meta,
+  .purchase-price {
+    font-size: 0.75rem;
+  }
+  
+  .purchase-rate .po-button {
+    min-width: 70px;
+  }
+
+  /* ========================================
+     6. FOOTER
+  ======================================== */
+  .purchase-total {
+    font-size: 0.9375rem;
+  }
+
+  .po-button {
+    padding: 8px 12px;
+    font-size: 0.75rem;
+    min-width: 90px;
+  }
+
+  /* ========================================
+     7. PAGINATION
+  ======================================== */
+  .purchases-pagination-btn,
+  .purchases-pagination-info {
+    padding: 7px 12px;
+    font-size: 0.75rem;
+  }
+  
+  .purchases-pagination-btn {
+    min-width: 100px;
+  }
+
+}
+
+/* ========================================
+   EXTRA SMALL MOBILE: ≤360px
+======================================== */
+@media (max-width: 360px) {
+  
+  .purchases-title {
+    font-size: 1.125rem;
+  }
+
+  .purchases-subtitle {
+    font-size: 0.75rem;
+  }
+
+  .purchase-id {
+    font-size: 0.75rem;
+    max-width: 120px;
+  }
+
+  .purchase-status {
+    font-size: 0.625rem;
+    padding: 3px 7px;
+  }
+
+  .purchase-media img,
+  .purchase-media .placeholder {
+    width: 44px;
+    height: 44px;
+  }
+
+  .purchase-name {
+    font-size: 0.75rem;
+  }
+
+  .purchase-meta,
+  .purchase-price {
+    font-size: 0.6875rem;
+  }
+  
+  .purchase-rate .po-button {
+    min-width: 65px;
+  }
+
+  .purchase-total {
+    font-size: 0.875rem;
+  }
+
+  .po-button {
+    padding: 7px 10px;
+    font-size: 0.6875rem;
+    min-width: 85px;
+  }
+
+  .purchases-pagination-btn,
+  .purchases-pagination-info {
+    padding: 6px 10px;
+    font-size: 0.6875rem;
+  }
+  
+  .purchases-pagination-btn {
+    min-width: 95px;
+  }
+
+}
+
+/* ========================================
+   DESKTOP RESTORATION: ≥768px
+======================================== */
+@media (min-width: 768px) {
+  
+  /* Restore horizontal pagination layout */
+  .purchases-pagination {
+    flex-wrap: nowrap;
+  }
+
+  .purchases-pagination-info {
+    order: 0;
+    flex: 0 0 auto;
+  }
+
+}
+
+/* ========================================
+   LARGER DESKTOP: ≥1200px
+======================================== */
+@media (min-width: 1200px) {
+  
+  .purchases-grid {
+    grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+  }
+
+}
+
+/* ========================================
+   WIDE DESKTOP: ≥1600px
+======================================== */
+@media (min-width: 1600px) {
+  
+  .purchases-container {
+    max-width: 1600px;
+    padding: 40px 32px;
+  }
+
+  .purchases-grid {
+    grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+    gap: 24px;
+  }
+
+}

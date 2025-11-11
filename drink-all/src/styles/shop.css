@@ -2064,15 +2064,24 @@ body.modal-open { overflow: hidden; }
 }
 
 .review-item-text.multi-line {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  line-clamp: 4;
+  display: block;
+  max-height: calc(1.6em * 4); /* 4 lines at 1.6 line-height */
   overflow: hidden;
-  text-overflow: ellipsis;
   word-break: break-word;
   overflow-wrap: anywhere;
-  white-space: normal;
+  white-space: pre-wrap;
+  position: relative;
+}
+
+.review-item-text.multi-line::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 40%;
+  height: 1.6em;
+  background: linear-gradient(to right, transparent, var(--card-bg, #fff) 50%);
+  pointer-events: none;
 }
 
 .review-item-text.expanded {
