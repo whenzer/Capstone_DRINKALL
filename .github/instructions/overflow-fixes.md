@@ -1641,6 +1641,473 @@ transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
 ---
 
+## 11. Admin Dashboard KPI Values - Desktop & Mobile
+
+### Location
+- **Files**: 
+  - `src/admin/AdminDashboard.tsx`
+  - `src/styles/admin-dashboard.css`
+
+### Implementation
+
+#### Component (AdminDashboard.tsx)
+
+```tsx
+// InfoModal component
+interface InfoModalProps {
+  title: string;
+  content: string;
+  onClose: () => void;
+}
+
+const InfoModal: React.FC<InfoModalProps> = ({ title, content, onClose }) => {
+  return (
+    <div className="adash-info-modal-overlay" onClick={onClose}>
+      <div className="adash-info-modal-card" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <div className="adash-info-modal-header">
+          <div className="adash-info-modal-icon">
+            <FiInfo size={24} />
+          </div>
+          <h3 className="adash-info-modal-title">{title}</h3>
+        </div>
+        <div className="adash-info-modal-body">
+          <p className="adash-info-modal-content">{content}</p>
+        </div>
+        <div className="adash-info-modal-footer">
+          <button className="adash-info-modal-btn" onClick={onClose}>
+            Got it
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Total Sales KPI
+<div 
+  className="kpi-value adash-clickable"
+  title={formatPrice((stats?.totalSales || 0) + (codTotal || 0))}
+  onClick={() => setInfoModal({
+    title: 'Total Sales',
+    content: formatPrice((stats?.totalSales || 0) + (codTotal || 0))
+  })}
+>
+  {formatPrice((stats?.totalSales || 0) + (codTotal || 0))}
+</div>
+
+// Card Net Total KPI
+<div 
+  className="kpi-value adash-clickable"
+  title={formatPrice(cardNetTotal)}
+  onClick={() => setInfoModal({
+    title: 'Card Net Total',
+    content: formatPrice(cardNetTotal)
+  })}
+>
+  {formatPrice(cardNetTotal)}
+</div>
+
+// COD Net Total KPI
+<div 
+  className="kpi-value adash-clickable"
+  title={formatPrice(codTotal || 0)}
+  onClick={() => setInfoModal({
+    title: 'COD Net Total',
+    content: formatPrice(codTotal || 0)
+  })}
+>
+  {formatPrice(codTotal || 0)}
+</div>
+```
+
+#### Desktop Styling (admin-dashboard.css)
+
+```css
+.kpi-value {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--gray-900);
+  line-height: 1;
+  flex: 1;
+  min-width: 0;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  position: relative;
+}
+
+/* KPI Value Clickable Behavior */
+.kpi-value.adash-clickable {
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.2s ease;
+}
+
+.kpi-value.adash-clickable:hover {
+  color: var(--primary-color);
+  transform: translateY(-1px);
+}
+
+.kpi-value.adash-clickable:active {
+  transform: translateY(0);
+}
+
+/* Hover tooltips are intentionally commented out in admin-dashboard.css */
+/* Users can click to view full value in modal instead */
+
+/* InfoModal Styles for Dashboard - ADOR Pattern */
+.adash-info-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.6);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  animation: adash-modal-fade-in 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes adash-modal-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.adash-info-modal-card {
+  background: linear-gradient(135deg, #ffffff, #f8fafc);
+  border-radius: 16px;
+  max-width: 500px;
+  width: 90%;
+  box-shadow: 
+    0 24px 60px rgba(2, 6, 23, 0.3),
+    0 8px 24px rgba(212, 175, 55, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  animation: adash-modal-slide-up 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+}
+
+@keyframes adash-modal-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.adash-info-modal-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 24px 16px;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.1);
+  position: relative;
+}
+
+.adash-info-modal-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #d4af37, #e8c15f);
+  color: #1a1a1a;
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
+  flex-shrink: 0;
+}
+
+.adash-info-modal-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--primary-color);
+  flex: 1;
+}
+
+.adash-info-modal-body {
+  padding: 24px;
+}
+
+.adash-info-modal-content {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--gray-900);
+  line-height: 1.6;
+  word-wrap: break-word;
+  background: rgba(212, 175, 55, 0.05);
+  padding: 16px 20px;
+  border-radius: 12px;
+  border-left: 4px solid #d4af37;
+}
+
+.adash-info-modal-footer {
+  padding: 16px 24px 24px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.adash-info-modal-btn {
+  background: linear-gradient(135deg, #d4af37, #e8c15f);
+  border: none;
+  padding: 12px 32px;
+  border-radius: 10px;
+  color: #1a1a1a;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(212, 175, 55, 0.3);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  min-width: 120px;
+}
+
+.adash-info-modal-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(212, 175, 55, 0.4);
+  filter: brightness(1.05);
+}
+
+.adash-info-modal-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
+}
+```
+
+#### Mobile Styling Adjustments (admin-dashboard.css)
+
+```css
+@media (max-width: 768px) {
+  .kpi-value {
+    font-size: 1.75rem;
+    flex: 1;
+    min-width: 0;
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .kpi-value {
+    font-size: 1.5rem;
+    flex: 1;
+    min-width: 0;
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  
+  /* Mobile Modal Adjustments */
+  .adash-info-modal-card {
+    width: calc(100% - 32px);
+    max-width: calc(100% - 32px);
+  }
+  
+  .adash-info-modal-header {
+    padding: 20px 20px 12px;
+    gap: 10px;
+  }
+  
+  .adash-info-modal-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+  }
+  
+  .adash-info-modal-title {
+    font-size: 1.125rem;
+  }
+  
+  .adash-info-modal-body {
+    padding: 20px;
+  }
+  
+  .adash-info-modal-content {
+    font-size: 1rem;
+    padding: 14px 16px;
+  }
+  
+  .adash-info-modal-footer {
+    padding: 12px 20px 20px;
+  }
+  
+  .adash-info-modal-btn {
+    width: 100%;
+    padding: 12px 24px;
+  }
+}
+```
+
+### Features
+- ✅ Overflow protection for all dashboard KPI values (Total Sales, Card Net Total, COD Net Total)
+- ✅ NO hover tooltips (intentionally disabled - see tooltip CSS is commented out)
+- ✅ Click to open info modal on both desktop and mobile platforms
+- ✅ InfoModal uses ADOR pattern (horizontal header layout with icon on left)
+- ✅ Luxury styling matching ADOR with gold accents, gradients, glassmorphism
+- ✅ Smooth animations with cubic-bezier easing
+- ✅ Responsive modal sizing and full-width button on mobile
+- ✅ Content in highlighted box with left border accent
+- ✅ CRITICAL width constraints: `flex: 1; min-width: 0; display: block` for dynamic overflow
+
+---
+
+## 12. Admin Dashboard Top Products & Low Stock Panels
+
+### Location
+- **Files**: `src/styles/admin-dashboard.css`
+
+### Implementation
+
+```css
+/* Side Panel */
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.panel-card {
+  background: var(--white);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--gray-200);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.panel-content {
+  padding: 1.5rem;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Product List */
+.product-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.product-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem;
+  background: var(--gray-50);
+  border-radius: var(--border-radius);
+  border: 1px solid var(--gray-200);
+  transition: var(--transition);
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.product-info {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.product-name {
+  font-weight: 500;
+  color: var(--gray-900);
+  font-size: 0.875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.product-sales {
+  font-size: 0.75rem;
+  color: var(--gray-600);
+  margin-top: 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.product-rank {
+  background: var(--primary-color);
+  color: var(--white);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+  border-radius: 9999px;
+  min-width: 2rem;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+/* Stock List */
+.stock-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.stock-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem;
+  background: var(--gray-50);
+  border-radius: var(--border-radius);
+  border: 1px solid var(--gray-200);
+  transition: var(--transition);
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.stock-link {
+  background: none;
+  border: none;
+  color: var(--primary-color);
+  font-weight: 500;
+  font-size: 0.875rem;
+  cursor: pointer;
+  text-align: left;
+  flex: 1;
+  transition: var(--transition);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stock-link:hover {
+  color: var(--primary-hover);
+  text-decoration: underline;
+}
+
+.stock-level {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+```
+
+### Features
+- ✅ Comprehensive overflow protection for product names, sales info, and stock product names
+- ✅ Side panel constrained to 1/3 width (via grid-template-columns: 2fr 1fr)
+- ✅ All parent containers have `min-width: 0` to allow shrinking
+- ✅ Text elements have `overflow: hidden; text-overflow: ellipsis; white-space: nowrap`
+- ✅ Rank and stock level badges use `flex-shrink: 0` to maintain size
+- ✅ Proper gap spacing prevents content from touching
+- ✅ Responsive design maintains overflow protection at all breakpoints
+
+---
+
 ## Best Practices
 
 ### 1. **Always Add title Attribute**

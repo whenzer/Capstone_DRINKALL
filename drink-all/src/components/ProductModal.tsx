@@ -3,10 +3,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import { IoIosClose } from 'react-icons/io';
 import { TbShoppingCartPlus } from 'react-icons/tb';
-import { FiCheck } from 'react-icons/fi';
+import { FiCheck, FiInfo } from 'react-icons/fi';
 import toast, { Toaster, ToastBar } from 'react-hot-toast';
 import { useCart } from '../utils/cartContext';
 import getReviewerName from '../utils/getReviewerName';
+import { parseMeasurementToMl } from '../utils/volume';
 import '../styles/shop.css';
 
 interface Props {
@@ -21,6 +22,7 @@ const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = 
   const [titleExpanded, setTitleExpanded] = useState(false);
   const [expandedReviews, setExpandedReviews] = useState<Record<string, boolean>>({});
   const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [infoModal, setInfoModal] = useState<{ title: string; content: string } | null>(null);
   const { addToCart: addToCartApi } = useCart() as any;
 
   useEffect(() => {
@@ -155,9 +157,48 @@ const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = 
                 <button className="show-reviews-toggle small" onClick={() => setShowModalReviews((s) => !s)}>{showModalReviews ? 'Hide' : 'Show'}</button>
               </div>
               <div className="shop-modal-meta">
-                {product.measurement && <span className="shop-chip">{product.measurement}</span>}
-                {product.origin && <span className="shop-chip">{product.origin === 'imported' ? 'Imported' : 'Local'}</span>}
-                {product.category && <span className="shop-chip">{product.category}</span>}
+                {product.measurement && (
+                  <span 
+                    className="shop-chip shop-chip-clickable"
+                    title={product.measurement}
+                    onClick={() => setInfoModal({ title: 'Measurement', content: product.measurement })}
+                  >
+                    {product.measurement}
+                  </span>
+                )}
+                {product.origin && (
+                  <span 
+                    className="shop-chip shop-chip-clickable"
+                    title={product.origin === 'imported' ? 'Imported' : 'Local'}
+                    onClick={() => setInfoModal({ title: 'Origin', content: product.origin === 'imported' ? 'Imported' : 'Local' })}
+                  >
+                    {product.origin === 'imported' ? 'Imported' : 'Local'}
+                  </span>
+                )}
+                {product.category && (
+                  <span 
+                    className="shop-chip shop-chip-clickable"
+                    title={product.category}
+                    onClick={() => setInfoModal({ title: 'Category', content: product.category })}
+                  >
+                    {product.category}
+                  </span>
+                )}
+                {(() => {
+                  const volumeData = parseMeasurementToMl(product.measurement, product.category);
+                  if (volumeData.shots && volumeData.shots > 0) {
+                    return (
+                      <span 
+                        className="shop-chip shop-chip-clickable"
+                        title={`Approximately ${volumeData.shots} shots`}
+                        onClick={() => setInfoModal({ title: 'Number of Shots', content: `Approximately ${volumeData.shots} shots` })}
+                      >
+                        ~{volumeData.shots} shots
+                      </span>
+                    );
+                  }
+                  return null;
+                })()}
               </div>
               {(() => {
                 const desc = product.description || '';
@@ -405,6 +446,28 @@ const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = 
           </div>
         </div>
       </div>
+
+      {/* Info Modal */}
+      {infoModal && (
+        <div className="shop-info-modal-overlay" onClick={() => setInfoModal(null)}>
+          <div className="shop-info-modal-card" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <div className="shop-info-modal-header">
+              <div className="shop-info-modal-icon">
+                <FiInfo size={24} />
+              </div>
+              <h3 className="shop-info-modal-title">{infoModal.title}</h3>
+            </div>
+            <div className="shop-info-modal-body">
+              <p className="shop-info-modal-content">{infoModal.content}</p>
+            </div>
+            <div className="shop-info-modal-footer">
+              <button className="shop-info-modal-btn" onClick={() => setInfoModal(null)}>
+                Got it
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

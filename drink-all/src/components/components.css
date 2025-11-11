@@ -408,7 +408,6 @@
   border-color: var(--secondary-color);
   color: var(--secondary-color);
   outline: none;
-  transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(212, 175, 55, 0.2);
 }
 
@@ -962,7 +961,7 @@ body.modal-open {
 .global-footer {
   background: linear-gradient(135deg, var(--primary-color) 0%, #2c2c2c 100%);
   color: var(--accent-color);
-  padding: 0 0 40px;
+  padding: 40px 0 40px;
   margin-top: 60px;
   position: relative;
   overflow: hidden;

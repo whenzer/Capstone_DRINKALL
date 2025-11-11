@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
-import { motion, AnimatePresence } from 'framer-motion';
+// import { motion, AnimatePresence } from 'framer-motion';
+import {motion} from 'framer-motion';
 import {
   FiFacebook,
   FiYoutube,
@@ -22,8 +23,8 @@ import FAQModal from './FAQModal';
 import './components.css';
 
 const GlobalFooter: React.FC = () => {
-  const [email, setEmail] = useState('');
-  const [isSubscribed, setIsSubscribed] = useState(false);
+  // const [email, setEmail] = useState('');
+  // const [isSubscribed, setIsSubscribed] = useState(false);
   const [isTermsOpen, setIsTermsOpen] = useState(false);
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
   const [isFAQOpen, setIsFAQOpen] = useState(false);
@@ -38,14 +39,14 @@ const GlobalFooter: React.FC = () => {
     visible: { transition: { staggerChildren: 0.1 } }
   };
 
-  const handleNewsletterSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (email) {
-      setIsSubscribed(true);
-      setTimeout(() => setIsSubscribed(false), 3000);
-      setEmail('');
-    }
-  };
+  // const handleNewsletterSubmit = (e: React.FormEvent) => {
+  //   e.preventDefault();
+  //   if (email) {
+  //     setIsSubscribed(true);
+  //     setTimeout(() => setIsSubscribed(false), 3000);
+  //     setEmail('');
+  //   }
+  // };
 
   return (
     <motion.footer
@@ -55,7 +56,7 @@ const GlobalFooter: React.FC = () => {
       viewport={{ once: true }}
     >
       {/* Newsletter Section */}
-      <motion.div
+      {/* <motion.div
         className="footer-newsletter"
         initial="hidden"
         whileInView="visible"
@@ -108,7 +109,7 @@ const GlobalFooter: React.FC = () => {
             </form>
           </motion.div>
         </div>
-      </motion.div>
+      </motion.div> */}
 
       {/* Main Footer Content */}
       <div className="container">
@@ -161,13 +162,13 @@ const GlobalFooter: React.FC = () => {
           <motion.div className="footer-column" variants={fadeUp}>
             <h4 className="footer-column-title">Shop</h4>
             <ul className="footer-link-list">
-              <li><Link to="/shop" className="footer-link">All Products</Link></li>
-              <li><Link to="/shop?category=beer" className="footer-link">Beer Collection</Link></li>
-              <li><Link to="/shop?category=wine" className="footer-link">Fine Wines</Link></li>
-              <li><Link to="/shop?category=spirits" className="footer-link">Premium Spirits</Link></li>
-              <li><Link to="/shop?category=whiskey" className="footer-link">Whiskey</Link></li>
-              <li><Link to="/shop?category=vodka" className="footer-link">Vodka</Link></li>
-              <li><Link to="/cart" className="footer-link">Shopping Cart</Link></li>
+              <li><Link to="/shop" className="footer-link" onClick={() => window.scrollTo(0, 0)}>All Products</Link></li>
+              <li><Link to="/shop?category=beer" className="footer-link" onClick={() => window.scrollTo(0, 0)}>Beer Collection</Link></li>
+              <li><Link to="/shop?category=wine" className="footer-link" onClick={() => window.scrollTo(0, 0)}>Fine Wines</Link></li>
+              <li><Link to="/shop?category=spirits" className="footer-link" onClick={() => window.scrollTo(0, 0)}>Premium Spirits</Link></li>
+              <li><Link to="/shop?category=whiskey" className="footer-link" onClick={() => window.scrollTo(0, 0)}>Whiskey</Link></li>
+              <li><Link to="/shop?category=vodka" className="footer-link" onClick={() => window.scrollTo(0, 0)}>Vodka</Link></li>
+              <li><Link to="/cart" className="footer-link" onClick={() => window.scrollTo(0, 0)}>Shopping Cart</Link></li>
             </ul>
           </motion.div>
 
@@ -175,7 +176,7 @@ const GlobalFooter: React.FC = () => {
           <motion.div className="footer-column" variants={fadeUp}>
             <h4 className="footer-column-title">Customer Service</h4>
             <ul className="footer-link-list">
-              <li><Link to="/purchases" className="footer-link">My Orders</Link></li>
+              <li><Link to="/purchases" className="footer-link" onClick={() => window.scrollTo(0, 0)}>My Orders</Link></li>
               <li><a href="mailto:drinkallwineandliquor@gmail.com" className="footer-link">Contact Support</a></li>
               {/* <li>
                 <button 
@@ -210,8 +211,8 @@ const GlobalFooter: React.FC = () => {
           <motion.div className="footer-column" variants={fadeUp}>
             <h4 className="footer-column-title">Company</h4>
             <ul className="footer-link-list">
-              <li><Link to="/blogs" className="footer-link">Blog & Articles</Link></li>
-              <li><Link to="/mini-game" className="footer-link">Mini Game</Link></li>
+              <li><Link to="/blogs" className="footer-link" onClick={() => window.scrollTo(0, 0)}>Blog & Articles</Link></li>
+              <li><Link to="/mini-game" className="footer-link" onClick={() => window.scrollTo(0, 0)}>Mini Game</Link></li>
               {/* <li>
                 <a 
                   href="https://web.facebook.com/DrinkAllWineandLiquor" 

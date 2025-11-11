@@ -168,7 +168,8 @@
   }
 
   .purchase-id {
-    max-width: 180px;
+    flex: 1;
+    min-width: 0;
   }
 
 }
@@ -254,7 +255,8 @@
 
   .purchase-id {
     font-size: 0.875rem;
-    max-width: 160px;
+    flex: 1;
+    min-width: 0;
   }
 
   .purchase-status {
@@ -407,7 +409,8 @@
 
   .purchase-id {
     font-size: 0.8125rem;
-    max-width: 140px;
+    flex: 1;
+    min-width: 0;
   }
 
   .purchase-status {
@@ -480,7 +483,8 @@
 
   .purchase-id {
     font-size: 0.75rem;
-    max-width: 120px;
+    flex: 1;
+    min-width: 0;
   }
 
   .purchase-status {

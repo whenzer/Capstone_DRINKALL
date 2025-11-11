@@ -1814,6 +1814,57 @@ body.modal-open { overflow: hidden; }
   border-radius: 20px;
   color: var(--primary-color);
   transition: all 250ms ease;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  position: relative;
+}
+
+.shop-chip-clickable {
+  cursor: pointer;
+}
+
+.shop-chip-clickable::before {
+  content: attr(title);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px);
+  background: linear-gradient(135deg, rgba(26, 26, 26, 0.98), rgba(44, 44, 44, 0.98));
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(212, 175, 55, 0.15);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 1000;
+}
+
+.shop-chip-clickable::after {
+  content: '';
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px);
+  border: 6px solid transparent;
+  border-top-color: rgba(26, 26, 26, 0.98);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 1000;
+}
+
+.shop-chip-clickable:hover::before,
+.shop-chip-clickable:hover::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }
 
 .shop-modal-meta .shop-chip:hover {
@@ -1821,6 +1872,126 @@ body.modal-open { overflow: hidden; }
   color: white;
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(212, 175, 55, 0.25);
+}
+
+/* Info Modal Styles */
+.shop-info-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.6);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3000;
+  animation: shop-modal-fade-in 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes shop-modal-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.shop-info-modal-card {
+  background: linear-gradient(135deg, #ffffff, #f8fafc);
+  border-radius: 16px;
+  max-width: 500px;
+  width: 90%;
+  box-shadow: 
+    0 24px 60px rgba(2, 6, 23, 0.3),
+    0 8px 24px rgba(212, 175, 55, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  animation: shop-modal-slide-up 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+}
+
+@keyframes shop-modal-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.shop-info-modal-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 24px 16px;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.1);
+}
+
+.shop-info-modal-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent), #e8c15f);
+  color: #1a1a1a;
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
+  flex-shrink: 0;
+}
+
+.shop-info-modal-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--primary-color);
+  flex: 1;
+}
+
+.shop-info-modal-body {
+  padding: 24px;
+}
+
+.shop-info-modal-content {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--gray-900);
+  line-height: 1.6;
+  word-wrap: break-word;
+  background: rgba(212, 175, 55, 0.05);
+  padding: 16px 20px;
+  border-radius: 12px;
+  border-left: 4px solid var(--accent);
+}
+
+.shop-info-modal-footer {
+  padding: 16px 24px 24px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.shop-info-modal-btn {
+  background: linear-gradient(135deg, var(--accent), #e8c15f);
+  border: none;
+  padding: 12px 32px;
+  border-radius: 10px;
+  color: #1a1a1a;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(212, 175, 55, 0.3);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  min-width: 120px;
+}
+
+.shop-info-modal-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(212, 175, 55, 0.4);
+  filter: brightness(1.05);
+}
+
+.shop-info-modal-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
 }
 
 .shop-modal-desc {
@@ -2949,6 +3120,66 @@ body.modal-open { overflow: hidden; }
   .shop-modal-meta .shop-chip {
     padding: 6px 14px;
     font-size: 0.8125rem;
+    max-width: 150px;
+  }
+
+  /* Mobile: Use :active instead of :hover for tooltips */
+  .shop-chip-clickable::before,
+  .shop-chip-clickable::after {
+    left: auto;
+    right: 0;
+    transform: translateY(-4px);
+  }
+
+  .shop-chip-clickable:active::before,
+  .shop-chip-clickable:active::after {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .shop-chip-clickable::after {
+    left: auto;
+    right: 16px;
+    transform: translateY(-4px);
+  }
+
+  /* Mobile Info Modal */
+  .shop-info-modal-card {
+    max-width: 95%;
+    margin: 1rem;
+    border-radius: 20px;
+  }
+
+  .shop-info-modal-header {
+    padding: 20px 20px 16px;
+  }
+
+  .shop-info-modal-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .shop-info-modal-title {
+    font-size: 1.125rem;
+  }
+
+  .shop-info-modal-body {
+    padding: 20px;
+  }
+
+  .shop-info-modal-content {
+    font-size: 1rem;
+    padding: 14px 16px;
+  }
+
+  .shop-info-modal-footer {
+    padding: 16px 20px 20px;
+  }
+
+  .shop-info-modal-btn {
+    width: 100%;
+    padding: 14px 32px;
+    font-size: 1rem;
   }
   
   .shop-modal-desc {

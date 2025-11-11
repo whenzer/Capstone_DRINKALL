@@ -378,6 +378,7 @@
   transition: var(--transition);
   position: relative;
   overflow: hidden;
+  min-width: 0; /* Allow flexbox shrinking */
 }
 
 .kpi-card::before {
@@ -437,6 +438,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  min-width: 0; /* Allow overflow to trigger */
 }
 
 .kpi-title {
@@ -452,6 +454,196 @@
   font-weight: 700;
   color: var(--gray-900);
   line-height: 1;
+  flex: 1;
+  min-width: 0;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  position: relative;
+}
+
+/* KPI Value Clickable Behavior */
+.kpi-value.adash-clickable {
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.2s ease;
+}
+
+.kpi-value.adash-clickable:hover {
+  color: var(--primary-color);
+  transform: translateY(-1px);
+}
+
+.kpi-value.adash-clickable:active {
+  transform: translateY(0);
+}
+
+/* Hover Tooltip for KPI Values */
+/* .kpi-value.adash-clickable::before {
+  content: attr(title);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) scale(0.95);
+  background: linear-gradient(135deg, rgba(17, 17, 17, 0.95), rgba(40, 40, 40, 0.95));
+  color: #fff;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.2s ease;
+  z-index: 1000;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(212, 175, 55, 0.3);
+  border: 1px solid rgba(212, 175, 55, 0.2);
+} */
+
+.kpi-value.adash-clickable::after {
+  content: '';
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%) scale(0.95);
+  border: 6px solid transparent;
+  border-top-color: rgba(17, 17, 17, 0.95);
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.2s ease;
+  z-index: 1000;
+}
+
+.kpi-value.adash-clickable:hover::before,
+.kpi-value.adash-clickable:hover::after {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+
+/* InfoModal Styles for Dashboard */
+.adash-info-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.6);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  animation: adash-modal-fade-in 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes adash-modal-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.adash-info-modal-card {
+  background: linear-gradient(135deg, #ffffff, #f8fafc);
+  border-radius: 16px;
+  max-width: 500px;
+  width: 90%;
+  box-shadow: 
+    0 24px 60px rgba(2, 6, 23, 0.3),
+    0 8px 24px rgba(212, 175, 55, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  animation: adash-modal-slide-up 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+}
+
+@keyframes adash-modal-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.adash-info-modal-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 24px 16px;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.1);
+  position: relative;
+}
+
+.adash-info-modal-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #d4af37, #e8c15f);
+  color: #1a1a1a;
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
+  flex-shrink: 0;
+}
+
+.adash-info-modal-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--primary-color);
+  flex: 1;
+}
+
+.adash-info-modal-body {
+  padding: 24px;
+}
+
+.adash-info-modal-content {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--gray-900);
+  line-height: 1.6;
+  word-wrap: break-word;
+  background: rgba(212, 175, 55, 0.05);
+  padding: 16px 20px;
+  border-radius: 12px;
+  border-left: 4px solid #d4af37;
+}
+
+.adash-info-modal-footer {
+  padding: 16px 24px 24px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.adash-info-modal-btn {
+  background: linear-gradient(135deg, #d4af37, #e8c15f);
+  border: none;
+  padding: 12px 32px;
+  border-radius: 10px;
+  color: #1a1a1a;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(212, 175, 55, 0.3);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  min-width: 120px;
+}
+
+.adash-info-modal-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(212, 175, 55, 0.4);
+  filter: brightness(1.05);
+}
+
+.adash-info-modal-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
 }
 
 .kpi-subtitle {
@@ -573,6 +765,7 @@
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+  min-width: 0;
 }
 
 .panel-card {
@@ -581,6 +774,7 @@
   box-shadow: var(--shadow-md);
   border: 1px solid var(--gray-200);
   overflow: hidden;
+  min-width: 0;
 }
 
 .panel-header {
@@ -623,6 +817,8 @@
 
 .panel-content {
   padding: 1.5rem;
+  min-width: 0;
+  overflow: hidden;
 }
 
 /* Product List */
@@ -630,6 +826,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  min-width: 0;
 }
 
 .product-item {
@@ -641,6 +838,8 @@
   border-radius: var(--border-radius);
   border: 1px solid var(--gray-200);
   transition: var(--transition);
+  gap: 0.75rem;
+  min-width: 0;
 }
 
 .product-item:hover {
@@ -650,18 +849,26 @@
 
 .product-info {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .product-name {
   font-weight: 500;
   color: var(--gray-900);
   font-size: 0.875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .product-sales {
   font-size: 0.75rem;
   color: var(--gray-600);
   margin-top: 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .product-rank {
@@ -673,6 +880,7 @@
   border-radius: 9999px;
   min-width: 2rem;
   text-align: center;
+  flex-shrink: 0;
 }
 
 /* Stock List */
@@ -680,6 +888,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  min-width: 0;
 }
 
 .stock-item {
@@ -691,6 +900,8 @@
   border-radius: var(--border-radius);
   border: 1px solid var(--gray-200);
   transition: var(--transition);
+  gap: 0.75rem;
+  min-width: 0;
 }
 
 .stock-item:hover {
@@ -708,6 +919,10 @@
   text-align: left;
   flex: 1;
   transition: var(--transition);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .stock-link:hover {
@@ -720,6 +935,7 @@
   font-weight: 600;
   padding: 0.25rem 0.5rem;
   border-radius: 9999px;
+  flex-shrink: 0;
 }
 
 .stock-level.critical {
@@ -1442,10 +1658,18 @@
   
   .kpi-card {
     padding: 1rem;
+    max-width: 400px; /* Constrain width on mobile to trigger overflow */
+    margin: 0 auto; /* Center single column cards */
   }
   
   .kpi-value {
     font-size: 1.75rem;
+    flex: 1;
+    min-width: 0;
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   
   .chart-section,
@@ -1666,6 +1890,8 @@
   
   .kpi-card {
     padding: 0.75rem;
+    max-width: 400px; /* Constrain width on mobile to trigger overflow */
+    margin: 0 auto; /* Center single column cards */
   }
   
   .kpi-icon {
@@ -1681,6 +1907,12 @@
   
   .kpi-value {
     font-size: 1.5rem;
+    flex: 1;
+    min-width: 0;
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   
   .kpi-count {
@@ -1729,21 +1961,36 @@
   .product-item,
   .stock-item {
     padding: 0.5rem;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  
+  .product-info {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
   }
   
   .product-name,
   .stock-link {
     font-size: 0.75rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   
   .product-sales,
   .stock-level {
     font-size: 0.65rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   
   .product-rank {
     font-size: 0.65rem;
     min-width: 1.5rem;
+    flex-shrink: 0;
   }
   
   /* Table extra compact */
@@ -1878,6 +2125,54 @@
   
   .empty-state p {
     font-size: 0.75rem;
+  }
+  
+  /* Mobile Modal Adjustments */
+  .adash-info-modal-card {
+    width: calc(100% - 32px);
+    max-width: calc(100% - 32px);
+  }
+  
+  .adash-info-modal-header {
+    padding: 20px 20px 12px;
+    gap: 10px;
+  }
+  
+  .adash-info-modal-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+  }
+  
+  .adash-info-modal-title {
+    font-size: 1.125rem;
+  }
+  
+  .adash-info-modal-body {
+    padding: 20px;
+  }
+  
+  .adash-info-modal-content {
+    font-size: 1rem;
+    padding: 14px 16px;
+  }
+  
+  .adash-info-modal-footer {
+    padding: 12px 20px 20px;
+  }
+  
+  .adash-info-modal-btn {
+    width: 100%;
+    padding: 12px 24px;
+  }
+  
+  /* Mobile Tooltip Adjustments */
+  .kpi-value.adash-clickable::before {
+    font-size: 0.75rem;
+    padding: 6px 12px;
+    max-width: 200px;
+    white-space: normal;
+    text-align: center;
   }
 }
 

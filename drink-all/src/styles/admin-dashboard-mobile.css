@@ -206,31 +206,34 @@
     border-bottom: 8px solid #f5f5f5;
   }
 
-  .kpi-grid {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    gap: 1rem;
-    padding: 0 1rem 0.5rem 1rem;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none; /* Firefox */
-  }
+  /* Only enable horizontal swipe carousel on tablet/mobile (<=768px) */
+  @media (max-width: 768px) {
+    .kpi-grid {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      gap: 1rem;
+      padding: 0 1rem 0.5rem 1rem;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none; /* Firefox */
+    }
 
-  .kpi-grid::-webkit-scrollbar {
-    display: none; /* Chrome, Safari */
-  }
+    .kpi-grid::-webkit-scrollbar {
+      display: none; /* Chrome, Safari */
+    }
 
-  .kpi-card {
-    min-width: 280px;
-    flex-shrink: 0;
-    scroll-snap-align: start;
-    padding: 1.25rem;
-    border-radius: 12px;
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
-    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
-    position: relative;
-    overflow: hidden;
+    .kpi-card {
+      min-width: 280px;
+      flex-shrink: 0;
+      scroll-snap-align: start;
+      padding: 1.25rem;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+      position: relative;
+      overflow: hidden;
+    }
   }
 
   /* KPI Card Variants - Original Color Scheme */

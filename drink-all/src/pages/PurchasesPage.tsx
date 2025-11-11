@@ -270,6 +270,14 @@ const PurchasesPage: React.FC = () => {
   };
 
   const openReceipt = async (orderId: string) => {
+    // Open a placeholder tab synchronously to avoid mobile popup blockers
+    const placeholder = window.open('', '_blank');
+    if (placeholder) {
+      try { placeholder.opener = null; } catch {}
+      // Optional minimal content to avoid a blank white screen while waiting
+      try { placeholder.document.write('<!doctype html><title>Loading receipt…</title><p style="font:14px/1.4 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;padding:16px;">Loading receipt…</p>'); } catch {}
+    }
+
     setReceiptLoadingMap(m => ({ ...m, [orderId]: true }));
     try {
       const token = localStorage.getItem('accessToken');
@@ -278,11 +286,24 @@ const PurchasesPage: React.FC = () => {
       if (!res.ok) throw new Error(body?.message || 'Receipt not available');
       const url = body.receiptUrl;
       if (url) {
-        window.open(url, '_blank');
+        if (placeholder) {
+          // Navigate the already-opened tab to the receipt URL
+          try { placeholder.location.href = url; }
+          catch {
+            // Fallback if navigation assignment fails
+            try { placeholder.close(); } catch {}
+            window.location.assign(url);
+          }
+        } else {
+          // If a new window couldn't be opened (blocked), navigate current tab
+          window.location.assign(url);
+        }
       } else {
+        if (placeholder) { try { placeholder.close(); } catch {} }
         showToast('Receipt not available');
       }
     } catch (err) {
+      if (placeholder) { try { placeholder.close(); } catch {} }
       const errMsg = (err as Error)?.message || 'Failed to fetch receipt';
       showToast(errMsg);
     } finally {

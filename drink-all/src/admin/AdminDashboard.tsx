@@ -34,6 +34,7 @@ import {
   FiFileText,
   FiUser,
   FiCreditCard,
+  FiInfo,
 } from 'react-icons/fi';
 
 interface StatResp {
@@ -62,6 +63,7 @@ const AdminDashboard: React.FC = () => {
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [progress, setProgress] = useState(0);
   const progressRef = useRef<number | null>(null);
+  const [infoModal, setInfoModal] = useState<{ title: string; content: string } | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -728,6 +730,36 @@ const AdminDashboard: React.FC = () => {
     );
   };
 
+  // InfoModal component
+  interface InfoModalProps {
+    title: string;
+    content: string;
+    onClose: () => void;
+  }
+
+  const InfoModal: React.FC<InfoModalProps> = ({ title, content, onClose }) => {
+    return (
+      <div className="adash-info-modal-overlay" onClick={onClose}>
+        <div className="adash-info-modal-card" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+          <div className="adash-info-modal-header">
+            <div className="adash-info-modal-icon">
+              <FiInfo size={24} />
+            </div>
+            <h3 className="adash-info-modal-title">{title}</h3>
+          </div>
+          <div className="adash-info-modal-body">
+            <p className="adash-info-modal-content">{content}</p>
+          </div>
+          <div className="adash-info-modal-footer">
+            <button className="adash-info-modal-btn" onClick={onClose}>
+              Got it
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="admin-dashboard">
       {/* Header Section */}
@@ -824,7 +856,16 @@ const AdminDashboard: React.FC = () => {
                 </div>
                 <div className="kpi-content">
                   <div className="kpi-title">Total Sales</div>
-                  <div className="kpi-value">{formatPrice((stats?.totalSales || 0) + (codTotal || 0))}</div>
+                  <div 
+                    className="kpi-value adash-clickable"
+                    title={formatPrice((stats?.totalSales || 0) + (codTotal || 0))}
+                    onClick={() => setInfoModal({
+                      title: 'Total Sales',
+                      content: formatPrice((stats?.totalSales || 0) + (codTotal || 0))
+                    })}
+                  >
+                    {formatPrice((stats?.totalSales || 0) + (codTotal || 0))}
+                  </div>
                   <div className="kpi-subtitle">
                     <span className="kpi-count">{(stats?.totalOrders || 0) + (codOrdersCount || 0)}</span>
                     <span className="kpi-label">Total Orders</span>
@@ -839,10 +880,25 @@ const AdminDashboard: React.FC = () => {
                 </div>
                 <div className="kpi-content">
                   <div className="kpi-title">Card Net Total</div>
-                  <div className="kpi-value">{formatPrice(((stats?.transactions || []).reduce((s:any, t:any) => {
-                    const net = (typeof t.netAmount !== 'undefined' && t.netAmount !== null) ? Number(t.netAmount) : (Number(t.amount) || 0) - (Number(t.refundedAmount) || 0) - (Number(t.shippingFee) || 0);
-                    return s + (Number(net) || 0);
-                  }, 0)) || 0)}</div>
+                  <div 
+                    className="kpi-value adash-clickable"
+                    title={formatPrice(((stats?.transactions || []).reduce((s:any, t:any) => {
+                      const net = (typeof t.netAmount !== 'undefined' && t.netAmount !== null) ? Number(t.netAmount) : (Number(t.amount) || 0) - (Number(t.refundedAmount) || 0) - (Number(t.shippingFee) || 0);
+                      return s + (Number(net) || 0);
+                    }, 0)) || 0)}
+                    onClick={() => setInfoModal({
+                      title: 'Card Net Total',
+                      content: formatPrice(((stats?.transactions || []).reduce((s:any, t:any) => {
+                        const net = (typeof t.netAmount !== 'undefined' && t.netAmount !== null) ? Number(t.netAmount) : (Number(t.amount) || 0) - (Number(t.refundedAmount) || 0) - (Number(t.shippingFee) || 0);
+                        return s + (Number(net) || 0);
+                      }, 0)) || 0)
+                    })}
+                  >
+                    {formatPrice(((stats?.transactions || []).reduce((s:any, t:any) => {
+                      const net = (typeof t.netAmount !== 'undefined' && t.netAmount !== null) ? Number(t.netAmount) : (Number(t.amount) || 0) - (Number(t.refundedAmount) || 0) - (Number(t.shippingFee) || 0);
+                      return s + (Number(net) || 0);
+                    }, 0)) || 0)}
+                  </div>
                   <div className="kpi-subtitle">
                     <span className="kpi-label">Stripe Net Revenue</span>
                   </div>
@@ -856,7 +912,16 @@ const AdminDashboard: React.FC = () => {
                 </div>
                 <div className="kpi-content">
                   <div className="kpi-title">COD Net Total</div>
-                  <div className="kpi-value">{formatPrice(codTotal || 0)}</div>
+                  <div 
+                    className="kpi-value adash-clickable"
+                    title={formatPrice(codTotal || 0)}
+                    onClick={() => setInfoModal({
+                      title: 'COD Net Total',
+                      content: formatPrice(codTotal || 0)
+                    })}
+                  >
+                    {formatPrice(codTotal || 0)}
+                  </div>
                   <div className="kpi-subtitle">
                     <span className="kpi-count">{codOrdersCount || 0}</span>
                     <span className="kpi-label">COD Orders</span>
@@ -1618,6 +1683,14 @@ const AdminDashboard: React.FC = () => {
             </div>
           </div>
         </>
+      )}
+      
+      {infoModal && (
+        <InfoModal
+          title={infoModal.title}
+          content={infoModal.content}
+          onClose={() => setInfoModal(null)}
+        />
       )}
     </div>
   );
