@@ -1691,19 +1691,75 @@ body.modal-open { overflow: hidden; }
   border-radius: 12px;
 }
 
+.shop-modal-title-wrapper {
+  position: relative;
+  margin-bottom: 8px;
+}
+
 .shop-modal-title {
   font-size: 2rem;
   line-height: 1.2;
   letter-spacing: -0.5px;
   color: var(--primary-color);
   font-weight: 800;
-  margin-bottom: 12px;
+  margin-bottom: 4px;
   background: linear-gradient(135deg, var(--primary-color), #3a3a3a);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
   position: relative;
   padding-bottom: 12px;
+  word-break: break-word;
+  overflow-wrap: break-word;
+  padding-right: 70px; /* Space to avoid close button */
+}
+
+.shop-modal-title.clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.shop-modal-title.expanded {
+  display: block;
+  overflow: visible;
+}
+
+.title-see-more {
+  display: inline-block;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.12), rgba(212, 175, 55, 0.08));
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  color: var(--secondary-color);
+  border-radius: 12px;
+  padding: 6px 12px;
+  font-weight: 600;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  text-transform: lowercase;
+  letter-spacing: 0.3px;
+  outline: none;
+  margin-bottom: 8px;
+  margin-top: 4px;
+}
+
+.title-see-more:hover {
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.2), rgba(212, 175, 55, 0.15));
+  border-color: rgba(212, 175, 55, 0.4);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.15);
+}
+
+.title-see-more:active {
+  transform: translateY(0);
+}
+
+.title-see-more:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2);
 }
 
 .shop-modal-title::after {
@@ -2706,6 +2762,12 @@ body.modal-open { overflow: hidden; }
   
   .shop-modal-title {
     font-size: 1.75rem;
+    padding-right: 60px;
+  }
+
+  .title-see-more {
+    font-size: 0.7rem;
+    padding: 5px 10px;
   }
   
   .shop-modal-price {
@@ -2858,6 +2920,12 @@ body.modal-open { overflow: hidden; }
   .shop-modal-title {
     font-size: 1.35rem;
     padding-bottom: 8px;
+    padding-right: 50px;
+  }
+
+  .title-see-more {
+    font-size: 0.65rem;
+    padding: 4px 8px;
   }
   
   .shop-modal-title::after {
@@ -2971,6 +3039,13 @@ body.modal-open { overflow: hidden; }
   
   .shop-modal-title {
     font-size: 1.15rem;
+    padding-right: 45px;
+  }
+
+  .title-see-more {
+    font-size: 0.6rem;
+    padding: 4px 7px;
+    border-radius: 8px;
   }
   
   .shop-modal-rating {

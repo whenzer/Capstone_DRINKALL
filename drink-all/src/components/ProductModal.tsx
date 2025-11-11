@@ -18,6 +18,7 @@ interface Props {
 const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = false }) => {
   const [showModalReviews, setShowModalReviews] = useState<boolean>(initialShowReviews);
   const [descExpanded, setDescExpanded] = useState(false);
+  const [titleExpanded, setTitleExpanded] = useState(false);
   const [expandedReviews, setExpandedReviews] = useState<Record<string, boolean>>({});
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const { addToCart: addToCartApi } = useCart() as any;
@@ -122,7 +123,28 @@ const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = 
               <LazyLoadImage src={product.image || ''} alt={product.name} className="shop-modal-image" effect="blur" />
             </div>
             <div className="shop-modal-details">
-              <h2 className="shop-modal-title">{product.name}</h2>
+              {(() => {
+                const titleText = product.name || '';
+                const titleMaxChars = 60; // Approximate 2 lines
+                const isTitleLong = titleText.length > titleMaxChars;
+                return (
+                  <div className="shop-modal-title-wrapper">
+                    <h2 className={`shop-modal-title ${titleExpanded ? 'expanded' : isTitleLong ? 'clamped' : ''}`}>
+                      {titleText}
+                    </h2>
+                    {isTitleLong && !titleExpanded && (
+                      <button className="title-see-more" onClick={() => setTitleExpanded(true)}>
+                        See more...
+                      </button>
+                    )}
+                    {isTitleLong && titleExpanded && (
+                      <button className="title-see-more" onClick={() => setTitleExpanded(false)}>
+                        See less
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
               <div className="shop-modal-rating">
                 <div className="modal-stars" aria-hidden>
                   {Array.from({ length: 5 }).map((_, i) => (
