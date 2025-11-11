@@ -510,7 +510,7 @@ The entire UI follows a premium design language inspired by luxury brands with a
 - Category dropdown (beer, wine, spirits, non-alcoholic)
 - Price (number input, ₱)
 - Stock (number input)
-- Measurement (text input, e.g., "750ml")
+- Measurement (accepts simple string like "750ml"; normalized to object { num, unit } internally)
 - Origin (local/imported radio buttons)
 - Image upload (drag-drop or click)
 - Featured checkbox
@@ -758,6 +758,47 @@ npm run build
 - **Modern Browsers:** Chrome, Firefox, Safari, Edge (latest 2 versions)
 - **Mobile:** iOS Safari, Chrome Mobile
 - **Not Supported:** IE11 (Vite does not support IE11)
+
+---
+
+## 📦 Data Model and Normalization
+
+The frontend uses a unified Product shape and normalizes raw API responses to bridge legacy and new schema fields.
+
+### Product Shape (post-normalization)
+- meta: { category: string, subcategory?: string, collection?: string, tags?: string[] }
+- measurement: string | { num: number, unit: 'ml'|'L'|'oz'|'g'|'kg'|'lb' }
+- origin: 'local' | 'imported'
+- ratings: [] (review objects)
+- isFeatured?: boolean; featuredRank?: number
+
+Category access pattern: prefer `product.meta?.category` falling back to legacy `product.category`.
+
+### Utilities
+Located in `src/types/product.ts`:
+- `normalizeProduct(raw)`: Coerces legacy fields (category, string measurement) into unified shape.
+- `parseMeasurementString(raw)`: Parses strings like `750ml`, `1L`, `12oz`.
+- `formatMeasurement(value)`: Returns display string regardless of underlying shape.
+- `getProductCategory(p)`: Safe category accessor.
+
+Located in `src/utils/volume.ts`:
+- `parseMeasurementToMl(input, category?)`: Converts measurement (string or object) to milliliters and derived shot counts.
+
+### Where Normalization Happens
+- ProductProvider and direct fetch boundaries (Shop, Admin pages, Product detail) invoke `normalizeProduct` before state usage.
+- Cache keys bumped (e.g., `shop_products_v2`) to avoid stale legacy entries.
+
+### Admin Workflow Notes
+- Product Modal still accepts quick string entry for measurement ("750ml"); internally parsed to object.
+- Filtering/components should rely on `getProductCategory` or `p.meta?.category || p.category`.
+
+### Migration Strategy
+- Backward compatibility retained while writes prefer new meta + object measurement.
+- Avoid direct reads of `product.category` in new code; use helper or fallback expression.
+
+### Future Enhancements
+- Extend normalization to ensure consistent tags collections.
+- Add validation for unsupported measurement units.
 
 ---
 

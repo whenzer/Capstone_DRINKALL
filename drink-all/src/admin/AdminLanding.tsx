@@ -5,13 +5,15 @@ import '../styles/quick-editor.css';
 import TemplateChooser from './components/TemplateChooser';
 import QuickEditor from './components/QuickEditor';
 import './components/registry';
+import { normalizeProduct } from '../types/product';
 
 interface Product {
   _id: string;
   name: string;
   image?: string;
   price?: number;
-  category?: string;
+  category?: string; // legacy, admin landing uses featured only
+  meta?: { category?: string };
   isFeatured?: boolean;
   featuredRank?: number | null;
 }
@@ -157,8 +159,9 @@ const AdminLanding: React.FC = () => {
       try {
         // Fetch all products from public shop API
         const resAll = await fetch(`${API_BASE_URL}/shop/products`, { method: 'GET', headers: { 'Accept': 'application/json' } });
-        const jsonAll = await resAll.json();
-        const all = Array.isArray(jsonAll?.data) ? jsonAll.data : [];
+  const jsonAll = await resAll.json();
+  const allRaw = Array.isArray(jsonAll?.data) ? jsonAll.data : [];
+  const all = allRaw.map((p:any) => normalizeProduct(p));
         // Fetch featured list from admin API for ranks
         let featuredMap = new Map<string, number | null>();
         try {
@@ -174,6 +177,7 @@ const AdminLanding: React.FC = () => {
           image: p.image,
           price: p.price,
           category: p.category,
+          meta: p.meta,
           isFeatured: !!p.isFeatured || featuredMap.has(p._id),
           featuredRank: featuredMap.has(p._id) ? (featuredMap.get(p._id) as number | null) : (typeof p.featuredRank === 'number' ? p.featuredRank : null)
         }));

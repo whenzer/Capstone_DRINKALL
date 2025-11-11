@@ -7,11 +7,13 @@ import { TbShoppingCartPlus } from 'react-icons/tb';
 import { FiStar, FiCheck } from 'react-icons/fi';
 import toast, { Toaster, ToastBar } from 'react-hot-toast';
 import { API_BASE_URL } from '../utils/apiService';
+import { normalizeProduct } from '../types/product';
 import { useCart } from '../utils/cartContext';
 import Skeleton from '../components/Skeleton';
 import '../styles/shop.css';
 
 import getReviewerName from '../utils/getReviewerName';
+import { formatMeasurement } from '../types/product';
 
 const ProductPage: React.FC = () => {
   const { id } = useParams();
@@ -32,9 +34,10 @@ const ProductPage: React.FC = () => {
       try {
         const res = await fetch(`${API_BASE_URL}/shop/products/${id}`);
         if (!res.ok) throw new Error(`Failed to load product (${res.status})`);
-        const data = await res.json();
+  const data = await res.json();
         if (!alive) return;
-        setProduct(data?.data || data || null);
+  const raw = data?.data || data || null;
+  setProduct(raw ? normalizeProduct(raw) : null);
       } catch (err) {
         if (!alive) return;
         setError((err as Error)?.message || 'Failed to load product');
@@ -187,9 +190,9 @@ const ProductPage: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.6 }}
             >
-              {product.measurement && <span className="product-desktop-chip">{product.measurement}</span>}
+              {product.measurement && <span className="product-desktop-chip">{formatMeasurement(product.measurement)}</span>}
               {product.origin && <span className="product-desktop-chip">{product.origin === 'imported' ? 'Imported' : 'Local'}</span>}
-              {product.category && <span className="product-desktop-chip">{product.category}</span>}
+              {(product.meta?.category || product.category) && <span className="product-desktop-chip">{product.meta?.category || product.category}</span>}
             </motion.div>
 
             <motion.section 
@@ -377,9 +380,9 @@ const ProductPage: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.5 }}
           >
-            {product.measurement && <span className="shop-chip">{product.measurement}</span>}
+            {product.measurement && <span className="shop-chip">{formatMeasurement(product.measurement)}</span>}
             {product.origin && <span className="shop-chip">{product.origin === 'imported' ? 'Imported' : 'Local'}</span>}
-            {product.category && <span className="shop-chip">{product.category}</span>}
+            {(product.meta?.category || product.category) && <span className="shop-chip">{product.meta?.category || product.category}</span>}
           </motion.div>
 
           <motion.section 

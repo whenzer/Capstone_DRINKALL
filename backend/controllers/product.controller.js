@@ -4,28 +4,67 @@ import cloudinary from '../config/cloudinary.js';
 
 export const createProduct = async (req, res) => {
     try {
-        const product = req.body;
-        if (!product.name || !product.description || !product.category || !product.measurement) {
-            return res.status(400).json({ success: false, message: "All fields are required" });
+        const body = req.body || {};
+
+        // Coerce meta fields from legacy flat payloads
+        const meta = {
+            category: body?.meta?.category || body.category,
+            subcategory: body?.meta?.subcategory ?? body.subcategory,
+            collection: body?.meta?.collection ?? body.collection,
+            tags: Array.isArray(body?.meta?.tags)
+                ? body.meta.tags
+                : (Array.isArray(body.tags) ? body.tags : [])
+        };
+
+        // Basic validation
+        if (!body.name || !body.description || !meta.category) {
+            return res.status(400).json({ success: false, message: "name, description and meta.category are required" });
         }
+
+        // Measurement: expects { num, unit }. If string provided, attempt to parse like "750ml" or "750 ml"
+        let measurement = body.measurement;
+        if (measurement && typeof measurement === 'string') {
+            const m = measurement.trim();
+            const match = m.match(/^(\d+(?:\.\d+)?)\s*([a-zA-Z]+)$/);
+            if (match) {
+                measurement = { num: Number(match[1]), unit: match[2] };
+            }
+        }
+        if (!measurement || typeof measurement !== 'object' || typeof measurement.num !== 'number' || !measurement.unit) {
+            return res.status(400).json({ success: false, message: "measurement must be an object { num:number, unit:string }" });
+        }
+
         // validate image (allow base64 data URL or an existing Cloudinary URL)
-        if (!product.image) {
+        if (!body.image) {
             return res.status(400).json({ success: false, message: "Image is required" });
         }
-        const img = String(product.image || '');
+        const img = String(body.image || '');
         const isDataUrl = img.startsWith('data:image/');
         const isCloudinaryUrl = /^https?:\/\/res\.cloudinary\.com\//i.test(img);
         if (!isDataUrl && !isCloudinaryUrl) {
             return res.status(400).json({ success: false, message: "Invalid image format. Provide a base64 data URL or a Cloudinary URL." });
         }
+
+        let imageUrl = img;
         if (isDataUrl) {
             const result = await cloudinary.uploader.upload(img, { folder: 'drinkall_products' });
-            product.image = result.secure_url;
-        } else {
-            // Already a Cloudinary URL (possibly with background removed); store as-is
-            product.image = img;
+            imageUrl = result.secure_url;
         }
-        const newProduct = new Product(product);
+
+        const doc = {
+            name: body.name,
+            description: body.description,
+            meta,
+            price: typeof body.price === 'number' ? body.price : 0,
+            image: imageUrl,
+            stock: typeof body.stock === 'number' ? body.stock : 0,
+            measurement,
+            origin: body.origin,
+            isFeatured: !!body.isFeatured,
+            featuredRank: typeof body.featuredRank === 'number' ? body.featuredRank : null,
+        };
+
+        const newProduct = new Product(doc);
         await newProduct.save();
         res.status(201).json({ success: true, message: "Product created successfully", product: newProduct });
     } catch (error) {
@@ -62,7 +101,7 @@ export const getProductById = async (req, res) => {
 export const getProductsByCategory = async (req, res) => {
     const { category } = req.params;
     try {
-        const products = await Product.find({ category });
+        const products = await Product.find({ 'meta.category': category });
         res.status(200).json({ success: true, data: products });
     } catch (error) {
         res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });

@@ -3,21 +3,42 @@ import mongoose from "mongoose";
 const productSchema = new mongoose.Schema({
     name: {
         type: String,
-        required: true
+        required: true,
+        minlength: 3,
+        maxlength: 100,
+        index: true
     },
     description: {
         type: String,
         required: true
     },
-    category: {
-        type: String,
-        required: true,
-        enum: ['beer', 'wine', 'spirits', 'non-alcoholic']
+    meta: {
+        category: {
+            type: String,
+            required: true,
+            minlength: 3,
+            maxlength: 50,
+            index: true
+        },
+        subcategory: {
+            type: String,
+            minlength: 3,
+            maxlength: 50,
+            index: true
+        },
+        collection: {
+            type: String,
+            minlength: 3,
+            maxlength: 50,
+            index: true
+        },
+        tags: [{ type: String }]
     },
     price: {
         type: Number,
         required: true,
         min: 0,
+        max: 999999,
         default: 0
     },
     image: {
@@ -28,6 +49,7 @@ const productSchema = new mongoose.Schema({
         type: Number,
         required: true,
         min: 0,
+        max: 100000,
         default: 0
     },
     rating: {
@@ -36,8 +58,17 @@ const productSchema = new mongoose.Schema({
         max: 5,
     },
     measurement: {
-        type: String,
-        required: true
+        num: {
+            type: Number,
+            required: true,
+            min: 0
+        },
+        unit: {
+            type: String,
+            required: true,
+            minlength: 1,
+            maxlength: 10
+        }
     },
     origin: {
         type: String,

@@ -53,9 +53,9 @@ export const shipOrder = async (req, res) => {
 
 export const getAllOrders = async (req, res) => {
     try {
-        const orders = await Order.find()
-            .populate('user', 'firstname middlename lastname email contact address age idcard')
-            .populate('items.productId', 'name price measurement image category');
+    const orders = await Order.find()
+      .populate('user', 'firstname middlename lastname email contact address age idcard')
+      .populate('items.productId', 'name price measurement image meta.category');
         res.status(200).json({ success: true, orders });
     } catch (error) {
         console.error("Error fetching orders:", error);
@@ -66,9 +66,9 @@ export const getAllOrders = async (req, res) => {
 export const getOrderById = async (req, res) => {
     const { id } = req.params;
     try {
-        const order = await Order.findById(id)
-            .populate('user', 'firstname middlename lastname email contact address age idcard')
-            .populate('items.productId', 'name price measurement image category');
+    const order = await Order.findById(id)
+      .populate('user', 'firstname middlename lastname email contact address age idcard')
+      .populate('items.productId', 'name price measurement image meta.category');
         if (!order) {
             return res.status(404).json({ success: false, message: "Order not found" });
         }
@@ -134,23 +134,51 @@ export const reEvaluateOrders = async (req, res) => {
 
 
 export const updateProduct = async (req, res) => {
-    // able to update name, description, category, price, image(delete old image and upload new one, the old image is a cloudinary link), measurement, origin and stock
-    const { id } = req.params;
-  const { name, description, category, price, measurement, origin, stock, image, isFeatured } = req.body;
-    try {
-        const product = await Product.findById(id);
-        if (!product) {
-            return res.status(404).json({ success: false, message: "Product not found" });
-        }
-        // Update fields if provided
-        if (name) product.name = name;
-        if (description) product.description = description;
-        if (category) product.category = category;
-        if (price || price === 0) product.price = price;
-        if (measurement) product.measurement = measurement;
-        if (origin) product.origin = origin;
-  if (stock || stock === 0) product.stock = stock;
-  if (typeof isFeatured === 'boolean') product.isFeatured = isFeatured;
+  // able to update name, description, meta (category, subcategory, collection, tags), price, image(delete old image and upload new one), measurement, origin and stock
+  const { id } = req.params;
+  const { name, description, price, measurement, origin, stock, image, isFeatured } = req.body || {};
+  const incomingMeta = req.body?.meta || {};
+  const flatCategory = req.body?.category;
+  const flatSubcategory = req.body?.subcategory;
+  const flatCollection = req.body?.collection;
+  const flatTags = req.body?.tags;
+  try {
+    const product = await Product.findById(id);
+    if (!product) {
+      return res.status(404).json({ success: false, message: "Product not found" });
+    }
+    // Update fields if provided
+    if (typeof name === 'string' && name.length) product.name = name;
+    if (typeof description === 'string' && description.length) product.description = description;
+    // Merge meta from either nested meta or flat fields
+    product.meta = {
+      ...(product.meta || {}),
+      ...(typeof incomingMeta === 'object' ? incomingMeta : {}),
+    };
+    if (typeof flatCategory === 'string' && flatCategory.length) product.meta.category = flatCategory;
+    if (typeof flatSubcategory === 'string' && flatSubcategory.length) product.meta.subcategory = flatSubcategory;
+    if (typeof flatCollection === 'string' && flatCollection.length) product.meta.collection = flatCollection;
+    if (Array.isArray(flatTags)) product.meta.tags = flatTags;
+
+    if (price || price === 0) product.price = price;
+
+    if (measurement) {
+      let m = measurement;
+      if (typeof m === 'string') {
+        const match = m.trim().match(/^(\d+(?:\.\d+)?)\s*([a-zA-Z]+)$/);
+        if (match) m = { num: Number(match[1]), unit: match[2] };
+      }
+      if (m && typeof m === 'object' && typeof m.num === 'number' && m.unit) {
+        product.measurement = m;
+      } else {
+        return res.status(400).json({ success: false, message: 'measurement must be an object { num:number, unit:string }' });
+      }
+    }
+
+    if (origin) product.origin = origin;
+    if (stock || stock === 0) product.stock = stock;
+    if (typeof isFeatured === 'boolean') product.isFeatured = isFeatured;
+
     if (image) {
       const isDataUrl = String(image).startsWith('data:image/');
       const isCloudinaryUrl = /^https?:\/\/res\.cloudinary\.com\//i.test(String(image));
@@ -180,12 +208,12 @@ export const updateProduct = async (req, res) => {
         return res.status(400).json({ success: false, message: 'Invalid image format' });
       }
     }
-        await product.save();
-        res.status(200).json({ success: true, message: "Product updated successfully", product });
-    } catch (error) {
-        console.error("Error updating product:", error);
-        res.status(500).json({ success: false, message: "Internal server error" });
-    }
+    await product.save();
+    res.status(200).json({ success: true, message: "Product updated successfully", product });
+  } catch (error) {
+    console.error("Error updating product:", error);
+    res.status(500).json({ success: false, message: "Internal server error" });
+  }
 }
 
 export const setProductFeatured = async (req, res) => {

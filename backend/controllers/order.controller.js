@@ -15,7 +15,7 @@ export const checkout = async (req, res) => {
         Mindanao: 250
     };
     try {
-        const user = await User.findById(req.user._id, 'cart age orders idcard').populate('cart.item', 'name price measurement image category');
+    const user = await User.findById(req.user._id, 'cart age orders idcard').populate('cart.item', 'name price measurement image meta.category');
         // check stock availability
         if (!user.idcard) {
             return res.status(400).json({ success: false, message: "Please upload a valid ID in your profile to proceed with the order." });
@@ -36,10 +36,11 @@ export const checkout = async (req, res) => {
         }
         // age verification for alcohol products
         const userDetails = await User.findById(req.user._id, 'age');
-        const hasAlcohol = user.cart.some(cartItem => 
-            ['beer', 'wine', 'spirits'].includes(cartItem.item.category) && 
-            req.body.selectedItems.some(selected => selected.cartId === cartItem._id.toString())
-        );
+        const hasAlcohol = user.cart.some(cartItem => {
+            const cat = cartItem?.item?.meta?.category || cartItem?.item?.category;
+            return ['beer', 'wine', 'spirits'].includes(String(cat).toLowerCase()) &&
+                req.body.selectedItems.some(selected => selected.cartId === cartItem._id.toString());
+        });
         if (hasAlcohol && userDetails.age < 18) {
             return res.status(403).json({ success: false, message: "You must be at least 18 years old to purchase alcoholic products." });
         }

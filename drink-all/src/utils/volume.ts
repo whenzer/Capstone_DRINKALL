@@ -36,9 +36,20 @@ export const CATEGORY_SHOT_ML: { [category: string]: number } = {
  * @param category optional product category to choose shot size
  * @param shotMl optional explicit shot ml override
  */
-export function parseMeasurementToMl(input?: string | null, category?: string | null, shotMl?: number): VolumeResult {
-  if (!input || typeof input !== 'string') return { ml: null, shots: null, formatted: null };
-  const s = input.trim().toLowerCase();
+export type MeasurementObject = { num: number; unit: string };
+
+function normalizeToString(input?: string | MeasurementObject | null): string | null {
+  if (!input) return null;
+  if (typeof input === 'string') return input;
+  const { num, unit } = input as MeasurementObject;
+  if (typeof num === 'number' && isFinite(num) && unit) return `${num}${unit}`;
+  return null;
+}
+
+export function parseMeasurementToMl(input?: string | MeasurementObject | null, category?: string | null, shotMl?: number): VolumeResult {
+  const str = normalizeToString(input);
+  if (!str) return { ml: null, shots: null, formatted: null };
+  const s = str.trim().toLowerCase();
 
   // Common patterns: 750ml, 0.75 l, 750 ml, 1.5L, 330 mL, 750-ml (be defensive)
   // Remove weird characters except dot, digits, slash and letters

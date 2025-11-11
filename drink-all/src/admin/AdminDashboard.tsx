@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
+import { normalizeProduct } from '../types/product';
 import '../styles/admin-dashboard.css';
 import '../styles/admin-dashboard-mobile.css';
 import { useNavigate } from 'react-router-dom';
@@ -61,15 +62,12 @@ const AdminDashboard: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [txSearchScope, setTxSearchScope] = useState<'card'|'cod'|'both'>('card');
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const progressRef = useRef<number | null>(null);
   const [infoModal, setInfoModal] = useState<{ title: string; content: string } | null>(null);
 
+  hasLoadedOnce;
   const load = async () => {
     setLoading(true);
     setError(null);
-    // if UI was rendered before, show a determinate progress bar instead of skeleton
-    if (hasLoadedOnce) startProgress();
     try {
       const r = await fetchWithRefresh(`${API_BASE_URL}/api/admin/sales/statistics?startDate=${startDate}&endDate=${endDate}`, { method: 'GET' });
       const data = await r.json().catch(() => ({}));
@@ -85,29 +83,13 @@ const AdminDashboard: React.FC = () => {
   const rp = await fetchWithRefresh(`${API_BASE_URL}/shop/products`, { method: 'GET' });
   const dp = await rp.json().catch(() => ({}));
   // backend returns { success: true, data: products }
-  if (rp.ok && Array.isArray(dp?.data)) setProducts(dp.data);
+  if (rp.ok && Array.isArray(dp?.data)) {
+    const normalized = dp.data.map((p:any) => normalizeProduct(p));
+    setProducts(normalized);
+  }
     } catch (err) {
       setError((err as Error).message || 'Failed to load dashboard');
-    } finally { setLoading(false); stopProgress(); }
-  };
-
-  const startProgress = () => {
-    // start at 10% and increment toward 90% until stopped
-    setProgress(10);
-    if (progressRef.current) window.clearInterval(progressRef.current);
-    progressRef.current = window.setInterval(() => {
-      setProgress(p => {
-        const inc = Math.random() * 6 + 1; // 1-7%
-        return Math.min(90, Math.round((p + inc) * 10) / 10);
-      });
-    }, 350) as unknown as number;
-  };
-
-  const stopProgress = () => {
-    if (progressRef.current) { window.clearInterval(progressRef.current); progressRef.current = null; }
-    setProgress(100);
-    // show completed state briefly then hide
-    setTimeout(() => setProgress(0), 450);
+    } finally { setLoading(false); }
   };
 
   useEffect(() => { load(); }, []);
@@ -265,6 +247,11 @@ const AdminDashboard: React.FC = () => {
   const [expandedUsers, setExpandedUsers] = useState<Record<string, boolean>>({});
   const [expandedCodUsers, setExpandedCodUsers] = useState<Record<string, boolean>>({});
 
+  // Column resize state for Card & COD transaction tables (Excel-style)
+  const [cardColumnWidths, setCardColumnWidths] = useState<Record<string, number>>({});
+  const [codColumnWidths, setCodColumnWidths] = useState<Record<string, number>>({});
+  const resizingColumn = useRef<{ table: 'card' | 'cod'; column: string; startX: number; startWidth: number } | null>(null);
+
   const toggleRefund = (id: string) => {
     setExpandedRefunds(prev => ({ ...prev, [id]: !prev[id] }));
   };
@@ -276,6 +263,40 @@ const AdminDashboard: React.FC = () => {
   const toggleCodUser = (id: string) => {
     setExpandedCodUsers(prev => ({ ...prev, [id]: !prev[id] }));
   };
+
+  // Flex-based column resize handlers (native support for independent resizing)
+  const startColumnResize = (table: 'card' | 'cod', column: string, startX: number, startWidth: number) => {
+    resizingColumn.current = { table, column, startX, startWidth };
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  };
+
+  const onMouseMoveResize = (e: MouseEvent) => {
+    if (!resizingColumn.current) return;
+    const { table, column, startX, startWidth } = resizingColumn.current;
+    const delta = e.clientX - startX;
+    const newWidth = Math.max(100, startWidth + delta); // minimum 100px
+    if (table === 'card') {
+      setCardColumnWidths(prev => ({ ...prev, [column]: newWidth }));
+    } else {
+      setCodColumnWidths(prev => ({ ...prev, [column]: newWidth }));
+    }
+  };
+
+  const onMouseUpResize = () => {
+    resizingColumn.current = null;
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+  };
+
+  useEffect(() => {
+    document.addEventListener('mousemove', onMouseMoveResize);
+    document.addEventListener('mouseup', onMouseUpResize);
+    return () => {
+      document.removeEventListener('mousemove', onMouseMoveResize);
+      document.removeEventListener('mouseup', onMouseUpResize);
+    };
+  }, []);
 
   // Build COD list memo (respect date filters like CSV generation does)
   const codListMemo = useMemo(() => {
@@ -394,7 +415,7 @@ const AdminDashboard: React.FC = () => {
     return (
       <div key={t.id} className="mobile-transaction-card">
         <div className="transaction-card-header">
-          <span className="transaction-id-badge">{t.id.slice(-8)}</span>
+          <span className="transaction-id-badge overflow-tooltip" title={t.id}>{t.id.slice(-8)}</span>
           <span className={`transaction-status-mobile ${statusClass}`}>
             {t.status}
           </span>
@@ -420,7 +441,7 @@ const AdminDashboard: React.FC = () => {
               <FiDollarSign />
               Amount
             </span>
-            <span className="field-value-mobile amount-highlight">
+            <span className="field-value-mobile amount-highlight overflow-tooltip" title={formatPrice(t.amount)}>
               {formatPrice(t.amount)}
             </span>
           </div>
@@ -430,7 +451,7 @@ const AdminDashboard: React.FC = () => {
               <FiTruck />
               Shipping
             </span>
-            <span className="field-value-mobile">
+            <span className="field-value-mobile overflow-tooltip" title={formatPrice(t.shippingFee ?? 0)}>
               {formatPrice(t.shippingFee ?? 0)}
             </span>
           </div>
@@ -440,7 +461,7 @@ const AdminDashboard: React.FC = () => {
               <FiDollarSign />
               Net Amount
             </span>
-            <span className="field-value-mobile" style={{ color: '#11998e', fontWeight: 700 }}>
+            <span className="field-value-mobile overflow-tooltip" style={{ color: '#11998e', fontWeight: 700 }} title={formatPrice(netAmount)}>
               {formatPrice(netAmount)}
             </span>
           </div>
@@ -450,7 +471,7 @@ const AdminDashboard: React.FC = () => {
               <FiUser />
               Customer
             </span>
-            <span className="field-value-mobile" style={{ fontSize: '0.75rem' }}>
+            <span className="field-value-mobile overflow-tooltip" style={{ fontSize: '0.75rem' }} title={String(resolveCustomerId(t) || '—')}>
               {String(resolveCustomerId(t) || '—')}
             </span>
           </div>
@@ -460,7 +481,7 @@ const AdminDashboard: React.FC = () => {
               <FiCreditCard />
               Method
             </span>
-            <span className="field-value-mobile">
+            <span className="field-value-mobile overflow-tooltip" title={t.paymentMethod || '—'}>
               {t.paymentMethod || '—'}
             </span>
           </div>
@@ -471,7 +492,7 @@ const AdminDashboard: React.FC = () => {
                 <FiFileText />
                 Metadata
               </span>
-              <span className="field-value-mobile" style={{ fontSize: '0.75rem' }}>
+              <span className="field-value-mobile overflow-tooltip" style={{ fontSize: '0.75rem' }} title={metadataText(t.metadata) || '—'}>
                 {metadataText(t.metadata) || '—'}
               </span>
             </div>
@@ -575,7 +596,7 @@ const AdminDashboard: React.FC = () => {
     return (
       <div key={c.id} className="mobile-transaction-card">
         <div className="transaction-card-header">
-          <span className="transaction-id-badge">{c.id.slice(-8)}</span>
+          <span className="transaction-id-badge overflow-tooltip" title={c.id}>{c.id.slice(-8)}</span>
           <span className={`transaction-status-mobile ${statusClass}`}>
             {c.status}
           </span>
@@ -601,7 +622,7 @@ const AdminDashboard: React.FC = () => {
               <FiDollarSign />
               Amount
             </span>
-            <span className="field-value-mobile amount-highlight">
+            <span className="field-value-mobile amount-highlight overflow-tooltip" title={formatPrice(c.amount)}>
               {formatPrice(c.amount)}
             </span>
           </div>
@@ -611,7 +632,7 @@ const AdminDashboard: React.FC = () => {
               <FiTruck />
               Shipping
             </span>
-            <span className="field-value-mobile">
+            <span className="field-value-mobile overflow-tooltip" title={formatPrice(c.shippingFee)}>
               {formatPrice(c.shippingFee)}
             </span>
           </div>
@@ -621,7 +642,7 @@ const AdminDashboard: React.FC = () => {
               <FiDollarSign />
               Net Amount
             </span>
-            <span className="field-value-mobile" style={{ color: '#11998e', fontWeight: 700 }}>
+            <span className="field-value-mobile overflow-tooltip" style={{ color: '#11998e', fontWeight: 700 }} title={formatPrice(c.net)}>
               {formatPrice(c.net)}
             </span>
           </div>
@@ -631,7 +652,7 @@ const AdminDashboard: React.FC = () => {
               <FiUser />
               Customer
             </span>
-            <span className="field-value-mobile" style={{ fontSize: '0.75rem' }}>
+            <span className="field-value-mobile overflow-tooltip" style={{ fontSize: '0.75rem' }} title={String(c.customer || '—')}>
               {String(c.customer || '—')}
             </span>
           </div>
@@ -641,7 +662,7 @@ const AdminDashboard: React.FC = () => {
               <FiCreditCard />
               Method
             </span>
-            <span className="field-value-mobile">
+            <span className="field-value-mobile overflow-tooltip" title={c.method || '—'}>
               {c.method || '—'}
             </span>
           </div>
@@ -652,7 +673,7 @@ const AdminDashboard: React.FC = () => {
                 <FiTruck />
                 Tracking
               </span>
-              <span className="field-value-mobile" style={{ fontSize: '0.75rem' }}>
+              <span className="field-value-mobile overflow-tooltip" style={{ fontSize: '0.75rem' }} title={c.tracking}>
                 {c.tracking}
               </span>
             </div>
@@ -664,7 +685,7 @@ const AdminDashboard: React.FC = () => {
                 <FiTruck />
                 Courier
               </span>
-              <span className="field-value-mobile">
+              <span className="field-value-mobile overflow-tooltip" title={c.courier}>
                 {c.courier}
               </span>
             </div>
@@ -760,6 +781,374 @@ const AdminDashboard: React.FC = () => {
     );
   };
 
+  // Flex table renderer for Card transactions
+  const renderFlexCardTable = () => {
+    // Define column configurations with default widths
+    const columns = [
+      { key: 'transaction-id', label: 'Transaction ID', defaultWidth: 230 },
+      { key: 'date-time', label: 'Date & Time', defaultWidth: 200 },
+      { key: 'amount', label: 'Amount Details', defaultWidth: 260 },
+      { key: 'status', label: 'Status', defaultWidth: 150 },
+      { key: 'customer', label: 'Customer', defaultWidth: 250 },
+      { key: 'method', label: 'Payment Method', defaultWidth: 230 },
+      { key: 'metadata', label: 'Metadata', defaultWidth: 400 },
+      { key: 'receipt', label: 'Receipt', defaultWidth: 120 },
+    ];
+
+    return (
+      <div className="flex-table">
+        {/* Header Row */}
+        <div className="flex-table-header">
+          {columns.map((col) => {
+            const width = cardColumnWidths[col.key] || col.defaultWidth;
+            return (
+              <div
+                key={col.key}
+                className="flex-table-header-cell"
+                style={{ width: `${width}px` }}
+              >
+                <span>{col.label}</span>
+                <div
+                  className="column-resize-handle"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    startColumnResize('card', col.key, e.clientX, width);
+                  }}
+                />
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Body Rows */}
+        <div className="flex-table-body">
+          {txPageItems.map((t: any) => (
+            <React.Fragment key={t.id}>
+              <div className="flex-table-row">
+                {/* Transaction ID */}
+                <div className="flex-table-cell transaction-id" style={{ width: `${cardColumnWidths['transaction-id'] || columns[0].defaultWidth}px` }}>
+                  {t.id}
+                </div>
+
+                {/* Date & Time */}
+                <div className="flex-table-cell date-time" style={{ width: `${cardColumnWidths['date-time'] || columns[1].defaultWidth}px` }}>
+                  {renderDateTwoLine(t.createdAt)}
+                </div>
+
+                {/* Amount Details */}
+                <div className="flex-table-cell amount-details" style={{ width: `${cardColumnWidths['amount'] || columns[2].defaultWidth}px` }}>
+                  <div>
+                    <div className="amount-main">{formatPrice(t.amount)}</div>
+                    <div className="amount-breakdown">
+                      <span>Shipping: {formatPrice(t.shippingFee ?? 0)}</span>
+                      <span>Net: {formatPrice(typeof t.netAmount !== 'undefined' ? t.netAmount : ((t.amount || 0) - (t.refundedAmount || 0) - (t.shippingFee || 0)))}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Status */}
+                <div className="flex-table-cell status-cell" style={{ width: `${cardColumnWidths['status'] || columns[3].defaultWidth}px` }}>
+                  {(t.status === 'refunded' || t.status === 'partially_refunded') ? (
+                    <button className="status-button" onClick={() => toggleRefund(t.id)}>
+                      {statusBadge(t.status)}
+                    </button>
+                  ) : (
+                    statusBadge(t.status)
+                  )}
+                </div>
+
+                {/* Customer */}
+                <div className="flex-table-cell customer-cell" style={{ width: `${cardColumnWidths['customer'] || columns[4].defaultWidth}px` }}>
+                  <div className="customer-info">
+                    <div className="customer-id">{String(resolveCustomerId(t) || '—')}</div>
+                    {t.metadata?.orderId && (orders.find(o => String(o._id) === String(t.metadata.orderId) || String(o.slug) === String(t.metadata.orderId))) && (
+                      <button className="details-button" onClick={() => toggleUser(t.id)}>
+                        {expandedUsers[t.id] ? (
+                          <>
+                            <FiEyeOff className="button-icon" />
+                            Hide
+                          </>
+                        ) : (
+                          <>
+                            <FiEye className="button-icon" />
+                            Details
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Payment Method */}
+                <div className="flex-table-cell method-cell" style={{ width: `${cardColumnWidths['method'] || columns[5].defaultWidth}px` }}>
+                  {t.paymentMethod}
+                </div>
+
+                {/* Metadata */}
+                <div className="flex-table-cell metadata-cell" style={{ width: `${cardColumnWidths['metadata'] || columns[6].defaultWidth}px` }}>
+                  {renderMetadata(t.metadata)}
+                </div>
+
+                {/* Receipt */}
+                <div className="flex-table-cell receipt-cell" style={{ width: `${cardColumnWidths['receipt'] || columns[7].defaultWidth}px` }}>
+                  {t.receiptUrl ? (
+                    <a href={t.receiptUrl} target="_blank" rel="noreferrer" className="receipt-link">
+                      <FiDownload className="button-icon" />
+                      View
+                    </a>
+                  ) : (
+                    <span className="no-receipt">—</span>
+                  )}
+                </div>
+              </div>
+
+              {/* Expandable Refund Details */}
+              {(t.status === 'refunded' || t.status === 'partially_refunded') && expandedRefunds[t.id] && (
+                <div className="flex-table-row" style={{ background: 'var(--gray-50)' }}>
+                  <div className="flex-table-cell" style={{ width: '100%', padding: '1rem 1.5rem' }}>
+                    <div className="refund-details">
+                      <div className="refund-info">
+                        <span className="refund-label">Refunded Amount:</span>
+                        <span className="refund-value">{formatPrice(t.refundedAmount)}</span>
+                      </div>
+                      <div className="refund-info">
+                        <span className="refund-label">Net Amount:</span>
+                        <span className="refund-value">{formatPrice(t.netAmount ?? (t.amount - (t.refundedAmount || 0)))}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Expandable User Details */}
+              {expandedUsers[t.id] && (() => {
+                const orderId = t.metadata?.orderId;
+                const ord = orderId ? orders.find(o => String(o._id) === String(orderId) || String(o.slug) === String(orderId)) : null;
+                const user = ord?.user;
+                return (
+                  <div className="flex-table-row" style={{ background: 'var(--gray-50)' }}>
+                    <div className="flex-table-cell" style={{ width: '100%', padding: '1rem 1.5rem' }}>
+                      <div className="user-details">
+                        {user ? (
+                          <div className="user-info-grid">
+                            <div className="user-field">
+                              <span className="field-label">First Name:</span>
+                              <span className="field-value">{user.firstname || '—'}</span>
+                            </div>
+                            <div className="user-field">
+                              <span className="field-label">Middle Name:</span>
+                              <span className="field-value">{user.middlename || '—'}</span>
+                            </div>
+                            <div className="user-field">
+                              <span className="field-label">Last Name:</span>
+                              <span className="field-value">{user.lastname || '—'}</span>
+                            </div>
+                            <div className="user-field">
+                              <span className="field-label">Contact:</span>
+                              <span className="field-value">{user.contact || '—'}</span>
+                            </div>
+                            <div className="user-field">
+                              <span className="field-label">Customer ID:</span>
+                              <span className="field-value">{resolveCustomerId(t) || '—'}</span>
+                            </div>
+                            <div className="user-field full-width">
+                              <span className="field-label">Address:</span>
+                              <span className="field-value">{user.address || '—'}</span>
+                            </div>
+                            <div className="user-field">
+                              <span className="field-label">Age:</span>
+                              <span className="field-value">{user.age ?? '—'}</span>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="no-user-info">No user details available</div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  // Flex table renderer for COD transactions
+  const renderFlexCODTable = () => {
+    // Define column configurations with default widths
+    const columns = [
+      { key: 'order-id', label: 'Order ID', defaultWidth: 250 },
+      { key: 'date-time', label: 'Date & Time', defaultWidth: 165 },
+      { key: 'amount', label: 'Amount Details', defaultWidth: 310 },
+      { key: 'status', label: 'Status', defaultWidth: 225 },
+      { key: 'customer', label: 'Customer', defaultWidth: 275 },
+      { key: 'method', label: 'Payment Method', defaultWidth: 200 },
+      { key: 'tracking', label: 'Tracking', defaultWidth: 255 },
+      { key: 'courier', label: 'Courier', defaultWidth: 160 },
+    ];
+
+    return (
+      <div className="flex-table">
+        {/* Header Row */}
+        <div className="flex-table-header">
+          {columns.map((col) => {
+            const width = codColumnWidths[col.key] || col.defaultWidth;
+            return (
+              <div
+                key={col.key}
+                className="flex-table-header-cell"
+                style={{ width: `${width}px` }}
+              >
+                <span>{col.label}</span>
+                <div
+                  className="column-resize-handle"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    startColumnResize('cod', col.key, e.clientX, width);
+                  }}
+                />
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Body Rows */}
+        <div className="flex-table-body">
+          {codPageItems.map((c: any) => (
+            <React.Fragment key={c.id}>
+              <div className="flex-table-row">
+                {/* Order ID */}
+                <div className="flex-table-cell order-id" style={{ width: `${codColumnWidths['order-id'] || columns[0].defaultWidth}px` }}>
+                  <button className="order-link" onClick={() => navigate(`/admin/orders/${c.id}`)}>
+                    {c.id}
+                  </button>
+                </div>
+
+                {/* Date & Time */}
+                <div className="flex-table-cell date-time" style={{ width: `${codColumnWidths['date-time'] || columns[1].defaultWidth}px` }}>
+                  {renderDateTwoLine(c.date)}
+                </div>
+
+                {/* Amount Details */}
+                <div className="flex-table-cell amount-details" style={{ width: `${codColumnWidths['amount'] || columns[2].defaultWidth}px` }}>
+                  <div>
+                    <div className="amount-main">{formatPrice(c.amount)}</div>
+                    <div className="amount-breakdown">
+                      <span>Shipping: {formatPrice(c.shippingFee)}</span>
+                      <span>Net: {formatPrice(c.net)}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Status */}
+                <div className="flex-table-cell status-cell" style={{ width: `${codColumnWidths['status'] || columns[3].defaultWidth}px` }}>
+                  <span className={`status-badge cod ${c.status?.toLowerCase()}`}>
+                    {c.status}
+                  </span>
+                </div>
+
+                {/* Customer */}
+                <div className="flex-table-cell customer-cell" style={{ width: `${codColumnWidths['customer'] || columns[4].defaultWidth}px` }}>
+                  <div className="customer-info">
+                    <div className="customer-id">{String(c.customer || '—')}</div>
+                    {orders.find(o => String(o._id) === String(c.id)) && (
+                      <button className="details-button" onClick={() => toggleCodUser(c.id)}>
+                        {expandedCodUsers[c.id] ? (
+                          <>
+                            <FiEyeOff className="button-icon" />
+                            Hide
+                          </>
+                        ) : (
+                          <>
+                            <FiEye className="button-icon" />
+                            Details
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Payment Method */}
+                <div className="flex-table-cell method-cell" style={{ width: `${codColumnWidths['method'] || columns[5].defaultWidth}px` }}>
+                  {c.method}
+                </div>
+
+                {/* Tracking */}
+                <div className="flex-table-cell tracking-cell" style={{ width: `${codColumnWidths['tracking'] || columns[6].defaultWidth}px` }}>
+                  {c.tracking ? (
+                    <span className="tracking-number">{c.tracking}</span>
+                  ) : (
+                    <span className="no-tracking">—</span>
+                  )}
+                </div>
+
+                {/* Courier */}
+                <div className="flex-table-cell courier-cell" style={{ width: `${codColumnWidths['courier'] || columns[7].defaultWidth}px` }}>
+                  {c.courier ? (
+                    <span className="courier-name">{c.courier}</span>
+                  ) : (
+                    <span className="no-courier">—</span>
+                  )}
+                </div>
+              </div>
+
+              {/* Expandable User Details */}
+              {expandedCodUsers[c.id] && (() => {
+                const ord = orders.find(o => String(o._id) === String(c.id));
+                const user = ord?.user;
+                return (
+                  <div className="flex-table-row" style={{ background: 'var(--gray-50)' }}>
+                    <div className="flex-table-cell" style={{ width: '100%', padding: '1rem 1.5rem' }}>
+                      <div className="user-details">
+                        {user ? (
+                          <div className="user-info-grid">
+                            <div className="user-field">
+                              <span className="field-label">First Name:</span>
+                              <span className="field-value">{user.firstname || '—'}</span>
+                            </div>
+                            <div className="user-field">
+                              <span className="field-label">Middle Name:</span>
+                              <span className="field-value">{user.middlename || '—'}</span>
+                            </div>
+                            <div className="user-field">
+                              <span className="field-label">Last Name:</span>
+                              <span className="field-value">{user.lastname || '—'}</span>
+                            </div>
+                            <div className="user-field">
+                              <span className="field-label">Contact:</span>
+                              <span className="field-value">{user.contact || '—'}</span>
+                            </div>
+                            <div className="user-field">
+                              <span className="field-label">Customer ID:</span>
+                              <span className="field-value">{c.customer || '—'}</span>
+                            </div>
+                            <div className="user-field full-width">
+                              <span className="field-label">Address:</span>
+                              <span className="field-value">{user.address || '—'}</span>
+                            </div>
+                            <div className="user-field">
+                              <span className="field-label">Age:</span>
+                              <span className="field-value">{user.age ?? '—'}</span>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="no-user-info">No user details available</div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="admin-dashboard">
       {/* Header Section */}
@@ -805,41 +1194,35 @@ const AdminDashboard: React.FC = () => {
       </div>
 
       {loading && (
-        hasLoadedOnce ? (
-          <div className="progress-wrap">
-            <div className="progress-bar" style={{ width: `${progress}%` }} />
+        <div className="admin-loading-skeleton">
+          <div className="kpi-row">
+            <div className="skeleton kpi kpi-skel" />
+            <div className="skeleton kpi kpi-skel" />
+            <div className="skeleton kpi kpi-skel" />
           </div>
-        ) : (
-          <div className="admin-loading-skeleton">
-            <div className="kpi-row">
-              <div className="skeleton kpi kpi-skel" />
-              <div className="skeleton kpi kpi-skel" />
-              <div className="skeleton kpi kpi-skel" />
-            </div>
 
-            <div style={{ display: 'flex', gap: 12 }}>
-              <div style={{ flex: 2 }}>
-                <div className="skeleton chart" />
-              </div>
-              <div style={{ flex: 1 }}>
-                <div className="side-skel">
-                  <div className="skeleton list-item" />
-                  <div className="skeleton list-item" />
-                  <div className="skeleton list-item" />
-                </div>
-              </div>
+          <div style={{ display: 'flex', gap: 12 }}>
+            <div style={{ flex: 2 }}>
+              <div className="skeleton chart" />
             </div>
-
-            <div className="transactions-skel">
-              <div className="skeleton table-skel" style={{ height: 36, marginBottom: 8 }} />
-              <div style={{ display: 'grid', gap: 8 }}>
-                <div className="skeleton row" style={{ height: 14 }} />
-                <div className="skeleton row" style={{ height: 14 }} />
-                <div className="skeleton row" style={{ height: 14 }} />
+            <div style={{ flex: 1 }}>
+              <div className="side-skel">
+                <div className="skeleton list-item" />
+                <div className="skeleton list-item" />
+                <div className="skeleton list-item" />
               </div>
             </div>
           </div>
-        )
+
+          <div className="transactions-skel">
+            <div className="skeleton table-skel" style={{ height: 36, marginBottom: 8 }} />
+            <div style={{ display: 'grid', gap: 8 }}>
+              <div className="skeleton row" style={{ height: 14 }} />
+              <div className="skeleton row" style={{ height: 14 }} />
+              <div className="skeleton row" style={{ height: 14 }} />
+            </div>
+          </div>
+        </div>
       )}
       {error && <div className="error">{error}</div>}
 
@@ -1010,9 +1393,41 @@ const AdminDashboard: React.FC = () => {
                     <MdWarning className="panel-icon" />
                     <h4>Stock Alerts</h4>
                   </div>
-                  {stockAlerts.length > 0 && (
-                    <span className="alert-badge">{stockAlerts.length}</span>
-                  )}
+                  <div className="panel-header-controls">
+                    {stockAlerts.length > 0 && (
+                      <span className="alert-badge">{stockAlerts.length}</span>
+                    )}
+                    <div className="inline-control-group compact">
+                      <label className="inline-control-label" title="Stock Alert Threshold">
+                        <MdWarning className="label-icon" />
+                        <span className="label-text">Threshold</span>
+                      </label>
+                      <input 
+                        type="text" 
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        min="0" 
+                        max="100"
+                        value={stockThreshold} 
+                        onChange={(e) => { 
+                          const input = e.target.value;
+                          // Allow empty string or valid numbers only
+                          if (input === '' || /^\d+$/.test(input)) {
+                            const v = input === '' ? 0 : Math.min(100, Math.max(0, parseInt(input, 10) || 0));
+                            setStockThreshold(v); 
+                            try { localStorage.setItem('admin_stock_threshold', String(v)); } catch {} 
+                          }
+                        }}
+                        onBlur={(e) => {
+                          // Ensure we have a valid number on blur
+                          const v = Math.min(100, Math.max(0, parseInt(e.target.value, 10) || 0));
+                          setStockThreshold(v);
+                          try { localStorage.setItem('admin_stock_threshold', String(v)); } catch {}
+                        }}
+                        className="inline-threshold-input"
+                      />
+                    </div>
+                  </div>
                 </div>
                 <div className="panel-content">
                   {stockAlerts.length === 0 ? (
@@ -1097,42 +1512,6 @@ const AdminDashboard: React.FC = () => {
               </div>
               
               <div className="filter-controls">
-                <div className="control-group">
-                  <label className="control-label">
-                    <MdFilterList className="label-icon" />
-                    Transaction Status
-                  </label>
-                  <select 
-                    value={txFilterStatus} 
-                    onChange={(e) => { setTxFilterStatus(e.target.value); setTxPage(1); }}
-                    className="status-select"
-                  >
-                    <option value="succeeded">Succeeded</option>
-                    <option value="refunded">Refunded</option>
-                    <option value="requires_payment_method">Requires Payment</option>
-                    <option value="canceled">Canceled</option>
-                    <option value="all">All Statuses</option>
-                  </select>
-                </div>
-                
-                <div className="control-group">
-                  <label className="control-label">
-                    <MdWarning className="label-icon" />
-                    Stock Alert Threshold
-                  </label>
-                  <input 
-                    type="number" 
-                    min={0} 
-                    value={stockThreshold} 
-                    onChange={(e) => { 
-                      const v = Number(e.target.value || 0); 
-                      setStockThreshold(v); 
-                      try { localStorage.setItem('admin_stock_threshold', String(v)); } catch {} 
-                    }}
-                    className="threshold-input"
-                  />
-                </div>
-
                 <button className="export-button primary" onClick={() => {
                   const cardRows = (filteredTx || []).map((t:any) => ({
                     type: 'card',
@@ -1265,6 +1644,23 @@ const AdminDashboard: React.FC = () => {
                 </div>
               </div>
               <div className="section-actions">
+                <div className="inline-control-group">
+                  <label className="inline-control-label">
+                    <MdFilterList className="label-icon" />
+                    Status
+                  </label>
+                  <select 
+                    value={txFilterStatus} 
+                    onChange={(e) => { setTxFilterStatus(e.target.value); setTxPage(1); }}
+                    className="inline-status-select"
+                  >
+                    <option value="all">All</option>
+                    <option value="succeeded">Succeeded</option>
+                    <option value="refunded">Refunded</option>
+                    <option value="canceled">Canceled</option>
+                    <option value="requires_payment_method">Requires Payment Method</option>
+                  </select>
+                </div>
                 <button className="export-button secondary" onClick={() => {
                   // Card-only CSV (respecting filteredTx and privacy rules)
                   const rows = (filteredTx || []).map((t:any) => ({ id: t.id, date: t.createdAt, amount: Number(t.amount) || 0, shippingFee: Number(t.shippingFee) || 0, netAmount: (typeof t.netAmount !== 'undefined' && t.netAmount !== null) ? Number(t.netAmount) : ((Number(t.amount) || 0) - (Number(t.refundedAmount) || 0) - (Number(t.shippingFee) || 0)), refundedAmount: Number(t.refundedAmount) || 0, status: t.status, customerId: resolveCustomerId(t) || 'Guest', method: t.paymentMethod, metadata: metadataText(t.metadata), receipt: t.receiptUrl || '' }));
@@ -1298,144 +1694,8 @@ const AdminDashboard: React.FC = () => {
               ) : (
                 <>
                   {/* Desktop Table View */}
-                  <div className="table-wrapper desktop-only">
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>Transaction ID</th>
-                          <th>Date & Time</th>
-                          <th>Amount Details</th>
-                          <th className="status-col">Status</th>
-                          <th>Customer</th>
-                          <th>Payment Method</th>
-                          <th>Metadata</th>
-                          <th>Receipt</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {txPageItems.map((t: any) => (
-                          <React.Fragment key={t.id}>
-                            <tr className="data-row">
-                              <td className="transaction-id">{t.id}</td>
-                              <td className="date-time">{renderDateTwoLine(t.createdAt)}</td>
-                              <td className="amount-details">
-                                <div className="amount-main">{formatPrice(t.amount)}</div>
-                                <div className="amount-breakdown">
-                                  <span>Shipping: {formatPrice(t.shippingFee ?? 0)}</span>
-                                  <span>Net: {formatPrice(typeof t.netAmount !== 'undefined' ? t.netAmount : ((t.amount || 0) - (t.refundedAmount || 0) - (t.shippingFee || 0)))}</span>
-                                </div>
-                              </td>
-                              <td className="status-cell">
-                                {(t.status === 'refunded' || t.status === 'partially_refunded') ? (
-                                  <button className="status-button" onClick={() => toggleRefund(t.id)}>
-                                    {statusBadge(t.status)}
-                                  </button>
-                                ) : (
-                                  statusBadge(t.status)
-                                )}
-                              </td>
-                              <td className="customer-cell">
-                                <div className="customer-info">
-                                  <div className="customer-id">{String(resolveCustomerId(t) || '—')}</div>
-                                  {t.metadata?.orderId && (orders.find(o => String(o._id) === String(t.metadata.orderId) || String(o.slug) === String(t.metadata.orderId))) && (
-                                    <button className="details-button" onClick={() => toggleUser(t.id)}>
-                                      {expandedUsers[t.id] ? (
-                                        <>
-                                          <FiEyeOff className="button-icon" />
-                                          Hide
-                                        </>
-                                      ) : (
-                                        <>
-                                          <FiEye className="button-icon" />
-                                          Details
-                                        </>
-                                      )}
-                                    </button>
-                                  )}
-                                </div>
-                              </td>
-                              <td className="method-cell">{t.paymentMethod}</td>
-                              <td className="metadata-cell">{renderMetadata(t.metadata)}</td>
-                              <td className="receipt-cell">
-                                {t.receiptUrl ? (
-                                  <a href={t.receiptUrl} target="_blank" rel="noreferrer" className="receipt-link">
-                                    <FiDownload className="button-icon" />
-                                    View
-                                  </a>
-                                ) : (
-                                  <span className="no-receipt">—</span>
-                                )}
-                              </td>
-                            </tr>
-                            
-                            {(t.status === 'refunded' || t.status === 'partially_refunded') && expandedRefunds[t.id] && (
-                              <tr className="expandable-row">
-                                <td colSpan={8}>
-                                  <div className="refund-details">
-                                    <div className="refund-info">
-                                      <span className="refund-label">Refunded Amount:</span>
-                                      <span className="refund-value">{formatPrice(t.refundedAmount)}</span>
-                                    </div>
-                                    <div className="refund-info">
-                                      <span className="refund-label">Net Amount:</span>
-                                      <span className="refund-value">{formatPrice(t.netAmount ?? (t.amount - (t.refundedAmount || 0)))}</span>
-                                    </div>
-                                  </div>
-                                </td>
-                              </tr>
-                            )}
-
-                            {expandedUsers[t.id] && (() => {
-                              const orderId = t.metadata?.orderId;
-                              const ord = orderId ? orders.find(o => String(o._id) === String(orderId) || String(o.slug) === String(orderId)) : null;
-                              const user = ord?.user;
-                              return (
-                                <tr className="expandable-row">
-                                  <td colSpan={8}>
-                                    <div className="user-details">
-                                      {user ? (
-                                        <div className="user-info-grid">
-                                          <div className="user-field">
-                                            <span className="field-label">First Name:</span>
-                                            <span className="field-value">{user.firstname || '—'}</span>
-                                          </div>
-                                          <div className="user-field">
-                                            <span className="field-label">Middle Name:</span>
-                                            <span className="field-value">{user.middlename || '—'}</span>
-                                          </div>
-                                          <div className="user-field">
-                                            <span className="field-label">Last Name:</span>
-                                            <span className="field-value">{user.lastname || '—'}</span>
-                                          </div>
-                                          <div className="user-field">
-                                            <span className="field-label">Contact:</span>
-                                            <span className="field-value">{user.contact || '—'}</span>
-                                          </div>
-                                          <div className="user-field">
-                                            <span className="field-label">Customer ID:</span>
-                                            <span className="field-value">{resolveCustomerId(t) || '—'}</span>
-                                          </div>
-                                          <div className="user-field full-width">
-                                            <span className="field-label">Address:</span>
-                                            <span className="field-value">{user.address || '—'}</span>
-                                          </div>
-                                          <div className="user-field">
-                                            <span className="field-label">Age:</span>
-                                            <span className="field-value">{user.age ?? '—'}</span>
-                                          </div>
-                                        </div>
-                                      ) : (
-                                        <div className="no-user-info">No user details available</div>
-                                      )}
-                                    </div>
-                                  </td>
-                                </tr>
-                              );
-                            })()}
-                          </React.Fragment>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div className="table-wrapper desktop-only resizable-table-wrapper">
+                    {renderFlexCardTable()}
                   </div>
                   
                   {/* Mobile Card View */}
@@ -1524,129 +1784,8 @@ const AdminDashboard: React.FC = () => {
               ) : (
                 <>
                   {/* Desktop Table View */}
-                  <div className="table-wrapper desktop-only">
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>Order ID</th>
-                          <th>Date & Time</th>
-                          <th>Amount Details</th>
-                          <th className="status-col">Status</th>
-                          <th>Customer</th>
-                          <th>Payment Method</th>
-                          <th>Tracking</th>
-                          <th>Courier</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {codPageItems.map((c:any) => (
-                          <React.Fragment key={c.id}>
-                            <tr className="data-row">
-                              <td className="order-id">
-                                <button className="order-link" onClick={() => navigate(`/admin/orders/${c.id}`)}>
-                                  {c.id}
-                                </button>
-                              </td>
-                              <td className="date-time">{renderDateTwoLine(c.date)}</td>
-                              <td className="amount-details">
-                                <div className="amount-main">{formatPrice(c.amount)}</div>
-                                <div className="amount-breakdown">
-                                  <span>Shipping: {formatPrice(c.shippingFee)}</span>
-                                  <span>Net: {formatPrice(c.net)}</span>
-                                </div>
-                              </td>
-                              <td className="status-cell">
-                                <span className={`status-badge cod ${c.status?.toLowerCase()}`}>
-                                  {c.status}
-                                </span>
-                              </td>
-                              <td className="customer-cell">
-                                <div className="customer-info">
-                                  <div className="customer-id">{String(c.customer || '—')}</div>
-                                  {orders.find(o => String(o._id) === String(c.id)) && (
-                                    <button className="details-button" onClick={() => toggleCodUser(c.id)}>
-                                      {expandedCodUsers[c.id] ? (
-                                        <>
-                                          <FiEyeOff className="button-icon" />
-                                          Hide
-                                        </>
-                                      ) : (
-                                        <>
-                                          <FiEye className="button-icon" />
-                                          Details
-                                        </>
-                                      )}
-                                    </button>
-                                  )}
-                                </div>
-                              </td>
-                              <td className="method-cell">{c.method}</td>
-                              <td className="tracking-cell">
-                                {c.tracking ? (
-                                  <span className="tracking-number">{c.tracking}</span>
-                                ) : (
-                                  <span className="no-tracking">—</span>
-                                )}
-                              </td>
-                              <td className="courier-cell">
-                                {c.courier ? (
-                                  <span className="courier-name">{c.courier}</span>
-                                ) : (
-                                  <span className="no-courier">—</span>
-                                )}
-                              </td>
-                            </tr>
-                            
-                            {expandedCodUsers[c.id] && (() => {
-                              const ord = orders.find(o => String(o._id) === String(c.id));
-                              const user = ord?.user;
-                              return (
-                                <tr className="expandable-row">
-                                  <td colSpan={8}>
-                                    <div className="user-details">
-                                      {user ? (
-                                        <div className="user-info-grid">
-                                          <div className="user-field">
-                                            <span className="field-label">First Name:</span>
-                                            <span className="field-value">{user.firstname || '—'}</span>
-                                          </div>
-                                          <div className="user-field">
-                                            <span className="field-label">Middle Name:</span>
-                                            <span className="field-value">{user.middlename || '—'}</span>
-                                          </div>
-                                          <div className="user-field">
-                                            <span className="field-label">Last Name:</span>
-                                            <span className="field-value">{user.lastname || '—'}</span>
-                                          </div>
-                                          <div className="user-field">
-                                            <span className="field-label">Contact:</span>
-                                            <span className="field-value">{user.contact || '—'}</span>
-                                          </div>
-                                          <div className="user-field">
-                                            <span className="field-label">Customer ID:</span>
-                                            <span className="field-value">{c.customer || '—'}</span>
-                                          </div>
-                                          <div className="user-field full-width">
-                                            <span className="field-label">Address:</span>
-                                            <span className="field-value">{user.address || '—'}</span>
-                                          </div>
-                                          <div className="user-field">
-                                            <span className="field-label">Age:</span>
-                                            <span className="field-value">{user.age ?? '—'}</span>
-                                          </div>
-                                        </div>
-                                      ) : (
-                                        <div className="no-user-info">No user details available</div>
-                                      )}
-                                    </div>
-                                  </td>
-                                </tr>
-                              );
-                            })()}
-                          </React.Fragment>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div className="table-wrapper desktop-only resizable-table-wrapper">
+                    {renderFlexCODTable()}
                   </div>
                   
                   {/* Mobile Card View */}

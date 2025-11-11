@@ -8,12 +8,20 @@ export interface Product {
   _id: string;
   name: string;
   description?: string;
+  // legacy flat category kept for backward-compat; prefer meta.category
   category?: string;
+  meta?: {
+    category?: string;
+    subcategory?: string;
+    collection?: string;
+    tags?: string[];
+  };
   price: number;
   image?: string;
   stock?: number;
   rating?: number;
-  measurement?: string;
+  // measurement migrated to object; keep string fallback during transition
+  measurement?: string | { num: number; unit: string };
   origin?: string;
 }
 

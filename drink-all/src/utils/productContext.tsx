@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { API_BASE_URL } from './apiService';
+import { normalizeProduct } from '../types/product';
 
 const ProductContext = createContext<any>(null);
 
@@ -14,11 +15,12 @@ export const ProductProvider: React.FC<any> = ({ children }) => {
         const res = await fetch(`${API_BASE_URL}/shop/products`);
         if (!res.ok) return;
         const json = await res.json();
-        const list = Array.isArray(json?.data) ? json.data : Array.isArray(json) ? json : [];
+        const listRaw = Array.isArray(json?.data) ? json.data : Array.isArray(json) ? json : [];
+        const list = listRaw.map((p: any) => normalizeProduct(p));
         if (!alive) return;
         setProducts(list);
         const m: Record<string, any> = {};
-        list.forEach((p: any) => { m[p._id || p.id] = p; });
+        list.forEach((p: any) => { if (p && (p._id || p.id)) m[p._id || p.id] = p; });
         setMap(m);
       } catch (e) { /* ignore */ }
     })();

@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
+import { normalizeProduct } from '../types/product';
 import { useLocation, useParams } from 'react-router-dom';
 
-import '../styles/ProductForm.css';
+// Keep legacy styles for table/mobile list while we transition, and include new luxury redesign
 import '../styles/admin-products.css';
 import '../styles/admin-products-mobile.css';
+import '../styles/admin-products-redesign.css';
 import { 
   MdInventory, 
   MdWarning
@@ -15,355 +17,13 @@ import {
   FiEdit, 
   FiTrash2, 
   FiEye, 
-  FiUploadCloud,
   FiDownload,
   FiInfo
 } from 'react-icons/fi';
-import { RxCross2 } from 'react-icons/rx';
+import ProductModal from './ProductModal';
+import ConfirmModal from './ConfirmModal';
 
-interface ProductModalProps {
-  product?: any | null;
-  onClose: () => void;
-  onSaved?: (product: any) => void;
-}
-
-const ProductModal: React.FC<ProductModalProps> = ({ product = null, onClose, onSaved }) => {
-  const [name, setName] = useState(product?.name || '');
-  const [price, setPrice] = useState<string>(product?.price ? String(product.price) : '');
-  const [stock, setStock] = useState<string>(product?.stock != null ? String(product.stock) : '');
-  const [category, setCategory] = useState(product?.category || '');
-  const [description, setDescription] = useState(product?.description || '');
-  const [image, setImage] = useState(product?.image || '');
-  const [fileName, setFileName] = useState<string | null>(null);
-  const [fileSizeBytes, setFileSizeBytes] = useState<number | null>(null);
-  const [measurement, setMeasurement] = useState(product?.measurement || '');
-  const [origin, setOrigin] = useState(product?.origin || 'local');
-  const [saving, setSaving] = useState(false);
-  const [compressing, setCompressing] = useState(false);
-  const [compressError, setCompressError] = useState<string | null>(null);
-  const [bgError, setBgError] = useState<string | null>(null);
-  const [bgLoading, setBgLoading] = useState<boolean>(false);
-  const [fineEdges, setFineEdges] = useState<boolean>(false);
-  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const [isFeatured, setIsFeatured] = useState<boolean>(!!product?.isFeatured);
-
-  useEffect(() => {
-    setName(product?.name || '');
-    setPrice(product?.price != null ? String(product.price) : '');
-    setStock(product?.stock != null ? String(product.stock) : '');
-    setCategory(product?.category || '');
-    setDescription(product?.description || '');
-    setImage(product?.image || '');
-    setFileName(null);
-    setFileSizeBytes(null);
-    setMeasurement(product?.measurement || '');
-    setOrigin(product?.origin || 'local');
-    setIsFeatured(!!product?.isFeatured);
-  }, [product]);
-
-  const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
-
-  const fileToDataUrl = (file: File) => new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = (e) => reject(e);
-    reader.readAsDataURL(file);
-  });
-
-  async function compressImageFile(file: File, maxBytes: number): Promise<string> {
-    if (file.size <= maxBytes) return fileToDataUrl(file);
-
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const url = URL.createObjectURL(file);
-      const i = new Image();
-      i.crossOrigin = 'Anonymous';
-      i.onload = () => { URL.revokeObjectURL(url); resolve(i); };
-      i.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Failed to load image for compression')); };
-      i.src = url;
-    });
-
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d')!;
-    const origW = img.naturalWidth;
-    const origH = img.naturalHeight;
-
-    let lastDataUrl = '';
-    for (let scale = 1; scale >= 0.1; scale *= 0.85) {
-      const w = Math.max(1, Math.round(origW * scale));
-      const h = Math.max(1, Math.round(origH * scale));
-      canvas.width = w;
-      canvas.height = h;
-      ctx.clearRect(0, 0, w, h);
-      ctx.drawImage(img, 0, 0, w, h);
-
-      for (let q = 0.92; q >= 0.5; q -= 0.07) {
-        const dataUrl = canvas.toDataURL('image/jpeg', q);
-        lastDataUrl = dataUrl;
-        const b64 = dataUrl.split(',')[1] || '';
-        const approxBytes = Math.ceil((b64.length * 3) / 4);
-        if (approxBytes <= maxBytes) return dataUrl;
-      }
-    }
-
-    return lastDataUrl || await fileToDataUrl(file);
-  }
-
-  const submit = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    setFormErrors({});
-    setSubmitError(null);
-
-    const errs: Record<string, string> = {};
-    if (!name.trim()) errs.name = 'Name is required.';
-    if (price && isNaN(Number(price))) errs.price = 'Price must be a number.';
-    if (stock && !/^-?\d+$/.test(stock)) errs.stock = 'Stock must be an integer.';
-    if (!category.trim()) errs.category = 'Category is required.';
-    if (!measurement.trim()) errs.measurement = 'Measurement is required.';
-    if (!description.trim()) errs.description = 'Description is required.';
-  if (!product && (!image || (!image.startsWith('data:image/') && !/^https?:\/\/res\.cloudinary\.com\//i.test(image)))) errs.image = 'Image is required for new products.';
-
-    if (Object.keys(errs).length) { setFormErrors(errs); return; }
-
-    setSaving(true);
-    try {
-  const imageToSend = image.trim();
-
-      if (!product) {
-        const payload: any = {
-          name: name.trim(),
-          price: Number(price) || 0,
-          stock: (stock === '' ? 0 : Number(stock)),
-          category: category.trim(),
-          description: description.trim(),
-          image: imageToSend,
-          measurement: measurement.trim(),
-          origin: origin,
-          isFeatured: isFeatured,
-        };
-
-        const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/createproduct`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data?.message || `Create failed (${res.status})`);
-        if (onSaved) onSaved(data?.product || payload);
-      } else {
-        const updatePayload: any = {};
-        if (name.trim() !== (product.name || '')) updatePayload.name = name.trim();
-        const prodPrice = typeof product.price !== 'undefined' && product.price !== null ? String(product.price) : '';
-        if (price !== prodPrice) updatePayload.price = price === '' ? 0 : Number(price);
-        const prodStock = typeof product.stock !== 'undefined' && product.stock !== null ? String(product.stock) : '';
-        if (stock !== prodStock) updatePayload.stock = stock === '' ? 0 : Number(stock);
-        if (category.trim() !== (product.category || '')) updatePayload.category = category.trim();
-        if (description.trim() !== (product.description || '')) updatePayload.description = description.trim();
-        if (measurement.trim() !== (product.measurement || '')) updatePayload.measurement = measurement.trim();
-        if (origin !== (product.origin || 'local')) updatePayload.origin = origin;
-  if (Boolean(isFeatured) !== Boolean(product.isFeatured)) updatePayload.isFeatured = isFeatured;
-        if (fileName) { updatePayload.image = imageToSend; }
-        if (Object.keys(updatePayload).length === 0) { onClose(); return; }
-
-        const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/product/update/${product._id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updatePayload) });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data?.message || `Update failed (${res.status})`);
-        if (onSaved) onSaved(data?.product || Object.assign({}, product, updatePayload));
-      }
-      onClose();
-    } catch (err) {
-      const m = (err as Error).message || 'Save failed';
-      setSubmitError(m);
-    } finally { setSaving(false); }
-  };
-
-  return (
-    <div className="pf-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="pf-modal-card" role="dialog" aria-modal="true">
-        <div className="pf-modal-header">
-          <h3 className="pf-modal-title">{product ? 'Edit Product' : 'Create Product'}</h3>
-          <button type="button" className="pf-modal-close" aria-label="Close" onClick={onClose}>
-            <RxCross2 size={18} />
-          </button>
-        </div>
-        <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
-          <div className="pf-form">
-          {submitError && <div className="pf-form-error" role="alert">{submitError}</div>}
-
-          <div className="pf-section">
-            <div className="pf-section-title">Basic Info</div>
-            <div className="pf-form-grid">
-              <div className="pf-form-control">
-                <label className="pf-label">Name</label>
-                <input className="pf-input" type="text" placeholder="Product Name" value={name} onChange={(e) => setName(e.target.value)} />
-                {formErrors.name && <div className="pf-form-error">{formErrors.name}</div>}
-              </div>
-              <div className="pf-form-control">
-                <label className="pf-label">Price (PHP)</label>
-                <div className="pf-input-prefix-wrapper">
-                  <span className="pf-input-prefix">₱</span>
-                  <input className="pf-input pf-input--with-prefix" type="number" step="0.01" min="0" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0.00" />
-                </div>
-                {formErrors.price && <div className="pf-form-error">{formErrors.price}</div>}
-              </div>
-              <div className="pf-form-control">
-                <label className="pf-label">Category</label>
-                <select className="pf-select" value={category} onChange={(e) => setCategory(e.target.value)}>
-                  <option value="">Choose category</option>
-                  <option value="beer">beer</option>
-                  <option value="wine">wine</option>
-                  <option value="spirits">spirits</option>
-                  <option value="non-alcoholic">non-alcoholic</option>
-                </select>
-                {formErrors.category && <div className="pf-form-error">{formErrors.category}</div>}
-              </div>
-              <div className="pf-form-control">
-                <label className="pf-label">Stock</label>
-                <input className="pf-input" type="number" min="0" step="1" value={stock} onChange={(e) => setStock(e.target.value)} placeholder="Leave blank for unset" />
-                {formErrors.stock && <div className="pf-form-error">{formErrors.stock}</div>}
-              </div>
-            </div>
-          </div>
-
-          <div className="pf-section">
-            <div className="pf-section-title">Details</div>
-            <div className="pf-form-grid">
-              <div className="pf-form-control">
-                <label className="pf-label">Measurement</label>
-                <input className="pf-input" type="text" value={measurement} onChange={(e) => setMeasurement(e.target.value)} placeholder="e.g. 330ml, 750ml" />
-                {formErrors.measurement && <div className="pf-form-error">{formErrors.measurement}</div>}
-              </div>
-              <div className="pf-form-control">
-                <label className="pf-label">Featured on Landing</label>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                  <input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} />
-                  <span>Show in Featured Products</span>
-                </label>
-              </div>
-              <div className="pf-form-control">
-                <label className="pf-label">Origin</label>
-                <select className="pf-select" value={origin} onChange={(e) => setOrigin(e.target.value)}>
-                  <option value="local">local</option>
-                  <option value="imported">imported</option>
-                </select>
-              </div>
-              <div className="pf-form-control pf-form-control--full">
-                <label className="pf-label">Description</label>
-                <textarea className="pf-textarea" value={description} onChange={(e) => setDescription(e.target.value)} rows={4} />
-                {formErrors.description && <div className="pf-form-error">{formErrors.description}</div>}
-              </div>
-            </div>
-          </div>
-
-          <div className="pf-section">
-            <div className="pf-section-title">Media</div>
-            <div className="pf-form-grid">
-              <div className="pf-form-control pf-form-control--full">
-                <label className="pf-label">Image (upload required)</label>
-                <div className="pf-image-upload">
-                  <div>
-                    <input id="pf-image-input" type="file" accept="image/*" hidden onChange={async (ev) => {
-                      const f = (ev.target as HTMLInputElement).files && (ev.target as HTMLInputElement).files![0];
-                      if (!f) return;
-                      setFileName(f.name);
-                      setFileSizeBytes(f.size);
-                      try {
-                        setCompressError(null);
-                        if (f.size > MAX_UPLOAD_BYTES) {
-                          setCompressing(true);
-                          const compressed = await compressImageFile(f, MAX_UPLOAD_BYTES);
-                          setImage(compressed);
-                          setCompressing(false);
-                        } else {
-                          const data = await fileToDataUrl(f);
-                          setImage(data);
-                        }
-                      } catch (err) {
-                        setCompressing(false);
-                        setCompressError('Failed to process image file. Please try a different file.');
-                      }
-                    }} />
-                    <label htmlFor="pf-image-input" className="pf-upload-box" role="button">
-                      <FiUploadCloud size={20} />
-                      <div>
-                        <div className="pf-upload-title">{image ? 'Click to change image' : 'Click to upload'}</div>
-                        <div className="pf-upload-hint">PNG, JPG up to 5MB</div>
-                      </div>
-                    </label>
-                    {fileName && (
-                      <div className="pf-file-meta">
-                        <span>{fileName} {fileSizeBytes ? `· ${(fileSizeBytes/1024).toFixed(1)} KB` : ''}</span>
-                        {compressing && <span className="pf-spinner-small" aria-hidden="true" />}
-                      </div>
-                    )}
-                    {fileSizeBytes && fileSizeBytes > 1024 * 500 && <div className="pf-file-warning">File may be large — consider optimizing images for web (≤ 500KB).</div>}
-                    {compressError && <div className="pf-form-error" role="alert">{compressError}</div>}
-                    {bgError && <div className="pf-form-error" role="alert">{bgError}</div>}
-                    {formErrors.image && <div className="pf-form-error">{formErrors.image}</div>}
-                  </div>
-                  <div>
-                    {image ? (
-                      <div className="pf-image-preview-wrap">
-                        <img
-                          src={image}
-                          alt="preview"
-                          className="pf-image-preview"
-                          onLoad={() => { setBgError(null); }}
-                          onError={() => {
-                            setBgError('Preview not ready yet. If you just removed the background, wait a few seconds and try again.');
-                          }}
-                        />
-                      </div>
-                    ) : (
-                      <div className="pf-upload-hint">No image selected</div>
-                    )}
-                  </div>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8 }}>
-                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <input type="checkbox" checked={fineEdges} onChange={(e) => setFineEdges(e.target.checked)} />
-                    <span>Preserve fine edges</span>
-                  </label>
-                  <button type="button" className="btn-small" disabled={!image || bgLoading} onClick={async () => {
-                    setBgError(null);
-                    if (!image) return;
-                    try {
-                      setBgLoading(true);
-                      const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/remove-background`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ image, fineEdges })
-                      });
-                      const data = await res.json().catch(() => ({}));
-                      if (!res.ok || !data?.success) throw new Error(data?.message || `Background removal failed (${res.status})`);
-                      if (typeof data?.url === 'string') {
-                        setImage(data.url);
-                        setFileName((prev) => prev || 'cloudinary-url');
-                      } else {
-                        throw new Error('Invalid response from background removal');
-                      }
-                    } catch (err: any) {
-                      const msg = err?.message || 'Background removal failed. Please try again.';
-                      setBgError(msg);
-                    } finally {
-                      setBgLoading(false);
-                    }
-                  }}>
-                    {bgLoading ? 'Removing…' : 'Remove background'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-          </div>
-
-          <div className="pf-modal-footer">
-            <button type="button" className="button-ghost" onClick={onClose} disabled={saving}>Cancel</button>
-            <button type="submit" className="btn-primary" disabled={saving}>
-              {saving ? 'Saving…' : (product ? 'Save changes' : (<span style={{display:'inline-flex', alignItems:'center', gap: 6}}><FiPlus /><span>Create product</span></span>))}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-};
+// Removed inline primitive ProductModal implementation in favor of the new reusable admin modal
 
 interface InfoModalProps {
   title: string;
@@ -400,6 +60,7 @@ const AdminProducts: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<any | null>(null);
   const [showCreate, setShowCreate] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<{ isOpen: boolean; id?: string; name?: string }>({ isOpen: false });
   const [filterLowStock, setFilterLowStock] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [infoModal, setInfoModal] = useState<{ title: string; content: string } | null>(null);
@@ -412,8 +73,10 @@ const AdminProducts: React.FC = () => {
       setError(null);
       const res = await fetchWithRefresh(`${API_BASE_URL}/shop/products`, { method: 'GET' });
       if (!res.ok) throw new Error(`Failed to load products: ${res.status}`);
-      const data = await res.json();
-      setProducts(Array.isArray(data?.products) ? data.products : (Array.isArray(data?.data) ? data.data : []));
+  const data = await res.json();
+  const rawList = Array.isArray(data?.products) ? data.products : (Array.isArray(data?.data) ? data.data : []);
+  const norm = rawList.map((p:any) => normalizeProduct(p));
+  setProducts(norm);
     } catch (err: any) {
       console.error('load products error', err);
       setError(err?.message || 'Failed to load products');
@@ -431,6 +94,18 @@ const AdminProducts: React.FC = () => {
       if (p) setEditing(p);
     }
   }, [location.state, products]);
+
+  // Provide subcategory suggestions to the admin ProductModal via a global for its datalist
+  useEffect(() => {
+    try {
+      const set = new Set<string>();
+      (products || []).forEach((p: any) => {
+        const sub = String(p?.meta?.subcategory || '').trim();
+        if (sub) set.add(sub);
+      });
+      (window as any).__adprProductsForSub = Array.from(set).sort((a, b) => a.localeCompare(b));
+    } catch {}
+  }, [products]);
 
   useEffect(() => { setCurrentPage(1); }, [searchQuery, filterLowStock, products]);
 
@@ -460,14 +135,17 @@ const AdminProducts: React.FC = () => {
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const pageProducts = pageCount > 1 ? filteredProducts.slice(startIndex, startIndex + ITEMS_PER_PAGE) : filteredProducts;
 
-  const onDelete = async (id: string) => {
-    if (!window.confirm('Delete this product?')) return;
+  const confirmAndDelete = async () => {
+    const id = confirmDelete.id;
+    if (!id) { setConfirmDelete({ isOpen: false }); return; }
     try {
       const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/product/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error(`Failed to delete: ${res.status}`);
+      setConfirmDelete({ isOpen: false });
       await load();
     } catch (err) {
       console.error('delete product error', err);
+      setConfirmDelete({ isOpen: false });
       alert('Failed to delete product');
     }
   };
@@ -475,7 +153,7 @@ const AdminProducts: React.FC = () => {
   return (
     <div className="adpr-panel">
       {/* Header Section */}
-      <div className="adpr-panel-header">
+      <div className="adpr-header">
         <div>
           <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <MdInventory />
@@ -490,11 +168,11 @@ const AdminProducts: React.FC = () => {
             const header = ['id','name','stock','price'];
             const rowStrings = rows.map((r: any) => header.map((h: string) => `"${String((r as any)[h] ?? '').replace(/\"/g,'\"\"')}"`).join(','));
             const csv = [header.join(',')].concat(rowStrings).join('\n'); const blob = new Blob([csv], { type: 'text/csv' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `low_stock_products.csv`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
-          }}>
+                  }}>
             <FiDownload />
             Export Low Stock CSV
           </button>
-          <button className="adpr-btn-primary" onClick={() => setShowCreate(true)}>
+          <button className="adpr-btn-create" onClick={() => setShowCreate(true)}>
             <FiPlus />
             Create Product
           </button>
@@ -615,7 +293,7 @@ const AdminProducts: React.FC = () => {
                     color: 'var(--gray-700)',
                     textTransform: 'capitalize'
                   }}>
-                    {p.category || 'Uncategorized'}
+                    {p.meta?.category || p.category || 'Uncategorized'}
                   </span>
                 </td>
                 <td>
@@ -679,7 +357,7 @@ const AdminProducts: React.FC = () => {
                     </button>
                     <button 
                       className="btn-danger" 
-                      onClick={() => onDelete(p._id)}
+                      onClick={() => setConfirmDelete({ isOpen: true, id: p._id, name: p.name })}
                     >
                       <FiTrash2 />
                       Delete
@@ -711,7 +389,7 @@ const AdminProducts: React.FC = () => {
                 <div className="adpr-mobile-card-id">ID: {p._id}</div>
                 <div className="adpr-mobile-card-badges">
                   <span className="adpr-mobile-badge adpr-mobile-badge--category">
-                    {p.category || 'Uncategorized'}
+                    {p.meta?.category || p.category || 'Uncategorized'}
                   </span>
                   <span className={`adpr-mobile-badge adpr-mobile-badge--status ${typeof p.stock === 'number' && p.stock <= 5 ? 'low-stock' : ''}`}>
                     {typeof p.stock === 'number' && p.stock <= 5 ? 'Low Stock' : 'In Stock'}
@@ -761,7 +439,7 @@ const AdminProducts: React.FC = () => {
               </button>
               <button 
                 className="btn-danger" 
-                onClick={() => onDelete(p._id)}
+                onClick={() => setConfirmDelete({ isOpen: true, id: p._id, name: p.name })}
               >
                 <FiTrash2 />
                 Delete
@@ -774,17 +452,22 @@ const AdminProducts: React.FC = () => {
       {/* Pagination */}
       {pageCount > 1 && (
         <div className="adpr-pagination">
-          <button 
-            onClick={() => setCurrentPage(p => Math.max(1, p - 1))} 
+          <button
+            className="adpr-pagination-btn"
+            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
             disabled={currentPage === 1}
           >
             Previous
           </button>
           <div className="adpr-pagination-info">
-            Page {currentPage} of {pageCount}
+            <span className="adpr-pagination-text">Page</span>
+            <span className="adpr-pagination-current">{currentPage}</span>
+            <span className="adpr-pagination-separator">of</span>
+            <span className="adpr-pagination-total">{pageCount}</span>
           </div>
-          <button 
-            onClick={() => setCurrentPage(p => Math.min(pageCount, p + 1))} 
+          <button
+            className="adpr-pagination-btn"
+            onClick={() => setCurrentPage(p => Math.min(pageCount, p + 1))}
             disabled={currentPage === pageCount}
           >
             Next
@@ -794,23 +477,23 @@ const AdminProducts: React.FC = () => {
 
       {/* Modals */}
       {showCreate && (
-        <ProductModal 
-          onClose={() => setShowCreate(false)} 
-          onSaved={async () => { 
-            setShowCreate(false); 
-            await load(); 
-          }} 
+        <ProductModal
+          onClose={() => setShowCreate(false)}
+          onSaved={async () => {
+            setShowCreate(false);
+            await load();
+          }}
         />
       )}
 
       {editing && (
-        <ProductModal 
-          product={editing} 
-          onClose={() => setEditing(null)} 
-          onSaved={async () => { 
-            setEditing(null); 
-            await load(); 
-          }} 
+        <ProductModal
+          product={editing}
+          onClose={() => setEditing(null)}
+          onSaved={async () => {
+            setEditing(null);
+            await load();
+          }}
         />
       )}
 
@@ -821,6 +504,18 @@ const AdminProducts: React.FC = () => {
           onClose={() => setInfoModal(null)}
         />
       )}
+
+      {/* Confirm Delete Modal */}
+      <ConfirmModal
+        isOpen={confirmDelete.isOpen}
+        title="Delete product"
+        message={`Are you sure you want to delete "${confirmDelete.name || ''}"? This action cannot be undone.`}
+        onConfirm={confirmAndDelete}
+        onCancel={() => setConfirmDelete({ isOpen: false })}
+        icon={<FiTrash2 />}
+        confirmText="Delete"
+        cancelText="Cancel"
+      />
     </div>
   );
 };

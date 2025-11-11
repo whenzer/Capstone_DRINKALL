@@ -17,6 +17,7 @@ import { API_BASE_URL } from '../utils/apiService';
 import { getMaybeStale, setCached } from '../utils/cache';
 import { useProducts } from '../utils/productContext';
 import { useCart } from '../utils/cartContext';
+import { normalizeProduct } from '../types/product';
 import '../styles/shop.css';
 // Reuse product card visuals/animations from landing page for consistency
 import '../styles/landingPage.css';
@@ -25,12 +26,14 @@ interface Product {
   _id: string;
   name: string;
   description: string;
-  category: 'beer' | 'wine' | 'spirits' | 'non-alcoholic';
+  // legacy flat category retained for transition
+  category?: 'beer' | 'wine' | 'spirits' | 'non-alcoholic';
+  meta?: { category?: 'beer' | 'wine' | 'spirits' | 'non-alcoholic'; subcategory?: string; collection?: string; tags?: string[] };
   price: number;
   image: string;
   stock?: number;
   rating?: number; // 0-5
-  measurement: string; // e.g. 750ml
+  measurement: string | { num: number; unit: string }; // e.g. 750ml or structured
   origin: 'local' | 'imported';
   variants?: string[]; // optional variants if applicable
 }
@@ -84,7 +87,7 @@ const ShopPage: React.FC = () => {
   // Derived data
   const categories = useMemo(() => {
     const set = new Set<string>();
-    products.forEach((p) => set.add(p.category));
+    products.forEach((p) => set.add((p.meta?.category || p.category) as string));
     return Array.from(set);
   }, [products]);
 
@@ -97,7 +100,7 @@ const ShopPage: React.FC = () => {
   useEffect(() => {
     let alive = true;
 
-  const SHOP_CACHE_KEY = 'shop_products_v1';
+  const SHOP_CACHE_KEY = 'shop_products_v2';
     const SHOP_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
     const load = async () => {
@@ -105,13 +108,16 @@ const ShopPage: React.FC = () => {
       if (ctxProducts && ctxProducts.length > 0) {
         // ProductProvider already populated products
         if (alive) {
-          setProducts(ctxProducts as Product[]);
+          // Provider already normalizes, but normalize defensively
+          const normalized = (ctxProducts as Product[]).map((p:any) => normalizeProduct(p)) as unknown as Product[];
+          setProducts(normalized);
           setIsLoading(false);
         }
         return;
       }
       if (cached && alive) {
-        setProducts(cached);
+        const normalized = (cached as any[]).map((p:any) => normalizeProduct(p)) as unknown as Product[];
+        setProducts(normalized);
         setIsLoading(false); // Instant display from cache
       } else {
         setIsLoading(true);
@@ -124,9 +130,10 @@ const ShopPage: React.FC = () => {
           headers: { Accept: 'application/json' }
         });
         if (!res.ok) throw new Error(`Failed to load products (${res.status})`);
-        const data = await res.json();
-        const list: Product[] = Array.isArray(data?.data) ? data.data : [];
-        if (alive) setProducts(list);
+  const data = await res.json();
+  const listRaw: any[] = Array.isArray(data?.data) ? data.data : [];
+  const list: Product[] = listRaw.map((p:any) => normalizeProduct(p)) as unknown as Product[];
+  if (alive) setProducts(list);
         // Update cache for fast subsequent loads
         setCached<Product[]>(SHOP_CACHE_KEY, list, SHOP_CACHE_TTL_MS);
       } catch (err) {
@@ -213,7 +220,7 @@ const ShopPage: React.FC = () => {
     }
     // Category filter
     if (selectedCategories.length > 0) {
-      list = list.filter((p) => selectedCategories.includes(p.category));
+      list = list.filter((p) => selectedCategories.includes((p.meta?.category || p.category) as string));
     }
     // Origin filter
     if (selectedOrigins.length > 0) {
@@ -703,7 +710,7 @@ const ShopPage: React.FC = () => {
                   variants={stagger}
                 >
                   {paginatedProducts.map((p) => {
-                    const vol = parseMeasurementToMl(p.measurement, p.category);
+                    const vol = parseMeasurementToMl(p.measurement as any, (p.meta?.category || p.category) as string);
                     const shotsLabel = vol.shots ? `≈ ${vol.shots} shot${vol.shots > 1 ? 's' : ''}` : null;
                     const isOutOfStock = typeof p.stock === 'number' ? p.stock <= 0 : false;
                     return (
@@ -740,10 +747,10 @@ const ShopPage: React.FC = () => {
                       <div className="product-info shop-product-info">
                         <h3 className="product-name shop-product-name">{p.name}</h3>
                         <div className="shop-product-meta">
-                          <span className="shop-chip">{p.measurement}</span>
+                          <span className="shop-chip">{typeof p.measurement === 'string' ? p.measurement : `${(p.measurement as any).num}${(p.measurement as any).unit}`}</span>
                           {shotsLabel && <span className="shop-chip">{shotsLabel}</span>}
                           <span className="shop-chip">{p.origin === 'imported' ? 'Imported' : 'Local'}</span>
-                          <span className="shop-chip">{p.category}</span>
+                          <span className="shop-chip">{p.meta?.category || p.category}</span>
                         </div>
                         {/* Ratings display */}
                         <div className="shop-product-rating" aria-label={`Rating ${p.rating || 0} out of 5`}>

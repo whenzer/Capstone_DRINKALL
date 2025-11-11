@@ -7,6 +7,7 @@ import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
 import { useCart } from '../utils/cartContext';
 import type { BackendCartItem, Product } from '../utils/cartContext';
+import { formatMeasurement } from '../types/product';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
@@ -565,9 +566,9 @@ const CheckoutPage: React.FC = () => {
                         <div className="checkout-item-info">
                           <h3 className="checkout-item-name">{p?.name || 'Product'}</h3>
                           <div className="checkout-item-meta">
-                            {p?.measurement && <span className="checkout-chip">{p.measurement}</span>}
+                            {p?.measurement && <span className="checkout-chip">{formatMeasurement(p.measurement as any)}</span>}
                             {p?.origin && <span className="checkout-chip">{p.origin === 'imported' ? 'Imported' : 'Local'}</span>}
-                            {p?.category && <span className="checkout-chip">{p.category}</span>}
+                            {(p as any)?.meta?.category && <span className="checkout-chip">{(p as any).meta.category}</span>}
                           </div>
                           <div className="checkout-item-pricing">
                             <span className="price">₱{(p?.price || 0).toFixed(2)}</span>

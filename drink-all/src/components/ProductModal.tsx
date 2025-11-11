@@ -160,10 +160,10 @@ const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = 
                 {product.measurement && (
                   <span 
                     className="shop-chip shop-chip-clickable"
-                    title={product.measurement}
-                    onClick={() => setInfoModal({ title: 'Measurement', content: product.measurement })}
+                    title={typeof product.measurement === 'string' ? product.measurement : `${product.measurement.num}${product.measurement.unit}`}
+                    onClick={() => setInfoModal({ title: 'Measurement', content: typeof product.measurement === 'string' ? product.measurement : `${product.measurement.num}${product.measurement.unit}` })}
                   >
-                    {product.measurement}
+                    {typeof product.measurement === 'string' ? product.measurement : `${product.measurement.num}${product.measurement.unit}`}
                   </span>
                 )}
                 {product.origin && (
@@ -175,17 +175,17 @@ const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = 
                     {product.origin === 'imported' ? 'Imported' : 'Local'}
                   </span>
                 )}
-                {product.category && (
+                {(product.meta?.category || product.category) && (
                   <span 
                     className="shop-chip shop-chip-clickable"
-                    title={product.category}
-                    onClick={() => setInfoModal({ title: 'Category', content: product.category })}
+                    title={product.meta?.category || product.category}
+                    onClick={() => setInfoModal({ title: 'Category', content: product.meta?.category || product.category })}
                   >
-                    {product.category}
+                    {product.meta?.category || product.category}
                   </span>
                 )}
                 {(() => {
-                  const volumeData = parseMeasurementToMl(product.measurement, product.category);
+                  const volumeData = parseMeasurementToMl(product.measurement as any, (product.meta?.category || product.category));
                   if (volumeData.shots && volumeData.shots > 0) {
                     return (
                       <span 

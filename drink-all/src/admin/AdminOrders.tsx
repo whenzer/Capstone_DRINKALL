@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import AdminOrderModal from './AdminOrderModal';
 import ShipModal from './ShipModal';
@@ -83,9 +83,6 @@ const AdminOrders: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [startDate, setStartDate] = useState<string>(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0,10));
   const [endDate, setEndDate] = useState<string>(() => new Date().toISOString().slice(0,10));
-  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const progressRef = useRef<number | null>(null);
 
   // KPIs
   const ordersInRange = useMemo(() => {
@@ -108,23 +105,6 @@ const AdminOrders: React.FC = () => {
   const avgOrderValue = ordersInRange.reduce((s, o) => s + (Number(o.totalAmount) || 0), 0) / Math.max(1, ordersInRange.length);
   const totalRevenue = ordersInRange.reduce((s, o) => s + (Number(o.totalAmount) || 0), 0);
 
-  const startProgress = () => {
-    setProgress(10);
-    if (progressRef.current) window.clearInterval(progressRef.current);
-    progressRef.current = window.setInterval(() => {
-      setProgress(p => {
-        const inc = Math.random() * 6 + 1;
-        return Math.min(90, Math.round((p + inc) * 10) / 10);
-      });
-    }, 350) as unknown as number;
-  };
-
-  const stopProgress = () => {
-    if (progressRef.current) { window.clearInterval(progressRef.current); progressRef.current = null; }
-    setProgress(100);
-    setTimeout(() => setProgress(0), 450);
-  };
-
   useEffect(() => {
     (async () => {
       setLoading(true);
@@ -133,7 +113,6 @@ const AdminOrders: React.FC = () => {
         if (!res.ok) throw new Error(`Failed to load orders (${res.status})`);
         const data = await res.json();
         setOrders(Array.isArray(data?.orders) ? data.orders : []);
-        setHasLoadedOnce(true);
       } catch (err) {
         setError((err as Error).message || 'Failed to load orders');
       } finally {
@@ -276,7 +255,6 @@ const AdminOrders: React.FC = () => {
 
   const confirmReevaluate = async () => {
     setReevaluateConfirm(false);
-    if (hasLoadedOnce) startProgress();
     setLoading(true);
     try {
       const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/reevaluate-orders`, { method: 'POST' });
@@ -291,7 +269,6 @@ const AdminOrders: React.FC = () => {
       showToast((err as Error).message || 'Failed to re-evaluate orders');
     } finally {
       setLoading(false);
-      stopProgress();
     }
   };
 
@@ -313,7 +290,6 @@ const AdminOrders: React.FC = () => {
             Re-evaluate
           </button>
           <button className="ador-btn-small" onClick={async () => { 
-            if (hasLoadedOnce) startProgress();
             setLoading(true); 
             try { 
               const r = await fetchWithRefresh(`${API_BASE_URL}/api/admin/orders`, { method: 'GET' }); 
@@ -321,7 +297,6 @@ const AdminOrders: React.FC = () => {
               setOrders(Array.isArray(d?.orders) ? d.orders : orders); 
             } catch {} finally { 
               setLoading(false); 
-              stopProgress();
             } 
           }}>
             <FiRefreshCw />
@@ -330,20 +305,22 @@ const AdminOrders: React.FC = () => {
         </div>
       </div>
 
-      {/* Progress Bar */}
-      {loading && hasLoadedOnce && progress > 0 && (
-        <div className="progress-wrap">
-          <div className="progress-bar" style={{ width: `${progress}%` }} />
-        </div>
-      )}
-
-      {loading && !hasLoadedOnce && (
-        <div className="ador-loading">
-          <div className="ador-loading-spinner">
-            <MdShoppingBag className="ador-loading-icon" />
+      {loading && (
+        <div className="ador-loading-skeleton">
+          {/* KPI Skeleton */}
+          <div className="ador-kpis">
+            <div className="skeleton kpi kpi-skel" />
+            <div className="skeleton kpi kpi-skel" />
+            <div className="skeleton kpi kpi-skel" />
+            <div className="skeleton kpi kpi-skel" />
           </div>
-          <div className="ador-loading-text">Loading orders...</div>
-          <div className="ador-loading-subtext">Please wait while we fetch your data</div>
+
+          {/* Orders Grid Skeleton */}
+          <div className="ador-orders-grid">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="skeleton order-card" />
+            ))}
+          </div>
         </div>
       )}
       {error && <div className="ador-error">{error}</div>}
@@ -424,8 +401,8 @@ const AdminOrders: React.FC = () => {
                   const unitPrice = Number(it.price) || 0;
                   itemsTotal += unitPrice * qty;
                   const measurement = it.productId?.measurement || it.measurement || '';
-                  const category = (it.productId?.category || '').toLowerCase();
-                  const vol = parseMeasurementToMl(measurement, category || null);
+                  const category = ((it.productId?.meta?.category || it.productId?.category || '') as string).toLowerCase();
+                  const vol = parseMeasurementToMl(measurement as any, category || null);
                   if (vol.ml) {
                     const liters = vol.ml / 1000;
                     const density = CATEGORY_DENSITY[category] ?? 1.0;
@@ -655,10 +632,10 @@ const AdminOrders: React.FC = () => {
                             </div>
                             <div 
                               className="ador-card-item-category ador-clickable"
-                              title={it.productId?.category || 'Uncategorized'}
-                              onClick={(e) => { e.stopPropagation(); setInfoModal({ title: 'Category', content: it.productId?.category || 'Uncategorized' }); }}
+                              title={(it.productId?.meta?.category || it.productId?.category || 'Uncategorized')}
+                              onClick={(e) => { e.stopPropagation(); setInfoModal({ title: 'Category', content: (it.productId?.meta?.category || it.productId?.category || 'Uncategorized') }); }}
                             >
-                              {it.productId?.category || 'Uncategorized'}
+                              {it.productId?.meta?.category || it.productId?.category || 'Uncategorized'}
                             </div>
                             <div 
                               className="ador-card-item-quantity ador-clickable"

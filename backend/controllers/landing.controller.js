@@ -122,7 +122,7 @@ export const getLandingData = async (req, res) => {
     const categoryProducts = {};
     for (const category of categories) {
         const products = await Product.aggregate([
-            { $match: { category } },
+            { $match: { 'meta.category': category } },
             { $sample: { size: 5 } }
         ]);
         categoryProducts[category] = products;

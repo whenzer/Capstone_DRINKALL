@@ -389,8 +389,13 @@ backend/
   - cart: [{ item: ProductId, quantity }]
   - orders: [OrderId]
 - Product
-  - name, description, category: beer|wine|spirits|non-alcoholic, price, image (Cloudinary URL), stock, rating (avg 0..5), measurement, origin: local|imported
+  - name, description,
+  - category (legacy) and/or meta: { category, subcategory?, collection?, tags?[] }
+  - price, image (Cloudinary URL), stock, rating (avg 0..5),
+  - measurement: string (legacy) or object { num, unit },
+  - origin: local|imported
   - ratings: [{ orderId, userId, rating: { star 0..5, review? }}]
+  - Notes: Controllers accept both legacy fields and new meta/measurement object for backward compatibility; queries prefer meta.category.
 - Order
   - user, items: [{ productId, quantity, price, rated? }], totalAmount, status
   - status progression: Pending → Paid → Processing → Shipped → In Transit → Out For Delivery → Delivered (plus Payment Failed, Cancelled, Refunded)

@@ -1,11 +1,13 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { motion, useScroll, useTransform, useSpring, useAnimationControls } from 'framer-motion';
+import React, { useState, useEffect, useMemo } from 'react';
+import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
-import { FiShoppingCart, FiTruck, FiAward, FiShield, FiHeadphones } from 'react-icons/fi';
-import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
+import { FiShoppingCart, FiTruck, FiAward, FiShield, FiHeadphones, FiInfo } from 'react-icons/fi';
+import { IoIosArrowForward } from 'react-icons/io';
+import { TbShoppingCartPlus } from 'react-icons/tb';
 import '../styles/landingPage.css';
+import '../styles/featured-products.css';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
 import cocktailImage from '../assets/images/cocktails.jpg';
@@ -18,21 +20,30 @@ import wineLanding from '../assets/images/wine_landing.png';
 import rumLanding from '../assets/images/rum_landing.png';
 import ginLanding from '../assets/images/gin_landing.png';
 import { API_BASE_URL } from '../utils/apiService';
+import { normalizeProduct, formatMeasurement } from '../types/product';
 import ProductModal from '../components/ProductModal';
 import InfoModal from '../components/InfoModal';
 
-interface BackendProduct {
+interface BackendProduct { // raw backend shape (legacy tolerant)
   _id: string;
   name: string;
   price: number;
   image?: string;
   description?: string;
-  category?: string;
-  measurement?: string;
+  category?: string; // legacy category
+  meta?: {
+    category?: string;
+    subcategory?: string;
+    collection?: string;
+    tags?: string[];
+  };
+  measurement?: any;
   origin?: string;
   rating?: number;
   ratings?: any[];
   stock?: number;
+  isFeatured?: boolean;
+  featuredRank?: number | null;
 }
 
 interface LandingResponse {
@@ -43,7 +54,7 @@ interface LandingResponse {
   const LandingPage: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [topProducts, setTopProducts] = useState<BackendProduct[]>([]);
+  const [topProductsRaw, setTopProductsRaw] = useState<BackendProduct[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   // Always-available sample products (fallback)
@@ -106,9 +117,7 @@ interface LandingResponse {
         }
         const data: LandingResponse = await response.json();
         const products = Array.isArray(data?.topProducts) ? data.topProducts : [];
-        if (alive) {
-          setTopProducts(products.length > 0 ? products.slice(0, 5) : []);
-        }
+        if (alive) setTopProductsRaw(products.length > 0 ? products.slice(0, 10) : []); // fetch extra to allow filtering/sorting
       } catch (err) {
         const message = (err as Error)?.message || 'Failed to load featured products.';
         if (alive) setError(message);
@@ -148,56 +157,6 @@ interface LandingResponse {
   const heroYSpring = useSpring(heroY, { stiffness: 120, damping: 20, mass: 0.3 });
   const heroOpacitySpring = useSpring(heroOpacity, { stiffness: 120, damping: 20, mass: 0.3 });
 
-  // Section-targeted progress for products grid parallax
-  const productsSectionRef = useRef<HTMLElement | null>(null);
-  const { scrollYProgress: productsProgress } = useScroll({
-    target: productsSectionRef,
-    offset: ['start end', 'end start']
-  });
-  const productsY = useTransform(productsProgress, [0, 1], ['0%', '-8%']);
-  const productsYSpring = useSpring(productsY, { stiffness: 140, damping: 22, mass: 0.35 });
-  
-  // Featured carousel controls
-  const productsCarouselRef = useRef<HTMLDivElement | null>(null);
-  const carouselControls = useAnimationControls();
-
-  // arrow scroll helpers
-  const scrollStep = 340; // amount to scroll per arrow press (matches card width)
-
-  const startCarousel = () => {
-    carouselControls.start({ x: ['0%', '-50%'], transition: { duration: 30, repeat: Infinity, ease: 'linear' } });
-  };
-
-  const pauseCarousel = () => {
-    carouselControls.stop();
-  };
-
-  useEffect(() => {
-    startCarousel();
-    // Resume auto-scroll after tab visibility changes
-    const onVisibility = () => {
-      if (!document.hidden) startCarousel();
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, []);
-
-  const scrollLeft = () => {
-    const el = productsCarouselRef.current;
-    if (!el) return;
-    pauseCarousel();
-    el.scrollBy({ left: -scrollStep, behavior: 'smooth' });
-    setTimeout(() => startCarousel(), 800);
-  };
-
-  const scrollRight = () => {
-    const el = productsCarouselRef.current;
-    if (!el) return;
-    pauseCarousel();
-    el.scrollBy({ left: scrollStep, behavior: 'smooth' });
-    setTimeout(() => startCarousel(), 800);
-  };
-
   // Add-to-cart is handled by navigating to the Shop page with modal query params.
   // Guest fallback logic lives in the cart context and Shop/ProductModal flows.
 
@@ -208,15 +167,34 @@ interface LandingResponse {
 
   // Memoize displayProducts and marquee to avoid re-calculation on every render
   // Filter out products that are out of stock from featured products
+  // Normalize, filter featured (prefer explicit isFeatured / featuredRank if present), fallback to rating
   const displayProducts = useMemo(() => {
-    const products = (topProducts && topProducts.length > 0 ? topProducts : sampleProducts);
-    const inStockProducts = products.filter(p => {
-      const stock = p.stock;
-      return typeof stock !== 'number' || stock > 0;
+    const raw = (topProductsRaw && topProductsRaw.length > 0 ? topProductsRaw : sampleProducts);
+    const normalized = raw.map((p:any) => normalizeProduct(p));
+    // Prefer explicit featured; sort by featuredRank asc then rating desc
+    const featuredSorted = normalized.filter(p => p.isFeatured).sort((a,b) => {
+      const ar = (typeof a.featuredRank === 'number' ? a.featuredRank : 999);
+      const br = (typeof b.featuredRank === 'number' ? b.featuredRank : 999);
+      if (ar !== br) return ar - br;
+      return (b.rating || 0) - (a.rating || 0);
     });
-    return inStockProducts.slice(0, 5);
-  }, [topProducts]);
-  const marqueeProducts = useMemo(() => [...displayProducts, ...displayProducts], [displayProducts]);
+    const need = 5;
+    // Non-featured pool filtered by stock only; featured can show even if out of stock
+    const nonFeaturedInStock = normalized
+      .filter(p => !p.isFeatured)
+      .filter(p => (typeof p.stock !== 'number' || p.stock > 0))
+      .sort((a,b) => (b.rating || 0) - (a.rating || 0));
+    const result: any[] = [];
+    for (const f of featuredSorted) {
+      if (result.length >= need) break;
+      result.push(f);
+    }
+    for (const n of nonFeaturedInStock) {
+      if (result.length >= need) break;
+      result.push(n);
+    }
+    return result.slice(0, need);
+  }, [topProductsRaw]);
 
   // cart actions are invoked from Shop/ProductModal instead of directly here
 
@@ -522,142 +500,226 @@ interface LandingResponse {
         </div>
       </section>
 
-      {/* Featured Products Section */}
-      <section id="products" className="products-section" ref={productsSectionRef}>
-        <div className="container">
-          <motion.div className="section-header" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.h2 className="section-title" variants={fadeUp}>Featured Products</motion.h2>
-            <motion.p className="section-description" variants={fadeUp}>Hand-selected premium spirits from the world's finest distilleries</motion.p>
+      {/* Featured Products Section - Premium Redesign */}
+      <section id="products" className="featured-products-section">
+        <div className="featured-container">
+          {/* Section Header */}
+          <motion.div 
+            className="featured-header"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, margin: "-100px" }}
+            variants={stagger}
+          >
+            <motion.div className="featured-header-content" variants={fadeUp}>
+              <span className="featured-label">Handpicked Selection</span>
+              <h2 className="featured-title">Featured Premium Spirits</h2>
+              <p className="featured-subtitle">Curated excellence from the world's finest distilleries</p>
+            </motion.div>
           </motion.div>
-          <div className="products-carousel-wrapper" style={{ position: 'relative' }}>
-            <button aria-label="Scroll left" className="carousel-btn left" onClick={scrollLeft}>
-              <IoIosArrowBack size={20} aria-hidden />
-            </button>
-            <button aria-label="Scroll right" className="carousel-btn right" onClick={scrollRight}>
-              <IoIosArrowForward size={20} aria-hidden />
-            </button>
-            <div
-              className="products-carousel"
-              style={{ willChange: 'transform' }}
-              onMouseEnter={pauseCarousel}
-              onMouseLeave={startCarousel}
-              ref={productsCarouselRef}
+
+          {/* Error Display */}
+          {error && (
+            <motion.div 
+              className="featured-error"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              role="alert"
             >
-            {error && (
-              <div className="section-description" role="alert" style={{ color: '#b00020', marginBottom: '16px' }}>
-                {error}
-              </div>
-            )}
+              <FiInfo size={20} />
+              <span>{error}</span>
+            </motion.div>
+          )}
+
+          {/* Products Grid */}
+          <motion.div
+            className="featured-grid"
+          >
             {isLoading ? (
-              <div style={{ display: 'flex', overflow: 'hidden' }}>
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={`skeleton-${i}`} className="lp-card skeleton-card" aria-hidden="true" style={{ minWidth: 320, marginRight: 24 }}>
-                    <div className="skeleton-image shimmer" />
-                    <div className="lp-info">
-                      <div className="skeleton-line shimmer" style={{ width: '70%' }} />
-                      <div className="skeleton-line shimmer" style={{ width: '90%' }} />
-                      <div className="skeleton-line shimmer" style={{ width: '40%' }} />
-                      <div className="skeleton-button shimmer" />
-                    </div>
+              // Skeleton Loading
+              Array.from({ length: 3 }).map((_, i) => (
+                <motion.div
+                  key={`skeleton-${i}`}
+                  className="featured-card skeleton-loading"
+                  variants={fadeUp}
+                  aria-hidden="true"
+                >
+                  <div className="featured-card-image-wrapper">
+                    <div className="skeleton-shimmer" />
                   </div>
-                ))}
-              </div>
+                  <div className="featured-card-content">
+                    <div className="skeleton-line" style={{ width: '60%', height: '24px' }} />
+                    <div className="skeleton-line" style={{ width: '40%', height: '16px', marginTop: '8px' }} />
+                    <div className="skeleton-line" style={{ width: '100%', height: '14px', marginTop: '16px' }} />
+                    <div className="skeleton-line" style={{ width: '90%', height: '14px' }} />
+                    <div className="skeleton-line" style={{ width: '50%', height: '32px', marginTop: '24px' }} />
+                  </div>
+                </motion.div>
+              ))
             ) : (
-              (() => {
+              // Actual Products
+              displayProducts.map((product: any) => {
+                const r = getRating(product);
+                const cat = product.meta?.category || product.category;
+                const chips: string[] = [];
+                if (cat) chips.push(cat);
+                if (product.meta?.subcategory) chips.push(product.meta.subcategory);
+                if (product.meta?.collection) chips.push(product.meta.collection);
+                
                 return (
-                  <>
-                    <motion.div
-                      className="lp-carousel-track"
-                      animate={carouselControls}
-                      style={{ y: productsYSpring }}
-                    >
-                      {marqueeProducts.map((product, idx) => (
-                        <div
-                          key={`${product._id}-${idx}`}
-                          className="lp-card hover-lift"
-                          style={{ minWidth: 320, marginRight: 24, cursor: 'pointer' }}
-                          onClick={() => onQuickView(product)}
+                  <motion.div
+                    key={product._id}
+                    className="featured-card"
+                    initial={{ opacity: 1, y: 6 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    whileHover={{ y: -12, scale: 1.02 }}
+                    transition={{ duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
+                    onClick={() => onQuickView(product)}
+                  >
+                    {/* Card Image Section */}
+                    <div className="featured-card-image-wrapper">
+                      <div className="featured-card-image-gradient" />
+                      <LazyLoadImage
+                        src={(product.image || '').replace(/[`]/g, '').trim() || cocktailImage}
+                        alt={product.name}
+                        className="featured-card-image"
+                        effect="blur"
+                      />
+                      
+                      {/* Badges Overlay */}
+                      <div className="featured-card-badges">
+                        {product.isFeatured && (
+                          <span className="featured-badge">
+                            <FiAward size={14} />
+                            Featured
+                          </span>
+                        )}
+                        {product.origin && (
+                          <span className={`origin-badge ${product.origin}`}>
+                            {product.origin === 'imported' ? 'Imported' : 'Local'}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Quick View Overlay */}
+                      <div className="featured-card-overlay">
+                        <motion.button
+                          className="featured-quick-view"
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onQuickView(product);
+                          }}
+                          aria-label={`Quick view ${product.name}`}
                         >
-                          <div className="lp-image-container">
-                            <LazyLoadImage src={(product.image || '').replace(/[`]/g, '').trim() || cocktailImage} alt={product.name} className="lp-image" effect="blur" />
-                            <div className="lp-overlay">
-                              {/* quick view removed from overlay; whole card is clickable now */}
-                            </div>
-                          </div>
-                          <div className="lp-info">
-                            <h3 className="lp-name">{product.name}</h3>
-                            {(() => {
-                              const desc = product.description || 'Premium selection curated for you';
-                              const MAX = 140;
-                              const isLong = typeof desc === 'string' && desc.length > MAX;
-                              return (
-                                <>
-                                  <p className="lp-desc">{isLong ? `${desc.slice(0, MAX).trim()}…` : desc}</p>
-                                  {isLong && (
-                                    <button className="lp-read-more" onClick={(e) => { e.stopPropagation(); onQuickView(product); }} aria-label={`Read more about ${product.name}`}>
-                                      Read more
-                                    </button>
-                                  )}
-                                </>
-                              );
-                            })()}
-                            <div className="lp-meta">
-                              <div className="lp-price">{formatPrice(product.price)}</div>
-                              {/* Ratings display: average + count - clickable to open rating modal */}
-                              {(() => {
-                                const r = getRating(product);
-                                return (
-                                  <button className="lp-rating" aria-label={`Rating ${r.avg} out of 5`} onClick={(e) => { e.stopPropagation(); openRatingModal(product); }}>
-                                    <div className="stars" aria-hidden>
-                                      {Array.from({ length: 5 }).map((_, i) => (
-                                        <span key={i} style={{ fontSize: 13 }}>{i < Math.round(r.avg) ? '★' : '☆'}</span>
-                                      ))}
-                                    </div>
-                                    <div style={{ fontSize: 12, color: '#666' }}>
-                                      {r.avg}
-                                      {r.count > 0 && <span style={{ color: '#999', marginLeft: 6 }}>({r.count})</span>}
-                                    </div>
-                                  </button>
-                                );
-                              })()}
-                            </div>
-                            <div style={{ display: 'flex', gap: 8 }}>
-                              <div className="lp-actions">
-                                <button
-                                  className="lp-add-to-cart"
-                                  aria-label={`Add ${product.name} to cart`}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    // Navigate to Shop and request opening the product modal
-                                    navigate(`/shop?product=${product._id}&modal=1`);
-                                  }}
-                                >
-                                  <FiShoppingCart style={{ marginRight: 6 }} /> Add to Cart
-                                </button>
-                                {/* View button removed - clicking card opens modal */}
-                              </div>
-                            </div>
-                          </div>
+                          <FiInfo size={20} />
+                          Quick View
+                        </motion.button>
+                      </div>
+                    </div>
+
+                    {/* Card Content Section */}
+                    <div className="featured-card-content">
+                      {/* Chips Row */}
+                      {chips.length > 0 && (
+                        <div className="featured-card-chips">
+                          {chips.slice(0, 2).map((chip, i) => (
+                            <span key={i} className="featured-chip">{chip}</span>
+                          ))}
                         </div>
-                      ))}
-                    </motion.div>
-                  </>
+                      )}
+
+                      {/* Product Title */}
+                      <h3 className="featured-card-title">{product.name}</h3>
+
+                      {/* Rating */}
+                      <button 
+                        className="featured-card-rating"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openRatingModal(product);
+                        }}
+                        aria-label={`Rating ${r.avg} out of 5, ${r.count} reviews`}
+                      >
+                        <div className="rating-stars">
+                          {Array.from({ length: 5 }).map((_, i) => (
+                            <span key={i} className={i < Math.round(r.avg) ? 'filled' : ''}>
+                              {i < Math.round(r.avg) ? '★' : '☆'}
+                            </span>
+                          ))}
+                        </div>
+                        <span className="rating-text">
+                          {r.avg.toFixed(1)}
+                          {r.count > 0 && <span className="rating-count">({r.count})</span>}
+                        </span>
+                      </button>
+
+                      {/* Description */}
+                      <p className="featured-card-description">
+                        {product.description ? 
+                          (product.description.length > 80 ? 
+                            `${product.description.slice(0, 80).trim()}...` : 
+                            product.description
+                          ) : 
+                          'Premium selection curated for you'
+                        }
+                      </p>
+
+                      {/* Measurement */}
+                      {product.measurement && (
+                        <div className="featured-card-measurement">
+                          <FiShoppingCart size={14} />
+                          <span>{formatMeasurement(product.measurement)}</span>
+                        </div>
+                      )}
+
+                      {/* Price and CTA */}
+                      <div className="featured-card-footer">
+                        <div className="featured-card-price">
+                          {formatPrice(product.price)}
+                        </div>
+                        <motion.button
+                          className="featured-add-to-cart"
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/shop?product=${product._id}&modal=1`);
+                          }}
+                          aria-label={`Add ${product.name} to cart`}
+                        >
+                          <TbShoppingCartPlus size={20} />
+                          Add to Cart
+                        </motion.button>
+                      </div>
+                    </div>
+                  </motion.div>
                 );
-              })()
+              })
             )}
-            </div>
-          </div>
-          <div className="view-all-container">
+          </motion.div>
+
+          {/* View All Button */}
+          <motion.div
+            className="featured-view-all"
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6, delay: 0.3 }}
+          >
             <motion.button
-              className="lp-view-all-button"
-              aria-label="Go to shop"
-              whileHover={{ scale: 1.03 }}
+              className="featured-view-all-button"
+              whileHover={{ scale: 1.05, boxShadow: '0 10px 40px rgba(212, 175, 55, 0.3)' }}
               whileTap={{ scale: 0.98 }}
               onClick={() => navigate('/shop')}
+              aria-label="View all products"
             >
-              View All Products
+              <span>Explore All Products</span>
+              <IoIosArrowForward size={20} />
             </motion.button>
-          </div>
+          </motion.div>
         </div>
       </section>
 
