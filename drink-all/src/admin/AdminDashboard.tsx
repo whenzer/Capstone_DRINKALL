@@ -703,13 +703,6 @@ const AdminDashboard: React.FC = () => {
         </div>
 
         <div className="transaction-card-footer">
-          <button 
-            className="card-action-button primary" 
-            onClick={() => navigate(`/admin/orders/${c.id}`)}
-          >
-            <FiFileText />
-            View Order
-          </button>
           {user && (
             <button 
               className="card-action-button" 
