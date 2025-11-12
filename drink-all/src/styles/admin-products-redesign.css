@@ -119,10 +119,6 @@
   transform: translateY(-2px);
 }
 
-.adpr-btn-small:hover svg {
-  transform: rotate(180deg);
-}
-
 .adpr-btn-small:active {
   transform: translateY(0) scale(0.98);
 }
@@ -280,7 +276,7 @@
 
 .adpr-kpis {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 1.25rem;
   margin: 1.5rem 0;
 }
@@ -1144,7 +1140,7 @@
 /* Large Desktop */
 @media (min-width: 1600px) {
   .adpr-products-grid {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 
@@ -1159,7 +1155,7 @@
    RESPONSIVE DESIGN - TABLET
    ================================================ */
 
-@media (max-width: 1024px) {
+@media (max-width: 768px) {
   .adpr-products-grid {
     grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
     gap: 1.25rem;

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { FiPackage, FiX, FiImage, FiTag, FiInfo, FiChevronDown, FiChevronUp, FiUploadCloud, FiCopy, FiCheck } from 'react-icons/fi';
+import { FiPackage, FiX, FiImage, FiTag, FiInfo, FiChevronDown, FiChevronUp, FiUploadCloud } from 'react-icons/fi';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import '../styles/admin-product-modal.css';
 
@@ -9,6 +9,7 @@ interface Props {
   onSaved: (p: any) => void;
   onError?: (msg: string) => void;
 }
+
 
 const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) => {
   const [form, setForm] = useState<any>({ name: '', description: '', price: '', category: '', subcategory: '', collection: '', tags: '', measurement: '', origin: '', stock: '', image: '', isFeatured: false, featuredRank: null });
@@ -56,10 +57,6 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
-
-  // Copy feedback state
-  const [copiedField, setCopiedField] = useState<string | null>(null);
-
   // Validation functions based on product schema
   const validateField = (field: string, value: any): string => {
     const strValue = String(value || '').trim();
@@ -188,23 +185,14 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
       featuredRank: product?.featuredRank != null ? product.featuredRank : null,
       // store numeric inputs as strings to avoid leading-zero append behavior while editing
       price: product?.price != null ? String(product.price) : '',
-      stock: product?.stock != null ? String(product.stock) : ''
+      stock: product?.stock != null ? String(product.stock) : '',
+      measurement: String(product?.measurement?.num + product?.measurement?.unit) || '',
     });
     else setForm({ name: '', description: '', price: '', category: '', subcategory: '', collection: '', tags: '', measurement: '', origin: '', stock: '', image: '', isFeatured: false, featuredRank: null });
   }, [product]);
 
   const toggleSection = (section: keyof typeof expandedSections) => {
     setExpandedSections(prev => ({ ...prev, [section]: !prev[section] }));
-  };
-
-  const copyToClipboard = async (text: string, fieldName: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedField(fieldName);
-      setTimeout(() => setCopiedField(null), 2000);
-    } catch (err) {
-      console.error('Failed to copy:', err);
-    }
   };
 
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -346,14 +334,6 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
                     <span className="apm-order-id" title={product._id}>
                       {product._id}
                     </span>
-                    <button 
-                      className="apm-copy-btn"
-                      onClick={() => copyToClipboard(product._id, 'productId')}
-                      title="Copy Product ID"
-                      type="button"
-                    >
-                      {copiedField === 'productId' ? <FiCheck size={14} /> : <FiCopy size={14} />}
-                    </button>
                   </div>
                 )}
               </div>

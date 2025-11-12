@@ -39,12 +39,7 @@
     margin-bottom: 0.5rem;
   }
 
-  .adpr-actions {
-    width: 100%;
-    flex-direction: row;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
+
 
   .adpr-btn-small,
   .adpr-btn-primary {
@@ -99,11 +94,10 @@
   }
 
   .adpr-kpi-card {
-    min-width: 280px;
+    min-width: 0px;
     flex-shrink: 0;
     scroll-snap-align: start;
     padding: 1.25rem;
-    max-width: 280px; /* Enforce maximum width */
   }
 
   .adpr-kpi-card.clickable:active {
@@ -135,22 +129,6 @@
     pointer-events: none;
     transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     z-index: 1000;
-  }
-
-  .adpr-kpi-value.adpr-clickable::before {
-    content: attr(title);
-    bottom: calc(100% + 8px);
-    right: 0;
-    transform: translateY(-4px);
-    background: linear-gradient(135deg, rgba(26, 26, 26, 0.98), rgba(44, 44, 44, 0.98));
-    color: #fff;
-    padding: 8px 12px;
-    border-radius: 8px;
-    font-size: 0.875rem;
-    font-weight: 500;
-    white-space: nowrap;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(212, 175, 55, 0.15);
-    border: 1px solid rgba(212, 175, 55, 0.3);
   }
 
   .adpr-kpi-value.adpr-clickable::after {
@@ -256,22 +234,6 @@
     z-index: 1000;
   }
 
-  .adpr-mobile-card-name::before {
-    content: attr(title);
-    bottom: calc(100% + 8px);
-    left: 0;
-    transform: translateY(-4px);
-    background: linear-gradient(135deg, rgba(26, 26, 26, 0.98), rgba(44, 44, 44, 0.98));
-    color: #fff;
-    padding: 8px 12px;
-    border-radius: 8px;
-    font-size: 0.875rem;
-    font-weight: 500;
-    white-space: normal;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(212, 175, 55, 0.15);
-    border: 1px solid rgba(212, 175, 55, 0.3);
-    max-width: 280px;
-  }
 
   .adpr-mobile-card-name::after {
     content: '';
@@ -395,22 +357,6 @@
     z-index: 1000;
   }
 
-  .adpr-mobile-info-value.adpr-product-price::before {
-    content: attr(title);
-    bottom: calc(100% + 8px);
-    right: 0;
-    transform: translateY(-4px);
-    background: linear-gradient(135deg, rgba(26, 26, 26, 0.98), rgba(44, 44, 44, 0.98));
-    color: #fff;
-    padding: 8px 12px;
-    border-radius: 8px;
-    font-size: 0.875rem;
-    font-weight: 500;
-    white-space: nowrap;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(212, 175, 55, 0.15);
-    border: 1px solid rgba(212, 175, 55, 0.3);
-  }
-
   .adpr-mobile-info-value.adpr-product-price::after {
     content: '';
     bottom: calc(100% + 2px);
@@ -445,21 +391,6 @@
     z-index: 1000;
   }
 
-  .adpr-mobile-info-value.adpr-product-stock::before {
-    content: attr(title);
-    bottom: calc(100% + 8px);
-    right: 0;
-    transform: translateY(-4px);
-    background: linear-gradient(135deg, rgba(26, 26, 26, 0.98), rgba(44, 44, 44, 0.98));
-    color: #fff;
-    padding: 8px 12px;
-    border-radius: 8px;
-    font-size: 0.875rem;
-    font-weight: 500;
-    white-space: nowrap;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(212, 175, 55, 0.15);
-    border: 1px solid rgba(212, 175, 55, 0.3);
-  }
 
   .adpr-mobile-info-value.adpr-product-stock::after {
     content: '';
@@ -595,7 +526,7 @@
   }
 
   .adpr-kpi-card {
-    min-width: 260px;
+    min-width: 0px;
     padding: 1rem;
   }
 

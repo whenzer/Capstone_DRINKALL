@@ -167,21 +167,6 @@
   z-index: 1000;
 }
 
-.adpr-kpi-value.adpr-clickable::before {
-  content: attr(title);
-  bottom: calc(100% + 8px);
-  left: 50%;
-  transform: translateX(-50%) translateY(-4px);
-  background: linear-gradient(135deg, rgba(26, 26, 26, 0.98), rgba(44, 44, 44, 0.98));
-  color: #fff;
-  padding: 8px 12px;
-  border-radius: 8px;
-  font-size: 0.875rem;
-  font-weight: 500;
-  white-space: nowrap;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(212, 175, 55, 0.15);
-  border: 1px solid rgba(212, 175, 55, 0.3);
-}
 
 .adpr-kpi-value.adpr-clickable::after {
   content: '';
@@ -201,7 +186,7 @@
 
 .adpr-kpi-value.adpr-clickable:hover {
   color: var(--accent);
-  cursor: help;
+  cursor: pointer;
 }
 
 .adpr-kpi-sub { color:var(--muted); font-size:0.86rem; }
@@ -257,26 +242,6 @@
   z-index: 1000;
 }
 
-.adpr-product-name::before,
-.adpr-product-price::before,
-.adpr-product-stock::before {
-  content: attr(title);
-  bottom: calc(100% + 8px);
-  left: 50%;
-  transform: translateX(-50%) translateY(-4px);
-  background: linear-gradient(135deg, rgba(26, 26, 26, 0.98), rgba(44, 44, 44, 0.98));
-  color: #fff;
-  padding: 8px 12px;
-  border-radius: 8px;
-  font-size: 0.875rem;
-  font-weight: 500;
-  white-space: nowrap;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(212, 175, 55, 0.15);
-  border: 1px solid rgba(212, 175, 55, 0.3);
-  max-width: 300px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 .adpr-product-name::after,
 .adpr-product-price::after,
@@ -304,7 +269,7 @@
 .adpr-product-price:hover,
 .adpr-product-stock:hover {
   color: var(--primary-color);
-  cursor: help;
+  cursor: pointer;
 }
 
 /* Clickable elements - enhanced cursor and hover effect */
