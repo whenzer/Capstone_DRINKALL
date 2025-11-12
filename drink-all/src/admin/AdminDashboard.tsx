@@ -425,7 +425,7 @@ const AdminDashboard: React.FC = () => {
     return (
       <div key={t.id} className="mobile-transaction-card">
         <div className="transaction-card-header">
-          <span className="transaction-id-badge overflow-tooltip" title={t.id}>{t.id.slice(-8)}</span>
+          <span className="transaction-id-badge overflow-tooltip" title={t.id}>{t.id}</span>
           <span className={`transaction-status-mobile ${statusClass}`}>
             {t.status}
           </span>
@@ -606,7 +606,7 @@ const AdminDashboard: React.FC = () => {
     return (
       <div key={c.id} className="mobile-transaction-card">
         <div className="transaction-card-header">
-          <span className="transaction-id-badge overflow-tooltip" title={c.id}>{c.id.slice(-8)}</span>
+          <span className="transaction-id-badge overflow-tooltip" title={c.id}>{c.id}</span>
           <span className={`transaction-status-mobile ${statusClass}`}>
             {c.status}
           </span>
