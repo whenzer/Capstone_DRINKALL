@@ -18,7 +18,8 @@ interface GameState {
   currentRecipe: number;
   score: number;
   totalQuestions: number;
-  gamePhase: 'loading' | 'playing' | 'finished';
+  gamePhase: 'loading' | 'mode-selection' | 'playing' | 'finished';
+  gameMode: 'measurement' | 'ingredients';
   userAnswers: Record<string, string>;
   showResults: boolean;
   showHints: boolean;
@@ -32,6 +33,7 @@ const MiniGame: React.FC = () => {
     score: 0,
     totalQuestions: 0,
     gamePhase: 'loading',
+    gameMode: 'measurement',
     userAnswers: {},
     showResults: false,
     showHints: false,
@@ -76,7 +78,7 @@ const MiniGame: React.FC = () => {
         setGameState(prev => ({
           ...prev,
           totalQuestions: formattedRecipes.length,
-          gamePhase: 'playing'
+          gamePhase: 'mode-selection'
         }));
         setLoading(false);
       } catch (err) {
@@ -92,14 +94,29 @@ const MiniGame: React.FC = () => {
   const currentRecipe = recipes[gameState.currentRecipe];
   const currentIngredients = currentRecipe?.ingredients || [];
 
-  const handleAnswerChange = (ingredientName: string, answer: string) => {
-    setGameState(prev => ({
-      ...prev,
-      userAnswers: {
-        ...prev.userAnswers,
-        [ingredientName]: answer
+  const handleAnswerChange = (key: string, answer: string) => {
+    // For measurement mode, only allow numeric input with optional decimal point
+    // For ingredients mode, allow any text input
+    if (gameState.gameMode === 'measurement') {
+      if (answer === '' || /^[0-9]*(\.[0-9]*)?$/.test(answer)) {
+        setGameState(prev => ({
+          ...prev,
+          userAnswers: {
+            ...prev.userAnswers,
+            [key]: answer
+          }
+        }));
       }
-    }));
+    } else {
+      // Ingredients mode - allow any text
+      setGameState(prev => ({
+        ...prev,
+        userAnswers: {
+          ...prev.userAnswers,
+          [key]: answer
+        }
+      }));
+    }
   };
 
   const createParticles = (colorOrCount: string | number, countOrX: number = 10, x?: number) => {
@@ -161,12 +178,20 @@ const MiniGame: React.FC = () => {
 
     let correctCount = 0;
     currentIngredients.forEach(ingredient => {
-      const userAnswer = parseFloat(gameState.userAnswers[ingredient.name]?.trim() || '0');
-      const correctAnswer = ingredient.measure;
-
-      // Compare numbers with small tolerance for floating point
-      if (Math.abs(userAnswer - correctAnswer) < 0.01) {
-        correctCount++;
+      if (gameState.gameMode === 'measurement') {
+        const userAnswer = parseFloat(gameState.userAnswers[ingredient.name]?.trim() || '0');
+        const correctAnswer = ingredient.measure;
+        // Compare numbers with small tolerance for floating point
+        if (Math.abs(userAnswer - correctAnswer) < 0.01) {
+          correctCount++;
+        }
+      } else {
+        // Ingredients mode - compare text answers (case insensitive)
+        const userAnswer = gameState.userAnswers[`${ingredient.measure}-${ingredient.unit}`]?.trim().toLowerCase() || '';
+        const correctAnswer = ingredient.name.toLowerCase();
+        if (userAnswer === correctAnswer) {
+          correctCount++;
+        }
       }
     });
 
@@ -200,7 +225,7 @@ const MiniGame: React.FC = () => {
   const nextRecipe = () => {
     // Prevent accidental advancement if results aren't shown
     if (!gameState.showResults) return;
-    
+
     if (gameState.currentRecipe < recipes.length - 1) {
       setGameState(prev => ({
         ...prev,
@@ -214,6 +239,9 @@ const MiniGame: React.FC = () => {
         gamePhase: 'finished'
       }));
     }
+
+    // Scroll to top when moving to next recipe or finishing game
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const restartGame = () => {
@@ -221,7 +249,8 @@ const MiniGame: React.FC = () => {
       currentRecipe: 0,
       score: 0,
       totalQuestions: recipes.length,
-      gamePhase: 'playing',
+      gamePhase: 'mode-selection',
+      gameMode: gameState.gameMode,
       userAnswers: {},
       showResults: false,
       showHints: false,
@@ -346,6 +375,58 @@ const MiniGame: React.FC = () => {
     );
   }
 
+  if (gameState.gamePhase === 'mode-selection') {
+    return (
+      <div className="mg-mini-game-page">
+        <GlobalHeader />
+        <div className="mg-game-container">
+          <motion.div
+            className="mg-mode-selection"
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5 }}
+          >
+            <h1 className="mg-mode-title">Choose Your Challenge!</h1>
+            <p className="mg-mode-description">Test your cocktail knowledge in two different ways</p>
+
+            <div className="mg-mode-options">
+              <motion.div
+                className="mg-mode-card"
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setGameState(prev => ({ ...prev, gameMode: 'measurement', gamePhase: 'playing' }))}
+              >
+                <div className="mg-mode-icon">📏</div>
+                <h3>Guess Measurements</h3>
+                <p>See the ingredients and guess their quantities</p>
+                <div className="mg-mode-example">
+                  <div className="mg-example-ingredient">Vodka (oz)</div>
+                  <div className="mg-example-input">?</div>
+                </div>
+              </motion.div>
+
+              <motion.div
+                className="mg-mode-card"
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setGameState(prev => ({ ...prev, gameMode: 'ingredients', gamePhase: 'playing' }))}
+              >
+                <div className="mg-mode-icon">🥤</div>
+                <h3>Guess Ingredients</h3>
+                <p>See the measurements and guess what goes in</p>
+                <div className="mg-mode-example">
+                  <div className="mg-example-measurement">2 oz</div>
+                  <div className="mg-example-input">?</div>
+                </div>
+              </motion.div>
+            </div>
+          </motion.div>
+        </div>
+        <GlobalFooter />
+      </div>
+    );
+  }
+
   return (
     <div className="mg-mini-game-page">
       <GlobalHeader />
@@ -394,7 +475,7 @@ const MiniGame: React.FC = () => {
             </div>
 
             <div className="mg-ingredients-section">
-              <h3>Guess the Measurements!</h3>
+              <h3>{gameState.gameMode === 'measurement' ? 'Guess the Measurements!' : 'Guess the Ingredients!'}</h3>
               <button
                 className={`mg-toggle-hints-btn ${gameState.showHints ? 'active' : ''}`}
                 onClick={(e) => {
@@ -414,13 +495,25 @@ const MiniGame: React.FC = () => {
                   transition={{ duration: 0.3 }}
                 >
                   <div className="mg-hints-content">
-                    <h4>💡 Measurement Hints:</h4>
+                    <h4>💡 {gameState.gameMode === 'measurement' ? 'Measurement Hints:' : 'Ingredient Hints:'}</h4>
                     <ul>
-                      <li>The unit is already shown next to each ingredient - just enter the number!</li>
-                      <li>Common measurements: oz (ounces), cup, tbsp (tablespoon), tsp (teaspoon), ml</li>
-                      <li>Liquors are often measured in ounces (oz)</li>
-                      <li>Sweeteners and juices are often in ounces or cups</li>
-                      <li>Use decimals for precise measurements (e.g., 0.5, 1.25)</li>
+                      {gameState.gameMode === 'measurement' ? (
+                        <>
+                          <li>The unit is already shown next to each ingredient - just enter the number!</li>
+                          <li>Common measurements: oz (ounces), cup, tbsp (tablespoon), tsp (teaspoon), ml</li>
+                          <li>Liquors are often measured in ounces (oz)</li>
+                          <li>Sweeteners and juices are often in ounces or cups</li>
+                          <li>Use decimals for precise measurements (e.g., 0.5, 1.25)</li>
+                        </>
+                      ) : (
+                        <>
+                          <li>Think about what typically goes into cocktails</li>
+                          <li>Common spirits: vodka, gin, rum, tequila, whiskey</li>
+                          <li>Common mixers: soda, juice, syrup, bitters</li>
+                          <li>Garnishes and other ingredients: lime, lemon, mint, sugar</li>
+                          <li>Pay attention to the measurements - larger amounts are often spirits</li>
+                        </>
+                      )}
                     </ul>
                   </div>
                 </motion.div>
@@ -428,52 +521,71 @@ const MiniGame: React.FC = () => {
               <div className="mg-ingredients-list">
                 {currentIngredients.map((ingredient, index) => (
                   <motion.div
-                    key={ingredient.name}
+                    key={gameState.gameMode === 'measurement' ? ingredient.name : `${ingredient.measure}-${ingredient.unit}`}
                     className="mg-ingredient-item"
                     data-ingredient={ingredient.name}
                     initial={{ opacity: 0, y: 20 }}
                     animate={
-                      gameState.showResults && Math.abs(parseFloat(gameState.userAnswers[ingredient.name]?.trim() || '0') - ingredient.measure) >= 0.01
+                      gameState.showResults && (
+                        gameState.gameMode === 'measurement'
+                          ? Math.abs(parseFloat(gameState.userAnswers[ingredient.name]?.trim() || '0') - ingredient.measure) >= 0.01
+                          : (gameState.userAnswers[`${ingredient.measure}-${ingredient.unit}`]?.trim().toLowerCase() || '') !== ingredient.name.toLowerCase()
+                      )
                         ? { opacity: 1, y: 0, x: [0, -6, 6, -4, 4, 0] }
                         : { opacity: 1, y: 0 }
                     }
                     style={{
                       boxShadow:
-                        gameState.showResults && Math.abs(parseFloat(gameState.userAnswers[ingredient.name]?.trim() || '0') - ingredient.measure) < 0.01
+                        gameState.showResults && (
+                          gameState.gameMode === 'measurement'
+                            ? Math.abs(parseFloat(gameState.userAnswers[ingredient.name]?.trim() || '0') - ingredient.measure) < 0.01
+                            : (gameState.userAnswers[`${ingredient.measure}-${ingredient.unit}`]?.trim().toLowerCase() || '') === ingredient.name.toLowerCase()
+                        )
                           ? '0 0 12px rgba(16,185,129,0.35)'
                           : undefined
                     }}
                     transition={{ delay: index * 0.1 }}
                   >
                     <div className="mg-ingredient-name">
-                      {ingredient.name} <span className="mg-unit-display">({ingredient.unit})</span>
+                      {gameState.gameMode === 'measurement' ? (
+                        <>
+                          {ingredient.name} <span className="mg-unit-display">({ingredient.unit})</span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="mg-measurement-display">{ingredient.measure} {ingredient.unit}</span>
+                        </>
+                      )}
                     </div>
                     <div className="mg-measurement-input">
                       <input
-                        type="number"
-                        placeholder="e.g., 2, 1.5, 0.25..."
-                        value={gameState.userAnswers[ingredient.name] || ''}
+                        type={gameState.gameMode === 'measurement' ? 'text' : 'text'}
+                        inputMode={gameState.gameMode === 'measurement' ? 'numeric' : 'text'}
+                        pattern={gameState.gameMode === 'measurement' ? '[0-9]*(\\.[0-9]*)?' : undefined}
+                        placeholder={gameState.gameMode === 'measurement' ? 'e.g., 2, 1.5, 0.25...' : 'e.g., vodka, lime juice...'}
+                        value={gameState.userAnswers[gameState.gameMode === 'measurement' ? ingredient.name : `${ingredient.measure}-${ingredient.unit}`] || ''}
                         onChange={(e) => {
                           e.stopPropagation();
-                          handleAnswerChange(ingredient.name, e.target.value);
+                          handleAnswerChange(gameState.gameMode === 'measurement' ? ingredient.name : `${ingredient.measure}-${ingredient.unit}`, e.target.value);
                         }}
                         disabled={gameState.showResults}
                         className={gameState.showResults ? 'disabled' : ''}
-                        min="0"
-                        step="0.01"
                       />
                       {gameState.showResults && (
                         <motion.div
                           className={`mg-result-indicator ${
-                            Math.abs(parseFloat(gameState.userAnswers[ingredient.name]?.trim() || '0') - ingredient.measure) < 0.01
-                              ? 'correct'
-                              : 'incorrect'
+                            gameState.gameMode === 'measurement'
+                              ? (Math.abs(parseFloat(gameState.userAnswers[ingredient.name]?.trim() || '0') - ingredient.measure) < 0.01 ? 'correct' : 'incorrect')
+                              : ((gameState.userAnswers[`${ingredient.measure}-${ingredient.unit}`]?.trim().toLowerCase() || '') === ingredient.name.toLowerCase() ? 'correct' : 'incorrect')
                           }`}
                           initial={{ scale: 0 }}
                           animate={{ scale: 1 }}
                           transition={{ delay: 0.2 }}
                           onAnimationComplete={() => {
-                            if (Math.abs(parseFloat(gameState.userAnswers[ingredient.name]?.trim() || '0') - ingredient.measure) < 0.01) {
+                            if (
+                              (gameState.gameMode === 'measurement' && Math.abs(parseFloat(gameState.userAnswers[ingredient.name]?.trim() || '0') - ingredient.measure) < 0.01) ||
+                              (gameState.gameMode === 'ingredients' && (gameState.userAnswers[`${ingredient.measure}-${ingredient.unit}`]?.trim().toLowerCase() || '') === ingredient.name.toLowerCase())
+                            ) {
                               try {
                                 const rect = document.querySelector(`[data-ingredient="${ingredient.name}"]`)?.getBoundingClientRect();
                                 if (rect) {
@@ -486,11 +598,10 @@ const MiniGame: React.FC = () => {
                             }
                           }}
                         >
-                          {Math.abs(parseFloat(gameState.userAnswers[ingredient.name]?.trim() || '0') - ingredient.measure) < 0.01 ? (
-                            <FiCheck />
-                          ) : (
-                            <FiX />
-                          )}
+                          {gameState.gameMode === 'measurement'
+                            ? (Math.abs(parseFloat(gameState.userAnswers[ingredient.name]?.trim() || '0') - ingredient.measure) < 0.01 ? <FiCheck /> : <FiX />)
+                            : ((gameState.userAnswers[`${ingredient.measure}-${ingredient.unit}`]?.trim().toLowerCase() || '') === ingredient.name.toLowerCase() ? <FiCheck /> : <FiX />)
+                          }
                         </motion.div>
                       )}
                     </div>
@@ -501,7 +612,7 @@ const MiniGame: React.FC = () => {
                         animate={{ opacity: 1 }}
                         transition={{ delay: 0.3 }}
                       >
-                        Correct: {ingredient.measure} {ingredient.unit}
+                        Correct: {gameState.gameMode === 'measurement' ? `${ingredient.measure} ${ingredient.unit}` : ingredient.name}
                       </motion.div>
                     )}
                   </motion.div>

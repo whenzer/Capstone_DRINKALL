@@ -159,7 +159,7 @@ const GlobalFooter: React.FC = () => {
           </motion.div>
 
           {/* Shop Links */}
-          <motion.div className="footer-column" variants={fadeUp}>
+          {/* <motion.div className="footer-column" variants={fadeUp}>
             <h4 className="footer-column-title">Shop</h4>
             <ul className="footer-link-list">
               <li><Link to="/shop" className="footer-link" onClick={() => window.scrollTo(0, 0)}>All Products</Link></li>
@@ -170,7 +170,7 @@ const GlobalFooter: React.FC = () => {
               <li><Link to="/shop?category=vodka" className="footer-link" onClick={() => window.scrollTo(0, 0)}>Vodka</Link></li>
               <li><Link to="/cart" className="footer-link" onClick={() => window.scrollTo(0, 0)}>Shopping Cart</Link></li>
             </ul>
-          </motion.div>
+          </motion.div> */}
 
           {/* Customer Service */}
           <motion.div className="footer-column" variants={fadeUp}>

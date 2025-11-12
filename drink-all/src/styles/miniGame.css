@@ -4,6 +4,7 @@
   min-height: 100vh;
   font-family: 'Inter', 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
   color: #ffffff;
+  margin-top: 80px;
 }
 
 .mg-game-container {
@@ -161,7 +162,7 @@
 .mg-recipe-title {
   font-size: 2rem;
   font-weight: 700;
-  color: white (!important);
+  color: white !important;
   margin: 0;
   flex: 1;
   margin-right: 1rem;
@@ -647,4 +648,128 @@
   background: rgba(212, 175, 55, 0.2);
   border-color: #d4af37;
   color: #d4af37;
+}
+
+/* Mode Selection Screen */
+.mg-mode-selection {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 3rem 2rem;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  backdrop-filter: blur(15px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+.mg-mode-title {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 1rem;
+  background: linear-gradient(135deg, #d4af37 0%, #b8941f 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.mg-mode-description {
+  font-size: 1.2rem;
+  color: #b0b0b0;
+  margin-bottom: 3rem;
+  max-width: 500px;
+}
+
+.mg-mode-options {
+  display: flex;
+  gap: 2rem;
+  width: 100%;
+  max-width: 600px;
+}
+
+.mg-mode-card {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 16px;
+  padding: 2rem;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-align: center;
+}
+
+.mg-mode-card:hover {
+  border-color: #d4af37;
+  background: rgba(255, 255, 255, 0.08);
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(212, 175, 55, 0.3);
+}
+
+.mg-mode-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  display: block;
+}
+
+.mg-mode-card h3 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 1rem;
+}
+
+.mg-mode-card p {
+  color: #b0b0b0;
+  font-size: 1rem;
+  margin-bottom: 1.5rem;
+  line-height: 1.5;
+}
+
+.mg-mode-example {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  padding: 1rem;
+  margin-top: 1rem;
+}
+
+.mg-example-ingredient,
+.mg-example-measurement {
+  display: block;
+  font-weight: 600;
+  color: #d4af37;
+  margin-bottom: 0.5rem;
+}
+
+.mg-example-input {
+  display: block;
+  color: #b0b0b0;
+  font-style: italic;
+}
+
+.mg-measurement-display {
+  color: #d4af37;
+  font-weight: 500;
+  font-size: 1.1rem;
+}
+
+/* Responsive adjustments for mode selection */
+@media (max-width: 768px) {
+  .mg-mode-options {
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .mg-mode-card {
+    padding: 1.5rem;
+  }
+
+  .mg-mode-title {
+    font-size: 2rem;
+  }
+
+  .mg-mode-description {
+    font-size: 1.1rem;
+  }
 }

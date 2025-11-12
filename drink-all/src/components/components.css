@@ -1094,7 +1094,7 @@ body.modal-open {
 /* Main Footer Content */
 .footer-main {
   display: grid;
-  grid-template-columns: 2fr repeat(4, 1fr);
+  grid-template-columns: 2fr repeat(3, 1fr);
   gap: 40px;
   margin-bottom: 50px;
   max-width: 1200px;

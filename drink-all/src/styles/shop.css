@@ -1116,7 +1116,6 @@ body.modal-open { overflow: hidden; }
     gap: 40px;
     text-align: center;
   }
-
   .shop-hero-stats {
     max-width: 400px;
     margin: 0 auto;
@@ -1133,15 +1132,16 @@ body.modal-open { overflow: hidden; }
   }
 
   .shop-hero {
-    margin-top: 60px; /* Adjusted for smaller header height */
+    margin-top: 80px; /* Adjusted for smaller header height */
+    padding-bottom: 0px;
   }
 }
 
 @media (max-width: 1024px) {
   .shop-hero {
     height: 60vh;
-    min-height: 500px;
-    margin-top: 60px; /* Maintain adjusted header spacing */
+    min-height: 700px;
+    margin-top: 80px; /* Maintain adjusted header spacing */
   }
 
   .shop-hero-title {

@@ -23,6 +23,7 @@ import { API_BASE_URL } from '../utils/apiService';
 import { normalizeProduct, formatMeasurement } from '../types/product';
 import ProductModal from '../components/ProductModal';
 import InfoModal from '../components/InfoModal';
+import LiquorCategoryModal from '../components/LiquorCategoryModal';
 
 interface BackendProduct { // raw backend shape (legacy tolerant)
   _id: string;
@@ -55,7 +56,13 @@ interface LandingResponse {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [topProductsRaw, setTopProductsRaw] = useState<BackendProduct[]>([]);
+  const [allProducts, setAllProducts] = useState<BackendProduct[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [categoryModal, setCategoryModal] = useState<{
+    isOpen: boolean;
+    categoryName: string;
+    searchTerms: string[];
+  } | null>(null);
 
   // Always-available sample products (fallback)
   const sampleProducts: BackendProduct[] = [
@@ -101,7 +108,7 @@ interface LandingResponse {
     }
   ];
 
-  // Fetch landing data (Featured products)
+  // Fetch landing data (Featured products) and all products
   useEffect(() => {
     let alive = true;
     const loadLanding = async () => {
@@ -125,7 +132,26 @@ interface LandingResponse {
         if (alive) setIsLoading(false);
       }
     };
+
+    const loadAllProducts = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/shop/products`, {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!response.ok) {
+          throw new Error(`Failed to load products (${response.status})`);
+        }
+        const data = await response.json();
+        const products = Array.isArray(data?.data) ? data.data : [];
+        if (alive) setAllProducts(products);
+      } catch (err) {
+        console.error('Failed to load all products:', err);
+      }
+    };
+
     loadLanding();
+    loadAllProducts();
     return () => { alive = false; };
   }, []);
 
@@ -236,9 +262,9 @@ interface LandingResponse {
     setFeatureModal(null);
   };
 
-  const openFeatureInfo = (title: string, content: string, icon?: React.ReactNode) => {
-    setFeatureModal({ title, content, icon });
-  };
+  // const openFeatureInfo = (title: string, content: string, icon?: React.ReactNode) => {
+  //   setFeatureModal({ title, content, icon });
+  // };
 
   // Background image rotation
   const [currentBgIndex, setCurrentBgIndex] = useState(0);
@@ -748,7 +774,16 @@ interface LandingResponse {
             <motion.div className="liquor-text" variants={fadeUp}>
               <h2 className="liquor-title">Premium Whiskey Collection</h2>
               <p className="liquor-description">Discover the finest whiskies from Scotland, Ireland, and beyond. Aged to perfection in oak barrels, each sip tells a story of tradition and craftsmanship available right here in the Philippines.</p>
-              <motion.button className="liquor-button" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }} onClick={() => navigate('/shop')}>
+              <motion.button 
+                className="liquor-button" 
+                whileHover={{ scale: 1.03 }} 
+                whileTap={{ scale: 0.98 }} 
+                onClick={() => setCategoryModal({
+                  isOpen: true,
+                  categoryName: 'Premium Whiskey Collection',
+                  searchTerms: ['whiskey', 'premium']
+                })}
+              >
                 Explore Whiskies
               </motion.button>
             </motion.div>
@@ -796,7 +831,16 @@ interface LandingResponse {
             <motion.div className="liquor-text" variants={fadeUp}>
               <h2 className="liquor-title">Luxurious Vodka Selection</h2>
               <p className="liquor-description">Experience the purity and elegance of premium vodkas. Distilled multiple times for exceptional smoothness, perfect for cocktails or sipping neat in the vibrant Philippine nightlife scene.</p>
-              <motion.button className="liquor-button" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }} onClick={() => navigate('/shop')}>
+              <motion.button 
+                className="liquor-button" 
+                whileHover={{ scale: 1.03 }} 
+                whileTap={{ scale: 0.98 }} 
+                onClick={() => setCategoryModal({
+                  isOpen: true,
+                  categoryName: 'Luxurious Vodka Selection',
+                  searchTerms: ['vodka', 'premium']
+                })}
+              >
                 Discover Vodkas
               </motion.button>
             </motion.div>
@@ -813,7 +857,16 @@ interface LandingResponse {
             <motion.div className="liquor-text" variants={fadeUp}>
               <h2 className="liquor-title">Classic Wines of Distinction</h2>
               <p className="liquor-description">From the vineyards of France, Italy, and Spain to your table in the Philippines. Red, white, and rosé wines that complement Filipino cuisine and create unforgettable dining experiences.</p>
-              <motion.button className="liquor-button" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }} onClick={() => navigate('/shop')}>
+              <motion.button 
+                className="liquor-button" 
+                whileHover={{ scale: 1.03 }} 
+                whileTap={{ scale: 0.98 }} 
+                onClick={() => setCategoryModal({
+                  isOpen: true,
+                  categoryName: 'Classic Wines of Distinction',
+                  searchTerms: ['wine', 'premium']
+                })}
+              >
                 Browse Wines
               </motion.button>
             </motion.div>
@@ -861,7 +914,16 @@ interface LandingResponse {
             <motion.div className="liquor-text" variants={fadeUp}>
               <h2 className="liquor-title">Exotic Rum Adventures</h2>
               <p className="liquor-description">Journey through the Caribbean and beyond with our collection of aged rums. From light and crisp to dark and robust, find the perfect rum for tropical evenings in the Philippines.</p>
-              <motion.button className="liquor-button" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }} onClick={() => navigate('/shop')}>
+              <motion.button 
+                className="liquor-button" 
+                whileHover={{ scale: 1.03 }} 
+                whileTap={{ scale: 0.98 }} 
+                onClick={() => setCategoryModal({
+                  isOpen: true,
+                  categoryName: 'Exotic Rum Adventures',
+                  searchTerms: ['rum', 'premium']
+                })}
+              >
                 Explore Rums
               </motion.button>
             </motion.div>
@@ -878,7 +940,16 @@ interface LandingResponse {
             <motion.div className="liquor-text" variants={fadeUp}>
               <h2 className="liquor-title">Artisanal Gin Creations</h2>
               <p className="liquor-description">Botanical masterpieces crafted with juniper, citrus, and exotic herbs. Discover gins that capture the essence of nature, perfect for sophisticated cocktails in Manila's vibrant scene.</p>
-              <motion.button className="liquor-button" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }} onClick={() => navigate('/shop')}>
+              <motion.button 
+                className="liquor-button" 
+                whileHover={{ scale: 1.03 }} 
+                whileTap={{ scale: 0.98 }} 
+                onClick={() => setCategoryModal({
+                  isOpen: true,
+                  categoryName: 'Artisanal Gin Creations',
+                  searchTerms: ['gin', 'premium']
+                })}
+              >
                 Find Gins
               </motion.button>
             </motion.div>
@@ -929,8 +1000,8 @@ interface LandingResponse {
               whileHover={{ y: -6 }}
               role="button"
               tabIndex={0}
-              onClick={() => openFeatureInfo('Premium Selection', 'Curated collection of whiskies, vodkas, wines, rums, and gins from around the world', <FiAward />)}
-              onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Premium Selection', 'Curated collection of whiskies, vodkas, wines, rums, and gins from around the world', <FiAward />); }}
+              // onClick={() => openFeatureInfo('Premium Selection', 'Curated collection of whiskies, vodkas, wines, rums, and gins from around the world', <FiAward />)}
+              //onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Premium Selection', 'Curated collection of whiskies, vodkas, wines, rums, and gins from around the world', <FiAward />); }}
             >
               <div className="feature-icon"><FiAward /></div>
               <h3 className="feature-title">Premium Selection</h3>
@@ -942,8 +1013,8 @@ interface LandingResponse {
               whileHover={{ y: -6 }}
               role="button"
               tabIndex={0}
-              onClick={() => openFeatureInfo('Nationwide Delivery', 'Fast and reliable delivery to all major cities and provinces in the Philippines', <FiTruck />)}
-              onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Nationwide Delivery', 'Fast and reliable delivery to all major cities and provinces in the Philippines', <FiTruck />); }}
+              // onClick={() => openFeatureInfo('Nationwide Delivery', 'Fast and reliable delivery to all major cities and provinces in the Philippines', <FiTruck />)}
+              //onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Nationwide Delivery', 'Fast and reliable delivery to all major cities and provinces in the Philippines', <FiTruck />); }}
             >
               <div className="feature-icon"><FiTruck /></div>
               <h3 className="feature-title">Nationwide Delivery</h3>
@@ -955,8 +1026,8 @@ interface LandingResponse {
               whileHover={{ y: -6 }}
               role="button"
               tabIndex={0}
-              onClick={() => openFeatureInfo('Authentic Products', '100% genuine products with certificates of authenticity and proper documentation', <FiShield />)}
-              onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Authentic Products', '100% genuine products with certificates of authenticity and proper documentation', <FiShield />); }}
+              //onClick={() => openFeatureInfo('Authentic Products', '100% genuine products with certificates of authenticity and proper documentation', <FiShield />)}
+              //onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Authentic Products', '100% genuine products with certificates of authenticity and proper documentation', <FiShield />); }}
             >
               <div className="feature-icon"><FiShield /></div>
               <h3 className="feature-title">Authentic Products</h3>
@@ -968,8 +1039,8 @@ interface LandingResponse {
               whileHover={{ y: -6 }}
               role="button"
               tabIndex={0}
-              onClick={() => openFeatureInfo('Expert Guidance', 'Personalized recommendations from spirits experts to match your preferences', <FiHeadphones />)}
-              onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Expert Guidance', 'Personalized recommendations from spirits experts to match your preferences', <FiHeadphones />); }}
+              //onClick={() => openFeatureInfo('Expert Guidance', 'Personalized recommendations from spirits experts to match your preferences', <FiHeadphones />)}
+              //onKeyDown={(e) => { if (e.key === 'Enter') openFeatureInfo('Expert Guidance', 'Personalized recommendations from spirits experts to match your preferences', <FiHeadphones />); }}
             >
               <div className="feature-icon"><FiHeadphones /></div>
               <h3 className="feature-title">Expert Guidance</h3>
@@ -981,6 +1052,17 @@ interface LandingResponse {
 
       {/* Global Footer */}
       <GlobalFooter />
+
+      {/* Liquor Category Modal */}
+      {categoryModal && (
+        <LiquorCategoryModal
+          isOpen={categoryModal.isOpen}
+          onClose={() => setCategoryModal(null)}
+          categoryName={categoryModal.categoryName}
+          searchTerms={categoryModal.searchTerms}
+          products={allProducts.map(p => normalizeProduct(p)) as any}
+        />
+      )}
     </div>
   );
 };

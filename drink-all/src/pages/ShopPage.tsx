@@ -63,8 +63,10 @@ const ShopPage: React.FC = () => {
 
   // Controls
   const [search, setSearch] = useState('');
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [selectedOrigins, setSelectedOrigins] = useState<string[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<string>('all');
+  const [selectedOrigins, setSelectedOrigins] = useState<string>('all');
+  const [selectedCollection, setSelectedCollection] = useState<string>('all');
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string>('all');
   const [priceMin, setPriceMin] = useState<number | ''>('');
   const [priceMax, setPriceMax] = useState<number | ''>('');
   const [ratingMin, setRatingMin] = useState<number>(0);
@@ -92,6 +94,32 @@ const ShopPage: React.FC = () => {
   }, [products]);
 
   const origins = useMemo(() => ['local', 'imported'], []);
+
+  const collections = useMemo(() => {
+    const set = new Set<string>();
+    products.forEach((p) => {
+      if (p.meta?.collection) {
+        // Only include collections from selected categories
+        if (selectedCategories.length > 0 && selectedCategories.includes((p.meta?.category || p.category) as string)) {
+          set.add(p.meta.collection);
+        }
+      }
+    });
+    return Array.from(set).sort();
+  }, [products, selectedCategories]);
+
+  const subcategories = useMemo(() => {
+    const set = new Set<string>();
+    products.forEach((p) => {
+      if (p.meta?.subcategory) {
+        // Only include subcategories from selected categories
+        if (selectedCategories.length > 0 && selectedCategories.includes((p.meta?.category || p.category) as string)) {
+          set.add(p.meta.subcategory);
+        }
+      }
+    });
+    return Array.from(set).sort();
+  }, [products, selectedCategories]);
 
   const effectivePriceMin = typeof priceMin === 'number' ? priceMin : 0;
   const effectivePriceMax = typeof priceMax === 'number' ? priceMax : Number.POSITIVE_INFINITY;
@@ -213,6 +241,9 @@ const ShopPage: React.FC = () => {
     // Search
     const q = search.trim().toLowerCase();
     if (q) {
+      // Split search query into individual terms for flexible matching
+      const searchTerms = q.split(/\s+/).filter(term => term.length > 0);
+
       list = list.filter((p) => {
         // Search across all product fields
         const searchableFields = [
@@ -228,19 +259,30 @@ const ShopPage: React.FC = () => {
           p.stock?.toString() || '',
           p.rating?.toString() || ''
         ];
-        
-        return searchableFields.some(field => 
-          String(field).toLowerCase().includes(q)
+
+        // Check if product matches ALL of the search terms
+        return searchTerms.every(term =>
+          searchableFields.some(field =>
+            String(field).toLowerCase().includes(term)
+          )
         );
       });
     }
     // Category filter
-    if (selectedCategories.length > 0) {
-      list = list.filter((p) => selectedCategories.includes((p.meta?.category || p.category) as string));
+    if (selectedCategories !== 'all') {
+      list = list.filter((p) => selectedCategories === (p.meta?.category || p.category));
     }
     // Origin filter
-    if (selectedOrigins.length > 0) {
-      list = list.filter((p) => selectedOrigins.includes(p.origin));
+    if (selectedOrigins !== 'all') {
+      list = list.filter((p) => selectedOrigins === p.origin);
+    }
+    // Collection filter
+    if (selectedCollection !== 'all') {
+      list = list.filter((p) => p.meta?.collection === selectedCollection);
+    }
+    // Subcategory filter
+    if (selectedSubcategory !== 'all') {
+      list = list.filter((p) => p.meta?.subcategory === selectedSubcategory);
     }
     // Price filter
     list = list.filter((p) => p.price >= effectivePriceMin && p.price <= effectivePriceMax);
@@ -281,7 +323,7 @@ const ShopPage: React.FC = () => {
     
     // Return in-stock products first, then out-of-stock products at the end
     return [...inStock, ...outOfStock];
-  }, [products, search, selectedCategories, selectedOrigins, effectivePriceMin, effectivePriceMax, ratingMin, sort]);
+  }, [products, search, selectedCategories, selectedOrigins, selectedCollection, selectedSubcategory, effectivePriceMin, effectivePriceMax, ratingMin, sort]);
 
   // Derive pagination values
   const totalPages = useMemo(() => {
@@ -295,25 +337,24 @@ const ShopPage: React.FC = () => {
     return filteredProducts.slice(start, end);
   }, [filteredProducts, currentPage]);
 
-  // Reset to first page when filters/search/sort change
+  // Reset collection and subcategory when categories change
   useEffect(() => {
-    setCurrentPage(1);
-  }, [search, selectedCategories, selectedOrigins, priceMin, priceMax, ratingMin, sort]);
+    if (selectedCategories === 'all') {
+      setSelectedCollection('all');
+      setSelectedSubcategory('all');
+    }
+  }, [selectedCategories]);
 
   // Clamp currentPage to available totalPages when data changes
   useEffect(() => {
     setCurrentPage((prev) => Math.min(prev, totalPages));
   }, [totalPages]);
 
-  const toggleCategory = (cat: string) => {
-    setSelectedCategories((prev) => prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]);
-  };
-  const toggleOrigin = (org: string) => {
-    setSelectedOrigins((prev) => prev.includes(org) ? prev.filter((o) => o !== org) : [...prev, org]);
-  };
   const resetFilters = () => {
-    setSelectedCategories([]);
-    setSelectedOrigins([]);
+    setSelectedCategories('all');
+    setSelectedOrigins('all');
+    setSelectedCollection('all');
+    setSelectedSubcategory('all');
     setPriceMin('');
     setPriceMax('');
     setRatingMin(0);
@@ -463,7 +504,7 @@ const ShopPage: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.8, delay: 0.2 }}
               >
-                Premium Spirits
+                Premium Liquors
               </motion.span>
               <motion.span
                 className="shop-hero-title-accent"
@@ -482,7 +523,7 @@ const ShopPage: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1, delay: 1 }}
             >
-              Discover our meticulously curated selection of fine wines, whiskies, vodkas, and spirits
+              Discover our meticulously curated selection of luxury liquors
               from renowned distilleries around the world.
             </motion.p>
 
@@ -583,7 +624,7 @@ const ShopPage: React.FC = () => {
                 ref={searchInputRef}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by name, description, category, tags, price, etc."
+                placeholder="Search by name, category, tags, measurement, etc."
                 aria-label="Search products"
               />
             </div>
@@ -610,35 +651,151 @@ const ShopPage: React.FC = () => {
               <div className="shop-filters-header"><FiFilter /> Filters</div>
               <div className="shop-filter-group">
                 <h4 className="shop-filter-title">Category</h4>
-                <div className="shop-filter-options">
-                  {categories.map((cat) => (
-                    <label key={cat} className="shop-filter-option">
-                      <input
-                        type="checkbox"
-                        checked={selectedCategories.includes(cat)}
-                        onChange={() => toggleCategory(cat)}
-                      />
-                      <span className="shop-label">{cat.charAt(0).toUpperCase() + cat.slice(1)}</span>
-                    </label>
-                  ))}
+                <div className="shop-select-wrapper">
+                  <select
+                    value={selectedCategories}
+                    aria-label="Category filter"
+                    onMouseDown={(e) => {
+                      const select = e.currentTarget;
+                      const wrapper = select.parentElement;
+                      // Toggle the open class
+                      if (wrapper?.classList.contains('open')) {
+                        wrapper.classList.remove('open');
+                      } else {
+                        wrapper?.classList.add('open');
+                      }
+                    }}
+                    onBlur={(e) => {
+                      // Remove open class when dropdown loses focus
+                      e.currentTarget.parentElement?.classList.remove('open');
+                    }}
+                    onChange={(e) => {
+                      setSelectedCategories(e.target.value);
+                      // Remove open class after selection
+                      e.currentTarget.parentElement?.classList.remove('open');
+                    }}
+                  >
+                    <option value="all">All Categories</option>
+                    {categories.map((category) => (
+                      <option key={category} value={category}>
+                        {category.charAt(0).toUpperCase() + category.slice(1)}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
               <div className="shop-filter-group">
                 <h4 className="shop-filter-title">Origin</h4>
-                <div className="shop-filter-options">
-                  {origins.map((org) => (
-                    <label key={org} className="shop-filter-option">
-                      <input
-                        type="checkbox"
-                        checked={selectedOrigins.includes(org)}
-                        onChange={() => toggleOrigin(org)}
-                      />
-                      <span className="shop-label">{org.charAt(0).toUpperCase() + org.slice(1)}</span>
-                    </label>
-                  ))}
+                <div className="shop-select-wrapper">
+                  <select
+                    value={selectedOrigins}
+                    aria-label="Origin filter"
+                    onMouseDown={(e) => {
+                      const select = e.currentTarget;
+                      const wrapper = select.parentElement;
+                      // Toggle the open class
+                      if (wrapper?.classList.contains('open')) {
+                        wrapper.classList.remove('open');
+                      } else {
+                        wrapper?.classList.add('open');
+                      }
+                    }}
+                    onBlur={(e) => {
+                      // Remove open class when dropdown loses focus
+                      e.currentTarget.parentElement?.classList.remove('open');
+                    }}
+                    onChange={(e) => {
+                      setSelectedOrigins(e.target.value);
+                      // Remove open class after selection
+                      e.currentTarget.parentElement?.classList.remove('open');
+                    }}
+                  >
+                    <option value="all">All Origins</option>
+                    {origins.map((origin) => (
+                      <option key={origin} value={origin}>
+                        {origin.charAt(0).toUpperCase() + origin.slice(1)}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
+
+              {selectedCategories !== 'all' && (
+                <>
+                  <div className="shop-filter-group">
+                    <h4 className="shop-filter-title">Collection</h4>
+                    <div className="shop-select-wrapper">
+                      <select
+                        value={selectedCollection}
+                        aria-label="Collection filter"
+                        onMouseDown={(e) => {
+                          const select = e.currentTarget;
+                          const wrapper = select.parentElement;
+                          // Toggle the open class
+                          if (wrapper?.classList.contains('open')) {
+                            wrapper.classList.remove('open');
+                          } else {
+                            wrapper?.classList.add('open');
+                          }
+                        }}
+                        onBlur={(e) => {
+                          // Remove open class when dropdown loses focus
+                          e.currentTarget.parentElement?.classList.remove('open');
+                        }}
+                        onChange={(e) => {
+                          setSelectedCollection(e.target.value);
+                          // Remove open class after selection
+                          e.currentTarget.parentElement?.classList.remove('open');
+                        }}
+                      >
+                        <option value="all">All Collections</option>
+                        {collections.map((collection) => (
+                          <option key={collection} value={collection}>
+                            {collection.charAt(0).toUpperCase() + collection.slice(1)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="shop-filter-group">
+                    <h4 className="shop-filter-title">Subcategory</h4>
+                    <div className="shop-select-wrapper">
+                      <select
+                        value={selectedSubcategory}
+                        aria-label="Subcategory filter"
+                        onMouseDown={(e) => {
+                          const select = e.currentTarget;
+                          const wrapper = select.parentElement;
+                          // Toggle the open class
+                          if (wrapper?.classList.contains('open')) {
+                            wrapper.classList.remove('open');
+                          } else {
+                            wrapper?.classList.add('open');
+                          }
+                        }}
+                        onBlur={(e) => {
+                          // Remove open class when dropdown loses focus
+                          e.currentTarget.parentElement?.classList.remove('open');
+                        }}
+                        onChange={(e) => {
+                          setSelectedSubcategory(e.target.value);
+                          // Remove open class after selection
+                          e.currentTarget.parentElement?.classList.remove('open');
+                        }}
+                      >
+                        <option value="all">All Subcategories</option>
+                        {subcategories.map((subcategory) => (
+                          <option key={subcategory} value={subcategory}>
+                            {subcategory.charAt(0).toUpperCase() + subcategory.slice(1)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </>
+              )}
 
               <div className="shop-filter-group">
                 <h4 className="shop-filter-title">Price</h4>
