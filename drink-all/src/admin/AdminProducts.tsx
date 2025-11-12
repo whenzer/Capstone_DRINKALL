@@ -95,15 +95,18 @@ const AdminProducts: React.FC = () => {
     }
   }, [location.state, products]);
 
-  // Provide subcategory suggestions to the admin ProductModal via a global for its datalist
+  // Provide subcategory and collection suggestions to the admin ProductModal via globals for their dropdowns
   useEffect(() => {
     try {
-      const set = new Set<string>();
-      (products || []).forEach((p: any) => {
-        const sub = String(p?.meta?.subcategory || '').trim();
-        if (sub) set.add(sub);
-      });
-      (window as any).__adprProductsForSub = Array.from(set).sort((a, b) => a.localeCompare(b));
+      (window as any).__adprProductsForSub = (products || []).map((p: any) => ({
+        category: p.meta?.category || p.category,
+        subcategory: p.meta?.subcategory
+      })).filter((item: any) => item.subcategory);
+      
+      (window as any).__adprProductsForCollection = (products || []).map((p: any) => ({
+        category: p.meta?.category || p.category,
+        collection: p.meta?.collection
+      })).filter((item: any) => item.collection);
     } catch {}
   }, [products]);
 

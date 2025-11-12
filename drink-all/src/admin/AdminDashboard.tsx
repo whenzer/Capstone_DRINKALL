@@ -86,6 +86,16 @@ const AdminDashboard: React.FC = () => {
   if (rp.ok && Array.isArray(dp?.data)) {
     const normalized = dp.data.map((p:any) => normalizeProduct(p));
     setProducts(normalized);
+    // Set global subcategories and collections for ProductModal
+    (window as any).__adprProductsForSub = dp.data.map((p: any) => ({
+      category: p.meta?.category || p.category,
+      subcategory: p.meta?.subcategory
+    })).filter((item: any) => item.subcategory); // only include items with subcategory
+    
+    (window as any).__adprProductsForCollection = dp.data.map((p: any) => ({
+      category: p.meta?.category || p.category,
+      collection: p.meta?.collection
+    })).filter((item: any) => item.collection); // only include items with collection
   }
     } catch (err) {
       setError((err as Error).message || 'Failed to load dashboard');

@@ -213,10 +213,26 @@ const ShopPage: React.FC = () => {
     // Search
     const q = search.trim().toLowerCase();
     if (q) {
-      list = list.filter((p) =>
-        p.name.toLowerCase().includes(q) ||
-        (p.description || '').toLowerCase().includes(q)
-      );
+      list = list.filter((p) => {
+        // Search across all product fields
+        const searchableFields = [
+          p.name,
+          p.description || '',
+          p.meta?.category || p.category || '',
+          p.meta?.subcategory || '',
+          p.meta?.collection || '',
+          ...(p.meta?.tags || []),
+          typeof p.measurement === 'string' ? p.measurement : `${(p.measurement as any)?.num || ''}${(p.measurement as any)?.unit || ''}`,
+          p.origin || '',
+          p.price?.toString() || '',
+          p.stock?.toString() || '',
+          p.rating?.toString() || ''
+        ];
+        
+        return searchableFields.some(field => 
+          String(field).toLowerCase().includes(q)
+        );
+      });
     }
     // Category filter
     if (selectedCategories.length > 0) {
@@ -567,7 +583,7 @@ const ShopPage: React.FC = () => {
                 ref={searchInputRef}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search products by name or description"
+                placeholder="Search by name, description, category, tags, price, etc."
                 aria-label="Search products"
               />
             </div>
@@ -751,6 +767,8 @@ const ShopPage: React.FC = () => {
                           {shotsLabel && <span className="shop-chip">{shotsLabel}</span>}
                           <span className="shop-chip">{p.origin === 'imported' ? 'Imported' : 'Local'}</span>
                           <span className="shop-chip">{p.meta?.category || p.category}</span>
+                          {p.meta?.subcategory && <span className="shop-chip">{p.meta.subcategory}</span>}
+                          {p.meta?.collection && <span className="shop-chip">{p.meta.collection}</span>}
                         </div>
                         {/* Ratings display */}
                         <div className="shop-product-rating" aria-label={`Rating ${p.rating || 0} out of 5`}>

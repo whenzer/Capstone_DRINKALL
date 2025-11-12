@@ -184,6 +184,24 @@ const ProductModal: React.FC<Props> = ({ product, onClose, initialShowReviews = 
                     {product.meta?.category || product.category}
                   </span>
                 )}
+                {product.meta?.subcategory && (
+                  <span 
+                    className="shop-chip shop-chip-clickable"
+                    title={product.meta.subcategory}
+                    onClick={() => setInfoModal({ title: 'Subcategory', content: product.meta.subcategory })}
+                  >
+                    {product.meta.subcategory}
+                  </span>
+                )}
+                {product.meta?.collection && (
+                  <span 
+                    className="shop-chip shop-chip-clickable"
+                    title={product.meta.collection}
+                    onClick={() => setInfoModal({ title: 'Collection', content: product.meta.collection })}
+                  >
+                    {product.meta.collection}
+                  </span>
+                )}
                 {(() => {
                   const volumeData = parseMeasurementToMl(product.measurement as any, (product.meta?.category || product.category));
                   if (volumeData.shots && volumeData.shots > 0) {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { FiPackage, FiX, FiImage, FiTag, FiInfo, FiChevronDown, FiChevronUp, FiUploadCloud, FiCopy, FiCheck } from 'react-icons/fi';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import '../styles/admin-product-modal.css';
@@ -15,6 +15,10 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   
+  // Validation state
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+  const [characterCounts, setCharacterCounts] = useState<Record<string, number>>({});
+  
   // Info modal state for clickable fields
   const [infoModal, setInfoModal] = useState<{ title: string; content: string } | null>(null);
   
@@ -26,13 +30,157 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
     image: true,
   });
 
+  // Custom dropdown state
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [dropdownSearch, setDropdownSearch] = useState('');
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  
+  // Collection dropdown state
+  const [collectionDropdownOpen, setCollectionDropdownOpen] = useState(false);
+  const [collectionDropdownSearch, setCollectionDropdownSearch] = useState('');
+  const collectionDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setDropdownOpen(false);
+        setDropdownSearch('');
+      }
+      if (collectionDropdownRef.current && !collectionDropdownRef.current.contains(event.target as Node)) {
+        setCollectionDropdownOpen(false);
+        setCollectionDropdownSearch('');
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   // Copy feedback state
   const [copiedField, setCopiedField] = useState<string | null>(null);
+
+  // Validation functions based on product schema
+  const validateField = (field: string, value: any): string => {
+    const strValue = String(value || '').trim();
+    const numValue = Number(value);
+
+    switch (field) {
+      case 'name':
+        if (!strValue) return 'Product name is required';
+        if (strValue.length < 3) return 'Name must be at least 3 characters';
+        if (strValue.length > 100) return 'Name cannot exceed 100 characters';
+        break;
+      case 'description':
+        if (!strValue) return 'Description is required';
+        break;
+      case 'category':
+        if (!strValue) return 'Category is required';
+        if (strValue.length < 3) return 'Category must be at least 3 characters';
+        break;
+      case 'subcategory':
+        if (strValue && strValue.length < 3) return 'Subcategory must be at least 3 characters';
+        if (strValue && strValue.length > 50) return 'Subcategory cannot exceed 50 characters';
+        break;
+      case 'collection':
+        if (strValue && strValue.length < 3) return 'Collection must be at least 3 characters';
+        if (strValue && strValue.length > 50) return 'Collection cannot exceed 50 characters';
+        break;
+      case 'price':
+        if (value === '' || value === null || value === undefined) return 'Price is required';
+        if (isNaN(numValue) || numValue < 0) return 'Price must be a positive number';
+        if (numValue > 999999) return 'Price cannot exceed ₱999,999';
+        break;
+      case 'stock':
+        if (value !== '' && value !== null && value !== undefined) {
+          if (isNaN(numValue) || numValue < 0) return 'Stock must be a positive number';
+          if (numValue > 100000) return 'Stock cannot exceed 100,000 units';
+        }
+        break;
+      case 'measurement':
+        if (!strValue) return 'Measurement is required';
+        if (strValue.length > 50) return 'Measurement cannot exceed 50 characters';
+        if (!/^\d+\s*[a-zA-Z]+.*$/.test(strValue)) return 'Measurement must start with a number followed by a unit (e.g. 750ml, 12oz)';
+        break;
+      case 'image':
+        if (!strValue) return 'Product image is required';
+        if (strValue.length > 5000000) return 'Image file is too large (max 5MB)';
+        break;
+      case 'origin':
+        if (!strValue) return 'Origin is required';
+        if (!['local', 'imported'].includes(strValue.toLowerCase())) return 'Origin must be either "local" or "imported"';
+        break;
+      case 'featuredRank':
+        if (value !== '' && value !== null && value !== undefined) {
+          if (isNaN(numValue) || numValue < 0) return 'Featured rank must be a positive number';
+        }
+        break;
+    }
+    return '';
+  };
+
+  // Update validation and character counts
+  const updateValidation = (field: string, value: any) => {
+    const error = validateField(field, value);
+    setValidationErrors(prev => ({ ...prev, [field]: error }));
+    
+    // Update character counts for relevant fields
+    const strValue = String(value || '');
+    if (['name', 'description', 'category', 'subcategory', 'collection', 'measurement'].includes(field)) {
+      setCharacterCounts(prev => ({ ...prev, [field]: strValue.length }));
+    }
+  };
+
+  // Enhanced form setter with validation
+  const setFormWithValidation = (updates: Partial<typeof form>) => {
+    setForm((prev: typeof form) => {
+      const newForm = { ...prev, ...updates };
+      
+      // Validate all updated fields
+      Object.keys(updates).forEach(field => {
+        updateValidation(field, (updates as any)[field]);
+      });
+      
+      return newForm;
+    });
+  };
+
+  // Get filtered subcategories
+  const getFilteredSubcategories = () => {
+    if (!form.category) return [];
+    const allSubcats = (window as any).__adprProductsForSub || [];
+    const filtered = allSubcats.filter((item: any) => item.category === form.category.toLowerCase()).map((item: any) => item.subcategory);
+    const unique = Array.from(new Set(filtered as string[])).sort();
+    
+    if (dropdownSearch) {
+      return unique.filter((subcat: string) => 
+        subcat.toLowerCase().includes(dropdownSearch.toLowerCase())
+      );
+    }
+    
+    return unique;
+  };
+
+  // Get filtered collections
+  const getFilteredCollections = () => {
+    if (!form.category) return [];
+    const allCollections = (window as any).__adprProductsForCollection || [];
+    const filtered = allCollections.filter((item: any) => item.category === form.category.toLowerCase()).map((item: any) => item.collection);
+    const unique = Array.from(new Set(filtered as string[])).sort();
+    
+    if (collectionDropdownSearch) {
+      return unique.filter((collection: string) => 
+        collection.toLowerCase().includes(collectionDropdownSearch.toLowerCase())
+      );
+    }
+    
+    return unique;
+  };
 
   useEffect(() => {
     if (product) setForm({ 
       ...product, 
-      category: product?.meta?.category || product?.category || '',
+      category: (product?.meta?.category || product?.category || '').replace(/\b\w/g, (l: string) => l.toUpperCase()),
       subcategory: product?.meta?.subcategory || '',
       collection: product?.meta?.collection || '',
       tags: Array.isArray(product?.meta?.tags) ? (product!.meta!.tags as string[]).join(' ') : '',
@@ -69,6 +217,24 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
 
   const submit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    
+    // Validate all fields before submission
+    const fieldsToValidate = ['name', 'description', 'category', 'subcategory', 'collection', 'price', 'stock', 'measurement', 'origin', 'image', 'featuredRank'];
+    let hasErrors = false;
+    
+    fieldsToValidate.forEach(field => {
+      const error = validateField(field, form[field]);
+      if (error) {
+        hasErrors = true;
+        setValidationErrors(prev => ({ ...prev, [field]: error }));
+      }
+    });
+    
+    // If there are validation errors, don't proceed
+    if (hasErrors) {
+      return;
+    }
+    
     setSaving(true);
     setError(null);
     try {
@@ -228,10 +394,20 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
                         <input 
                           className="apm-info-input" 
                           value={form.name} 
-                          onChange={(e) => setForm({ ...form, name: e.target.value })} 
+                          onChange={(e) => setFormWithValidation({ name: e.target.value })} 
                           placeholder="Enter product name"
                           required 
                         />
+                        <div className="apm-field-meta">
+                          <div className={`apm-character-counter ${(characterCounts.name || 0) > 80 ? 'warning' : ''} ${(characterCounts.name || 0) > 95 ? 'error' : ''}`}>
+                            {characterCounts.name || 0}/100
+                          </div>
+                          {validationErrors.name && (
+                            <div className="apm-validation-error">
+                              {validationErrors.name}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
 
@@ -247,7 +423,7 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
                           onChange={(e) => {
                             const input = e.target.value.replace(',', '.');
                             if (input === '' || /^\d*\.?\d{0,2}$/.test(input)) {
-                              setForm({ ...form, price: input });
+                              setFormWithValidation({ price: input });
                             }
                           }}
                           onBlur={(e) => {
@@ -256,14 +432,19 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
                             const num = Math.max(0, Number(v));
                             if (!Number.isNaN(num)) {
                               const fixed = Math.floor(num * 100) / 100;
-                              setForm({ ...form, price: String(fixed) });
+                              setFormWithValidation({ price: String(fixed) });
                             } else {
-                              setForm({ ...form, price: '' });
+                              setFormWithValidation({ price: '' });
                             }
                           }}
                           placeholder="0.00"
                           required
                         />
+                        {validationErrors.price && (
+                          <div className="apm-validation-error">
+                            {validationErrors.price}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -279,17 +460,22 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
                           onChange={(e) => {
                             const input = e.target.value;
                             if (input === '' || /^\d+$/.test(input)) {
-                              setForm({ ...form, stock: input });
+                              setFormWithValidation({ stock: input });
                             }
                           }}
                           onBlur={(e) => {
                             const v = e.target.value;
                             if (v === '') return; // keep empty if unchanged
                             const num = Math.max(0, parseInt(v, 10) || 0);
-                            setForm({ ...form, stock: String(num) });
+                            setFormWithValidation({ stock: String(num) });
                           }}
                           placeholder="0"
                         />
+                        {validationErrors.stock && (
+                          <div className="apm-validation-error">
+                            {validationErrors.stock}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -299,10 +485,15 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
                         <textarea 
                           className="apm-info-textarea" 
                           value={form.description} 
-                          onChange={(e) => setForm({ ...form, description: e.target.value })} 
+                          onChange={(e) => setFormWithValidation({ description: e.target.value })} 
                           placeholder="Detailed product description"
                           rows={4}
                         />
+                        {validationErrors.description && (
+                          <div className="apm-validation-error">
+                            {validationErrors.description}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -331,7 +522,7 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
                         <select 
                           className="apm-info-select" 
                           value={form.category} 
-                          onChange={(e) => setForm({ ...form, category: e.target.value })}
+                          onChange={(e) => setFormWithValidation({ category: e.target.value })}
                         >
                           <option value="">Select category</option>
                           <option value="Spirits">Spirits</option>
@@ -339,36 +530,129 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
                           <option value="Beer">Beer</option>
                           <option value="Non-Alcoholic">Non-Alcoholic</option>
                         </select>
+                        {validationErrors.category && (
+                          <div className="apm-validation-error">
+                            {validationErrors.category}
+                          </div>
+                        )}
                       </div>
                     </div>
 
                     <div className="apm-info-item">
                       <label className="apm-info-label">Subcategory</label>
                       <div className="apm-info-value-container">
-                        <input 
-                          className="apm-info-input"
-                          list="admin-modal-subcat" 
-                          value={form.subcategory} 
-                          onChange={(e) => setForm({ ...form, subcategory: e.target.value })} 
-                          placeholder="e.g. Scotch"
-                        />
-                        <datalist id="admin-modal-subcat">
-                          {Array.from(new Set(((window as any).__adprProductsForSub || []) as string[])).map((v: string) => (
-                            <option key={v} value={v} />
-                          ))}
-                        </datalist>
+                        <div className="apm-dropdown-container" ref={dropdownRef}>
+                          <input
+                            type="text"
+                            className={`apm-dropdown-input ${dropdownOpen ? 'open' : ''}`}
+                            value={dropdownOpen ? dropdownSearch : (form.subcategory || '')}
+                            onChange={(e) => {
+                              const newValue = e.target.value;
+                              setDropdownSearch(newValue);
+                              setFormWithValidation({ subcategory: newValue });
+                              if (!dropdownOpen) setDropdownOpen(true);
+                            }}
+                            onClick={() => {
+                              if (!dropdownOpen) {
+                                setDropdownSearch(form.subcategory || '');
+                                setDropdownOpen(true);
+                              }
+                            }}
+                            placeholder="Select or type subcategory"
+                          />
+                          {dropdownOpen && (
+                            <div className="apm-dropdown-menu">
+                              {getFilteredSubcategories().length > 0 ? (
+                                getFilteredSubcategories().map((subcat: string) => (
+                                  <div
+                                    key={subcat}
+                                    className={`apm-dropdown-option ${form.subcategory === subcat ? 'selected' : ''}`}
+                                    onClick={() => {
+                                      setFormWithValidation({ subcategory: subcat });
+                                      setDropdownOpen(false);
+                                      setDropdownSearch(subcat);
+                                    }}
+                                  >
+                                    {subcat}
+                                  </div>
+                                ))
+                              ) : (
+                                <div className="apm-dropdown-option empty">
+                                  {dropdownSearch ? 'No matching subcategories' : 'No subcategories available'}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                        <div className="apm-field-meta">
+                          <div className={`apm-character-counter ${(characterCounts.subcategory || 0) > 40 ? 'warning' : ''} ${(characterCounts.subcategory || 0) > 45 ? 'error' : ''}`}>
+                            {characterCounts.subcategory || 0}/50
+                          </div>
+                          {validationErrors.subcategory && (
+                            <div className="apm-validation-error">
+                              {validationErrors.subcategory}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
 
                     <div className="apm-info-item">
                       <label className="apm-info-label">Collection</label>
                       <div className="apm-info-value-container">
-                        <input 
-                          className="apm-info-input" 
-                          value={form.collection} 
-                          onChange={(e) => setForm({ ...form, collection: e.target.value })} 
-                          placeholder="Optional"
-                        />
+                        <div className="apm-dropdown-container" ref={collectionDropdownRef}>
+                          <input
+                            type="text"
+                            className={`apm-dropdown-input ${collectionDropdownOpen ? 'open' : ''}`}
+                            value={collectionDropdownOpen ? collectionDropdownSearch : (form.collection || '')}
+                            onChange={(e) => {
+                              const newValue = e.target.value;
+                              setCollectionDropdownSearch(newValue);
+                              setFormWithValidation({ collection: newValue });
+                              if (!collectionDropdownOpen) setCollectionDropdownOpen(true);
+                            }}
+                            onClick={() => {
+                              if (!collectionDropdownOpen) {
+                                setCollectionDropdownSearch(form.collection || '');
+                                setCollectionDropdownOpen(true);
+                              }
+                            }}
+                            placeholder="Select or type collection"
+                          />
+                          {collectionDropdownOpen && (
+                            <div className="apm-dropdown-menu">
+                              {getFilteredCollections().length > 0 ? (
+                                getFilteredCollections().map((collection: string) => (
+                                  <div
+                                    key={collection}
+                                    className={`apm-dropdown-option ${form.collection === collection ? 'selected' : ''}`}
+                                    onClick={() => {
+                                      setFormWithValidation({ collection: collection });
+                                      setCollectionDropdownOpen(false);
+                                      setCollectionDropdownSearch(collection);
+                                    }}
+                                  >
+                                    {collection}
+                                  </div>
+                                ))
+                              ) : (
+                                <div className="apm-dropdown-option empty">
+                                  {collectionDropdownSearch ? 'No matching collections' : 'No collections available'}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                        <div className="apm-field-meta">
+                          <div className={`apm-character-counter ${(characterCounts.collection || 0) > 40 ? 'warning' : ''} ${(characterCounts.collection || 0) > 45 ? 'error' : ''}`}>
+                            {characterCounts.collection || 0}/50
+                          </div>
+                          {validationErrors.collection && (
+                            <div className="apm-validation-error">
+                              {validationErrors.collection}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
 
@@ -378,12 +662,17 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
                         <select 
                           className="apm-info-select" 
                           value={form.origin} 
-                          onChange={(e) => setForm({ ...form, origin: e.target.value })}
+                          onChange={(e) => setFormWithValidation({ origin: e.target.value })}
                         >
                           <option value="">Select origin</option>
                           <option value="local">Local</option>
                           <option value="imported">Imported</option>
                         </select>
+                        {validationErrors.origin && (
+                          <div className="apm-validation-error">
+                            {validationErrors.origin}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -393,9 +682,19 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
                         <input 
                           className="apm-info-input" 
                           value={form.measurement} 
-                          onChange={(e) => setForm({ ...form, measurement: e.target.value })} 
-                          placeholder="e.g. 750ml"
+                          onChange={(e) => setFormWithValidation({ measurement: e.target.value })} 
+                          placeholder="e.g. 750ml, 12oz, 1L"
                         />
+                        <div className="apm-field-meta">
+                          <div className={`apm-character-counter ${(characterCounts.measurement || 0) > 40 ? 'warning' : ''} ${(characterCounts.measurement || 0) > 45 ? 'error' : ''}`}>
+                            {characterCounts.measurement || 0}/50
+                          </div>
+                          {validationErrors.measurement && (
+                            <div className="apm-validation-error">
+                              {validationErrors.measurement}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
 
@@ -405,7 +704,7 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
                         <input 
                           className="apm-info-input" 
                           value={form.tags} 
-                          onChange={(e) => setForm({ ...form, tags: e.target.value })} 
+                          onChange={(e) => setFormWithValidation({ tags: e.target.value })} 
                           placeholder="e.g. crisp dry oak-aged premium"
                         />
                       </div>
@@ -455,14 +754,14 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
                             onChange={(e) => {
                               const input = e.target.value;
                               if (input === '' || /^\d+$/.test(input)) {
-                                setForm({ ...form, featuredRank: input });
+                                setFormWithValidation({ featuredRank: input });
                               }
                             }}
                             onBlur={(e) => {
                               const v = e.target.value;
                               if (v === '') return; // keep empty
                               const num = Math.max(0, parseInt(v, 10) || 0);
-                              setForm({ ...form, featuredRank: String(num) });
+                              setFormWithValidation({ featuredRank: String(num) });
                             }}
                             placeholder="Lower ranks appear first"
                           />
@@ -511,6 +810,11 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
                       </div>
                     )}
                   </div>
+                  {validationErrors.image && (
+                    <div className="apm-validation-error">
+                      {validationErrors.image}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
