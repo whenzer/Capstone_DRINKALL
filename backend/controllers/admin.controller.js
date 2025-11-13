@@ -165,8 +165,8 @@ export const updateProduct = async (req, res) => {
     if (measurement) {
       let m = measurement;
       if (typeof m === 'string') {
-        const match = m.trim().match(/^(\d+(?:\.\d+)?)\s*([a-zA-Z]+)$/);
-        if (match) m = { num: Number(match[1]), unit: match[2] };
+        const match = m.trim().match(/^(\d+(?:\.\d+)?)\s*([a-zA-Z\s]+)$/);
+        if (match) m = { num: Number(match[1]), unit: match[2].trim() };
       }
       if (m && typeof m === 'object' && typeof m.num === 'number' && m.unit) {
         product.measurement = m;

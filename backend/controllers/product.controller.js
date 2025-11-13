@@ -25,9 +25,9 @@ export const createProduct = async (req, res) => {
         let measurement = body.measurement;
         if (measurement && typeof measurement === 'string') {
             const m = measurement.trim();
-            const match = m.match(/^(\d+(?:\.\d+)?)\s*([a-zA-Z]+)$/);
+            const match = m.match(/^(\d+(?:\.\d+)?)\s*([a-zA-Z\s]+)$/);
             if (match) {
-                measurement = { num: Number(match[1]), unit: match[2] };
+                measurement = { num: Number(match[1]), unit: match[2].trim() };
             }
         }
         if (!measurement || typeof measurement !== 'object' || typeof measurement.num !== 'number' || !measurement.unit) {

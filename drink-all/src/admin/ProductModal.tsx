@@ -172,12 +172,11 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
     return unique;
   };
 
-  // Get filtered collections
   const getFilteredCollections = () => {
     if (!form.category) return [];
-    const allCollections = (window as any).__adprProductsForCollection || [];
+    const allCollections = (window as any).__adprProductsForSub || [];
     const filtered = allCollections.filter((item: any) => item.category === form.category.toLowerCase()).map((item: any) => item.collection);
-    const unique = Array.from(new Set(filtered as string[])).sort();
+    const unique = Array.from(new Set(filtered as string[])).filter(Boolean).sort();
     
     if (collectionDropdownSearch) {
       return unique.filter((collection: string) => 
@@ -186,6 +185,21 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
     }
     
     return unique;
+  };
+
+  // Parse measurement string into object for backend
+  const parseMeasurementForBackend = (measurementStr: string) => {
+    if (!measurementStr || !measurementStr.trim()) return null;
+    const str = measurementStr.trim();
+    const match = str.match(/^(\d+(?:\.\d+)?)\s*([a-zA-Z\s]+)$/);
+    if (!match) return null;
+    
+    const num = parseFloat(match[1]);
+    const unit = match[2].trim().toLowerCase();
+    
+    if (isNaN(num) || !unit) return null;
+    
+    return { num, unit };
   };
 
   useEffect(() => {
@@ -254,6 +268,14 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
             const oldNum = Number(oldVal);
             if (Number.isNaN(newNum) && Number.isNaN(oldNum)) changed = false;
             else changed = newNum !== oldNum;
+          } else if (key === 'measurement') {
+            // Special handling for measurement object
+            const newMeasurement = parseMeasurementForBackend(String(newVal || '').trim());
+            const oldMeasurement = oldVal;
+            changed = JSON.stringify(newMeasurement) !== JSON.stringify(oldMeasurement);
+            if (changed) {
+              payload[key] = newMeasurement;
+            }
           } else {
             changed = (typeof newVal === 'number' || typeof newVal === 'boolean') ? newVal !== oldVal : String(newVal || '') !== String(oldVal || '');
           }
@@ -307,7 +329,7 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
           price: Number(form.price) || 0,
           stock: Number.isFinite(Number(form.stock)) ? Number(form.stock) : 0,
           image: form.image,
-          measurement: String(form.measurement || '').trim(),
+          measurement: parseMeasurementForBackend(String(form.measurement || '').trim()),
           origin: String(form.origin || ''),
           isFeatured: Boolean(form.isFeatured),
           featuredRank: form.featuredRank != null && !isNaN(Number(form.featuredRank)) ? Number(form.featuredRank) : null,
