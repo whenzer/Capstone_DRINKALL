@@ -548,16 +548,7 @@ const PurchasesPage: React.FC = () => {
                                   </button>
                                 )}
                                 
-                                {/* View Receipt button - only for card payments that are NOT pending */}
-                                {order.paymentMethod === 'Card' && mapToTab(order.status) !== 'To Pay' && (
-                                  <button 
-                                    className="po-button secondary" 
-                                    onClick={(e) => { e.stopPropagation(); openReceipt(order._id); }} 
-                                    disabled={!!receiptLoadingMap[order._id]}
-                                  >
-                                    {receiptLoadingMap[order._id] ? 'Loading…' : 'View Receipt'}
-                                  </button>
-                                )}
+                                {/* View Receipt removed from purchase card — moved into order modal to avoid layout issues */}
                                 {/* Cancel button - show when status is Pending or Paid */}
                                 {(() => {
                                   const s = String(order.status || '').toLowerCase();
@@ -655,6 +646,20 @@ const PurchasesPage: React.FC = () => {
                 Status: <strong>{activeOrder.status}</strong> 
                 <span className="status-tab">({mapToTab(activeOrder.status)})</span>
               </div>
+
+              {/* Modal actions: View Receipt when paid + card */}
+              {(activeOrder.paymentMethod === 'Card' && (String(activeOrder.status) !== 'Pending')) && (
+                <div className="purchases-modal-actions" style={{ marginTop: '12px', display: 'flex', gap: '8px' }}>
+                  <button
+                    className="po-button secondary"
+                    onClick={(e) => { e.stopPropagation(); openReceipt(activeOrder._id); }}
+                    disabled={!!receiptLoadingMap[activeOrder._id]}
+                    aria-label="View receipt"
+                  >
+                    {receiptLoadingMap[activeOrder._id] ? 'Loading…' : 'View Receipt'}
+                  </button>
+                </div>
+              )}
 
               {trackingLoading ? (
                 <div className="tracking-loading">Loading tracking information…</div>
