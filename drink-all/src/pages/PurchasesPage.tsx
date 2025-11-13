@@ -95,6 +95,16 @@ const PurchasesPage: React.FC = () => {
 
   const isAuthenticated = !!localStorage.getItem('accessToken');
 
+  // Helper: ensure orders are sorted by createdAt (newest first)
+  const sortOrdersByDate = (list: Order[] | undefined | null) => {
+    if (!Array.isArray(list)) return [] as Order[];
+    return list.slice().sort((a, b) => {
+      const ta = new Date(a.createdAt || 0).getTime();
+      const tb = new Date(b.createdAt || 0).getTime();
+      return tb - ta; // newest first
+    });
+  };
+
   // Toast notification helper
   const showToast = (msg: string) => {
     setToast(msg);
@@ -155,7 +165,7 @@ const PurchasesPage: React.FC = () => {
         const response = await fetchWithRefresh(`${API_BASE_URL}/protected/orders`, { method: 'GET' });
         const data = await response.json().catch(() => ({}));
         if (mounted && response.ok && data?.success && Array.isArray(data.orders)) {
-          setOrders(data.orders);
+          setOrders(sortOrdersByDate(data.orders));
           setHasLoadedOnce(true);
         } else if (mounted) {
           setErrorMessage(data?.message || 'Failed to load orders');
@@ -715,7 +725,7 @@ const PurchasesPage: React.FC = () => {
               // reload orders
               const r = await fetchWithRefresh(`${API_BASE_URL}/protected/orders`, { method: 'GET' });
               const d = await r.json().catch(() => ({}));
-              if (r.ok && Array.isArray(d.orders)) setOrders(d.orders);
+              if (r.ok && Array.isArray(d.orders)) setOrders(sortOrdersByDate(d.orders));
             } catch (err) {
               showToast((err as Error).message || 'Failed to cancel order');
             } finally {
