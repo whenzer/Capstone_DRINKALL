@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { FiPackage, FiX, FiImage, FiTag, FiInfo, FiChevronDown, FiChevronUp, FiUploadCloud } from 'react-icons/fi';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
+import { unitMap } from '../utils/volume';
 import '../styles/admin-product-modal.css';
 
 interface Props {
@@ -97,7 +98,20 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
       case 'measurement':
         if (!strValue) return 'Measurement is required';
         if (strValue.length > 50) return 'Measurement cannot exceed 50 characters';
-        if (!/^\d+\s*[a-zA-Z]+.*$/.test(strValue)) return 'Measurement must start with a number followed by a unit (e.g. 750ml, 12oz)';
+        if (!/^\d+(?:\.\d+)?\s*[a-zA-Z]+.*$/.test(strValue)) return 'Measurement must start with a number followed by a unit (e.g. 750ml, 1.5L, 12oz)';
+        
+        // Extract unit from measurement string and validate against unitMap
+        const unitMatch = strValue.match(/^\d+(?:\.\d+)?\s*([a-zA-Z\s]+)$/);
+        if (!unitMatch) return 'Invalid measurement format';
+        const unit = unitMatch[1].toLowerCase().trim();
+        const validUnits = Object.keys(unitMap);
+        const isValidUnit = validUnits.some(validUnit => 
+          unit === validUnit.toLowerCase() || 
+          unit.replace(/\s+/g, ' ') === validUnit.toLowerCase()
+        );
+        if (!isValidUnit) {
+          return `Invalid unit. Valid units are: ${validUnits.join(', ')}`;
+        }
         break;
       case 'image':
         if (!strValue) return 'Product image is required';

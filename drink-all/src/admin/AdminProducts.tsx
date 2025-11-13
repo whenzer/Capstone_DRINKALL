@@ -260,7 +260,7 @@ const AdminProducts: React.FC = () => {
               <th>Price</th>
               <th>Stock</th>
               <th>Status</th>
-              <th>Actions</th>
+              <th className="th-actions">Actions</th>
             </tr>
           </thead>
           <tbody>

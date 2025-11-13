@@ -19,6 +19,8 @@ const unitMap: { [key: string]: number } = {
   "fl oz": 29.5735,
 };
 
+export { unitMap };
+
 // Default shot size in ml (common ranges: 25-44 ml). We'll pick 30 ml as standard.
 export const DEFAULT_SHOT_ML = 30;
 

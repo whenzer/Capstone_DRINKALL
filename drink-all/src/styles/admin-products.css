@@ -194,12 +194,14 @@
 .adpr-table-container { margin-top:12px; }
 .adpr-admin-table { width:100%; border-collapse:separate; border-spacing:0; background:#fff; border-radius:12px; overflow:hidden; box-shadow:0 10px 30px rgba(2,6,23,0.06); }
 .adpr-admin-table thead { background:linear-gradient(180deg,#f8fafc,#eef2f7); }
-.adpr-admin-table th, .adpr-admin-table td { padding:12px 14px; border-bottom:1px solid #eef2f7; text-align:left; }
+.adpr-admin-table th, .adpr-admin-table td { padding:12px 14px; border-bottom:1px solid #eef2f7; text-align:left; border-right: 1px solid #eef2f7; }
 .adpr-admin-table th { font-weight:700; color:#0b1220; }
 .adpr-admin-table tbody tr:hover { background:#fbfdff; }
 .adpr-td-image img { width:56px; height:40px; object-fit:cover; border-radius:4px; }
-
 /* Product name with overflow handling and custom tooltip */
+.th-actions{
+  text-align: center !important;
+}
 .adpr-product-name {
   max-width: 250px;
   overflow: hidden;
