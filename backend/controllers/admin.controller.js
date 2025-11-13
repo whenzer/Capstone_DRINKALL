@@ -37,6 +37,7 @@ export const shipOrder = async (req, res) => {
       order.shippingTrackingNumber = trackingNumber;
       order.slug = slug;
       await order.save();
+      //here
       return res.status(200).json({ success: true, message: "Order shipped successfully", trackingData });
     } else if( order.status === "Pending"){
       return res.status(400).json({ success: false, message: "Order is still pending payment." });
