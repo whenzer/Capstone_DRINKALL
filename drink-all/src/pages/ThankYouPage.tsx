@@ -34,7 +34,7 @@ const ThankYouPage: React.FC = () => {
     <div className="thankyou-page">
       <GlobalHeader />
       <main className="thankyou-content">
-        <div className="thankyou-card">
+        <div className="thankyou-panel">
           <div className="ty-success-icon" aria-hidden="true">
             <svg
               className="ty-success-svg"

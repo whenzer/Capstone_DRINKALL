@@ -113,6 +113,7 @@
   padding: 14px 18px;
   border-radius: var(--border-radius);
   margin-bottom: 20px;
+  margin-top: 20px;
   display: flex;
   align-items: center;
   gap: 12px;
