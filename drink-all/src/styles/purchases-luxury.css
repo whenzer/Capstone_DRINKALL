@@ -529,6 +529,24 @@
   transform: translateY(0);
 }
 
+.po-button.danger {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: var(--surface-white);
+  border-color: #ef4444;
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.2);
+}
+
+.po-button.danger:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+  filter: brightness(1.05);
+}
+
+.po-button.danger:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.2);
+}
+
 .po-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;

@@ -4,7 +4,8 @@ import GlobalFooter from '../components/GlobalFooter';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import { BiPurchaseTagAlt } from 'react-icons/bi';
 import RatingModal from '../components/RatingModal';
-import { FiSearch, FiChevronLeft, FiChevronRight, FiPackage, FiRefreshCw } from 'react-icons/fi';
+import ConfirmModal from '../admin/ConfirmModal';
+import { FiSearch, FiChevronLeft, FiChevronRight, FiPackage, FiRefreshCw, FiInfo } from 'react-icons/fi';
 import '../styles/purchases-luxury.css';
 import '../styles/purchases-luxury-mobile.css';
 import '../styles/purchases-modals.css';
@@ -81,6 +82,8 @@ const PurchasesPage: React.FC = () => {
   const [trackingInfo, setTrackingInfo] = useState<any | null>(null);
   const [recentPayment, setRecentPayment] = useState<{ orderId?: string; amount?: number; message?: string } | null>(null);
   const [receiptLoadingMap, setReceiptLoadingMap] = useState<Record<string, boolean>>({});
+  const [cancelConfirmOrderId, setCancelConfirmOrderId] = useState<string | null>(null);
+  const [cancelProcessing, setCancelProcessing] = useState(false);
   
   // Luxury redesign states
   const [toast, setToast] = useState<string | null>(null);
@@ -555,6 +558,19 @@ const PurchasesPage: React.FC = () => {
                                     {receiptLoadingMap[order._id] ? 'Loading…' : 'View Receipt'}
                                   </button>
                                 )}
+                                {/* Cancel button - show when status is Pending or Paid */}
+                                {(() => {
+                                  const s = String(order.status || '').toLowerCase();
+                                  return (s === 'pending' || s === 'paid') ? (
+                                    <button
+                                      className="po-button danger"
+                                      onClick={(e) => { e.stopPropagation(); setCancelConfirmOrderId(order._id); }}
+                                      disabled={cancelProcessing}
+                                    >
+                                      Cancel Order
+                                    </button>
+                                  ) : null;
+                                })()}
                               </div>
                             </div>
                           </div>
@@ -671,6 +687,38 @@ const PurchasesPage: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+      {/* Cancel Confirmation Modal */}
+      {cancelConfirmOrderId && (
+        <ConfirmModal
+          isOpen={!!cancelConfirmOrderId}
+          title="Cancel Order"
+          message="Are you sure you want to cancel this order? This action cannot be undone."
+          icon={<FiInfo size={32} />}
+          confirmText="Cancel Order"
+          cancelText="Keep Order"
+          onConfirm={async () => {
+            const oid = cancelConfirmOrderId;
+            setCancelConfirmOrderId(null);
+            if (!oid) return;
+            setCancelProcessing(true);
+            try {
+              const res = await fetchWithRefresh(`${API_BASE_URL}/protected/cancel-order/${oid}`, { method: 'POST' });
+              const body = await res.json().catch(() => ({}));
+              if (!res.ok) throw new Error(body?.message || `Cancel failed (${res.status})`);
+              showToast(body?.message || 'Order cancelled');
+              // reload orders
+              const r = await fetchWithRefresh(`${API_BASE_URL}/protected/orders`, { method: 'GET' });
+              const d = await r.json().catch(() => ({}));
+              if (r.ok && Array.isArray(d.orders)) setOrders(d.orders);
+            } catch (err) {
+              showToast((err as Error).message || 'Failed to cancel order');
+            } finally {
+              setCancelProcessing(false);
+            }
+          }}
+          onCancel={() => setCancelConfirmOrderId(null)}
+        />
       )}
       
       <GlobalFooter />

@@ -256,3 +256,75 @@ export const getOrderReceipt = async (req, res) => {
         return res.status(500).json({ success: false, message: 'Internal server error' });
     }
 }
+
+export const cancelOrder = async (req, res) => {
+    const { orderId } = req.params;
+    try {
+        const order = await Order.findById(orderId);
+        if (!order) {
+            return res.status(404).json({ success: false, message: "Order not found" });
+        }
+        if (order.user.toString() !== req.user._id.toString() && req.user.role !== 'Admin') {
+            return res.status(403).json({ success: false, message: "Unauthorized access to this order" });
+        }
+        if (order.status === 'Paid') {
+        try {
+            const paymentIntent = await stripeClient.paymentIntents.retrieve(order.paymentIntentId);
+
+            if (paymentIntent?.status === 'succeeded') {
+            // Check if refund already exists
+            const existingRefunds = await stripeClient.refunds.list({
+                payment_intent: order.paymentIntentId,
+                limit: 1,
+            });
+
+            if (existingRefunds.data.length > 0) {
+                return res.status(400).json({
+                success: false,
+                message: "Order already refunded",
+                });
+            }
+
+            // Create refund
+            const refund = await stripeClient.refunds.create({
+                payment_intent: order.paymentIntentId,
+                reason: 'requested_by_customer', // 'order_cancellation' isn’t a valid Stripe reason
+            });
+
+            // Update order after successful refund
+            order.status = 'Cancelled';
+            order.refundId = refund.id;
+            await order.save();
+
+            return res.status(200).json({
+                success: true,
+                message: "Order cancelled and refunded successfully",
+                refund,
+            });
+            } else {
+            return res.status(400).json({
+                success: false,
+                message: "Payment not eligible for refund",
+            });
+            }
+        } catch (error) {
+            console.error("Refund error:", error);
+            return res.status(500).json({
+            success: false,
+            message: "An error occurred while processing the refund",
+            error: error.message,
+            });
+        }
+        }
+        else if (order.status === 'Pending') {
+            order.status = 'Cancelled';
+            await order.save();
+            return res.status(200).json({ success: true, message: "Order cancelled successfully" });
+        } else {
+            return res.status(400).json({ success: false, message: "Order cannot be cancelled at this stage" });
+        }
+    } catch (error) {
+        console.error("Error cancelling order:", error);
+        return res.status(500).json({ success: false, message: "Internal server error" });
+    }
+}

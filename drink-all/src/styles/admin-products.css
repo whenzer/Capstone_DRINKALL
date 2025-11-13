@@ -414,10 +414,72 @@
   box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
 }
 
-.adpr-pagination { display:flex; gap:8px; justify-content:center; margin-top:16px; }
-.adpr-pagination button { padding:6px 10px; border-radius:6px; border:1px solid #e6eef8; background:#fff; cursor:pointer; }
-.adpr-pagination button:hover:not(:disabled) { background:#f8fafc; }
-.adpr-pagination button:disabled { opacity:0.5; cursor:not-allowed; }
-.adpr-pagination-info { color: var(--muted); }
+.adpr-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 32px;
+  padding: 20px 0;
+}
+
+.adpr-pagination-btn,
+.adpr-pagination button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-radius: 12px;
+  border: 2px solid rgba(212, 175, 55, 0.2);
+  background: linear-gradient(135deg, #ffffff, #f8fafc);
+  color: var(--gray-700);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 2px 8px rgba(2, 6, 23, 0.04);
+  position: relative;
+  overflow: hidden;
+}
+
+.adpr-pagination-btn::before,
+.adpr-pagination button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.1), rgba(232, 193, 95, 0.05));
+  opacity: 0;
+  transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.adpr-pagination-btn:hover:not(:disabled)::before,
+.adpr-pagination button:hover:not(:disabled)::before {
+  opacity: 1;
+}
+
+.adpr-pagination-btn:hover:not(:disabled),
+.adpr-pagination button:hover:not(:disabled) {
+  border-color: rgba(212, 175, 55, 0.4);
+  transform: translateY(-2px);
+  box-shadow: 
+    0 6px 16px rgba(2, 6, 23, 0.08),
+    0 2px 8px rgba(212, 175, 55, 0.15);
+}
+
+.adpr-pagination-btn:active:not(:disabled),
+.adpr-pagination button:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(2, 6, 23, 0.06);
+}
+
+.adpr-pagination-btn:disabled,
+.adpr-pagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: 0 2px 8px rgba(2, 6, 23, 0.04) !important;
+}
+
+.adpr-pagination-info { color: var(--muted); display:flex; align-items:center; gap:8px; padding:12px 24px; background: linear-gradient(135deg, rgba(212,175,55,0.08), rgba(232,193,95,0.05)); border-radius:12px; border:2px solid rgba(212,175,55,0.15); font-weight:600; box-shadow: 0 2px 8px rgba(2,6,23,0.04), inset 0 1px 0 rgba(255,255,255,0.5); }
 
 @media (max-width:1100px){ .adpr-kpis { grid-template-columns: 1fr; } }

@@ -834,6 +834,25 @@
   box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
 }
 
+.aom-btn-danger {
+  background: #ef4444;
+  color: #ffffff;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  box-shadow: 0 6px 18px rgba(239, 68, 68, 0.3);
+}
+
+.aom-btn-danger:hover:not(:disabled) {
+  background: #dc2626;
+  box-shadow: 0 8px 24px rgba(239, 68, 68, 0.4);
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+}
+
+.aom-btn-danger:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+}
+
 /* ================================================
    RESPONSIVE DESIGN
    ================================================ */

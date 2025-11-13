@@ -607,6 +607,16 @@
   background: #059669;
 }
 
+.status-cancelled {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.status-cancelled .ador-status-dot {
+  background: #ef4444;
+}
+
 .status-unknown {
   background: rgba(107, 114, 128, 0.15);
   color: #4b5563;
@@ -927,6 +937,19 @@
 
 .ador-card-btn-primary:hover {
   box-shadow: 0 6px 18px rgba(212, 175, 55, 0.4);
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+}
+
+.ador-card-btn-danger {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: #ffffff;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+}
+
+.ador-card-btn-danger:hover {
+  box-shadow: 0 6px 18px rgba(239, 68, 68, 0.4);
   transform: translateY(-2px);
   filter: brightness(1.05);
 }

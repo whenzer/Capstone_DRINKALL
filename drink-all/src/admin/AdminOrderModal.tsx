@@ -15,6 +15,7 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
   const [processing, setProcessing] = useState(false);
   const [shipOpen, setShipOpen] = useState(false);
   const [processConfirm, setProcessConfirm] = useState(false);
+  const [cancelConfirm, setCancelConfirm] = useState(false);
   
   // Info modal state for clickable fields
   const [infoModal, setInfoModal] = useState<{ title: string; content: string } | null>(null);
@@ -74,6 +75,23 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
       console.error('Failed to process order:', err);
     }
     finally { setProcessing(false); }
+  };
+
+  const confirmCancel = async () => {
+    if (!order) return;
+    setCancelConfirm(false);
+    setProcessing(true);
+    try {
+      const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/order/${orderId}/cancel`, { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.message || `Cancel failed (${res.status})`);
+      await load();
+      if (onUpdated) onUpdated();
+    } catch (err) {
+      console.error('Failed to cancel order:', err);
+    } finally {
+      setProcessing(false);
+    }
   };
 
   const toggleSection = (section: keyof typeof expandedSections) => {
@@ -655,6 +673,19 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
                   </button>
                 ) : null;
               })()}
+              {/* Cancel Button - Show when status is Pending or Paid */}
+              {(() => {
+                const status = (order.status || '').toLowerCase();
+                return (status === 'pending' || status === 'paid') ? (
+                  <button
+                    className="aom-btn aom-btn-danger"
+                    onClick={() => setCancelConfirm(true)}
+                    disabled={processing}
+                  >
+                    Cancel Order
+                  </button>
+                ) : null;
+              })()}
             </div>
           </div>
         )}
@@ -692,6 +723,19 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
             cancelText="Cancel"
             onConfirm={confirmProcess}
             onCancel={() => setProcessConfirm(false)}
+          />
+        )}
+        {/* Cancel Confirmation Modal */}
+        {cancelConfirm && (
+          <ConfirmModal
+            isOpen={cancelConfirm}
+            title="Cancel Order"
+            message="Are you sure you want to cancel this order? This action cannot be undone."
+            icon={<FiInfo size={32} strokeWidth={2.5} />}
+            confirmText="Cancel Order"
+            cancelText="Keep Order"
+            onConfirm={confirmCancel}
+            onCancel={() => setCancelConfirm(false)}
           />
         )}
       </div>

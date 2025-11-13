@@ -203,6 +203,7 @@ const AdminOrders: React.FC = () => {
   const [infoModal, setInfoModal] = useState<{ title: string; content: string } | null>(null);
   const [processConfirm, setProcessConfirm] = useState<{ orderId: string; orderData: any } | null>(null);
   const [reevaluateConfirm, setReevaluateConfirm] = useState(false);
+  const [cancelConfirm, setCancelConfirm] = useState<{ orderId: string; orderData: any } | null>(null);
 
   const formatPrice = (value: any) => {
     const v = Number(value) || 0;
@@ -703,6 +704,18 @@ const AdminOrders: React.FC = () => {
                   </button>
                 ) : null;
               })()}
+              {/* Cancel Button - Show when status is Pending or Paid */}
+              {(() => {
+                const status = (o.status || '').toLowerCase();
+                return (status === 'pending' || status === 'paid') ? (
+                  <button
+                    className="ador-card-btn ador-card-btn-danger"
+                    onClick={(e) => { e.stopPropagation(); setCancelConfirm({ orderId: o._id, orderData: o }); }}
+                  >
+                    Cancel
+                  </button>
+                ) : null;
+              })()}
             </div>
           </div>
         ))}
@@ -799,6 +812,35 @@ const AdminOrders: React.FC = () => {
           cancelText="Cancel"
           onConfirm={confirmReevaluate}
           onCancel={() => setReevaluateConfirm(false)}
+        />
+      )}
+
+      {/* Cancel Confirmation Modal */}
+      {cancelConfirm && (
+        <ConfirmModal
+          isOpen={!!cancelConfirm}
+          title="Cancel Order"
+          message="Are you sure you want to cancel this order? This action cannot be undone."
+          icon={<FiInfo size={32} strokeWidth={2.5} />}
+          confirmText="Cancel Order"
+          cancelText="Keep Order"
+          onConfirm={async () => {
+            const orderId = cancelConfirm.orderId;
+            setCancelConfirm(null);
+            try {
+              const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/order/${orderId}/cancel`, { method: 'POST' });
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok) throw new Error(data?.message || `Cancel failed (${res.status})`);
+              showToast(data?.message || 'Order cancelled');
+              // reload orders
+              const r2 = await fetchWithRefresh(`${API_BASE_URL}/api/admin/orders`, { method: 'GET' });
+              const d2 = await r2.json().catch(() => ({}));
+              setOrders(Array.isArray(d2?.orders) ? d2.orders : orders);
+            } catch (err) {
+              showToast((err as Error).message || 'Failed to cancel order');
+            }
+          }}
+          onCancel={() => setCancelConfirm(null)}
         />
       )}
     </div>

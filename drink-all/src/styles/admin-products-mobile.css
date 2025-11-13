@@ -477,25 +477,84 @@
     justify-content: center;
   }
 
-  /* ==================== PAGINATION ==================== */
+  /* ==================== PAGINATION - MATCH ADMIN ORDERS (MOBILE) ==================== */
+
   .adpr-pagination {
-    flex-direction: column;
-    gap: 0.75rem;
-    margin-top: 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 20px 16px;
+    margin-top: 24px;
   }
 
   .adpr-pagination-info {
     order: -1;
-    text-align: center;
-    font-size: 0.875rem;
-    padding: 0.5rem;
+    flex: 1 1 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 20px;
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.08), rgba(232, 193, 95, 0.05));
+    border-radius: 12px;
+    border: 2px solid rgba(212, 175, 55, 0.15);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    box-shadow:
+      0 2px 8px rgba(2, 6, 23, 0.04),
+      inset 0 1px 0 rgba(255, 255, 255, 0.5);
   }
 
-  .adpr-pagination button {
-    width: 100%;
-    min-height: 44px;
-    font-size: 0.875rem;
+  .adpr-pagination-current {
+    color: #1a1a1a;
+    font-weight: 700;
+    font-size: 1.125rem;
+  }
+
+  .adpr-pagination-separator {
+    color: var(--gray-500);
     font-weight: 500;
+    font-size: 0.875rem;
+  }
+
+  .adpr-pagination-total {
+    color: #1a1a1a;
+    font-weight: 600;
+  }
+
+  .adpr-pagination-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 14px 20px;
+    border-radius: 12px;
+    border: 2px solid rgba(212, 175, 55, 0.2);
+    background: linear-gradient(135deg, #ffffff, #f8fafc);
+    color: var(--gray-700);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 2px 8px rgba(2, 6, 23, 0.04);
+  }
+
+  .adpr-pagination-btn svg {
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .adpr-pagination-btn:active:not(:disabled) {
+    transform: scale(0.97);
+    box-shadow: 0 1px 4px rgba(2, 6, 23, 0.08);
+  }
+
+  .adpr-pagination-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none !important;
   }
 
   /* Loading & Error States */

@@ -808,77 +808,118 @@
 }
 
 /* ================================================
-   PAGINATION
+   PAGINATION (copied from admin orders - exact design)
    ================================================ */
 
 .adpr-pagination {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1.5rem;
-  margin: 2rem 0 1rem;
+  gap: 16px;
+  margin-top: 32px;
+  padding: 20px 0;
 }
 
 .adpr-pagination-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.625rem;
-  padding: 0.875rem 1.5rem;
+  gap: 8px;
+  padding: 12px 24px;
   border-radius: 12px;
-  border: 1px solid rgba(212, 175, 55, 0.2);
-  background: linear-gradient(135deg, #ffffff, #fafbfc);
-  color: var(--gray-900, #111827);
+  border: 2px solid rgba(212, 175, 55, 0.2);
+  background: linear-gradient(135deg, #ffffff, #f8fafc);
+  color: var(--gray-700);
   font-weight: 600;
   font-size: 0.9375rem;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: 0 2px 8px rgba(2, 6, 23, 0.04);
+  position: relative;
+  overflow: hidden;
+}
+
+.adpr-pagination-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.1), rgba(232, 193, 95, 0.05));
+  opacity: 0;
+  transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.adpr-pagination-btn:hover:not(:disabled)::before {
+  opacity: 1;
 }
 
 .adpr-pagination-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, #fafbfc, #f3f4f6);
   border-color: rgba(212, 175, 55, 0.4);
-  box-shadow: 
-    0 4px 12px rgba(2, 6, 23, 0.08),
-    0 2px 6px rgba(212, 175, 55, 0.15);
   transform: translateY(-2px);
+  box-shadow: 
+    0 6px 16px rgba(2, 6, 23, 0.08),
+    0 2px 8px rgba(212, 175, 55, 0.15);
 }
 
 .adpr-pagination-btn:active:not(:disabled) {
-  transform: translateY(0) scale(0.98);
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(2, 6, 23, 0.06);
 }
 
 .adpr-pagination-btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
-  background: linear-gradient(135deg, #f9fafb, #f3f4f6);
+  transform: none !important;
+  box-shadow: 0 2px 8px rgba(2, 6, 23, 0.04) !important;
+}
+
+.adpr-pagination-btn svg {
+  position: relative;
+  z-index: 1;
+  color: var(--accent);
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.adpr-pagination-prev:hover:not(:disabled) svg {
+  transform: translateX(-2px);
+}
+
+.adpr-pagination-next:hover:not(:disabled) svg {
+  transform: translateX(2px);
+}
+
+.adpr-pagination-text {
+  position: relative;
+  z-index: 1;
 }
 
 .adpr-pagination-info {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: 8px;
+  padding: 12px 24px;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.08), rgba(232, 193, 95, 0.05));
+  border-radius: 12px;
+  border: 2px solid rgba(212, 175, 55, 0.15);
+  font-weight: 600;
   font-size: 0.9375rem;
-  color: var(--gray-600, #4b5563);
+  box-shadow: 
+    0 2px 8px rgba(2, 6, 23, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
 .adpr-pagination-current {
+  color: #1a1a1a;
   font-weight: 700;
-  color: var(--gray-900, #111827);
   font-size: 1.125rem;
 }
 
 .adpr-pagination-separator {
+  color: var(--gray-500);
   font-weight: 500;
-  color: var(--gray-500, #6b7280);
+  font-size: 0.875rem;
 }
 
 .adpr-pagination-total {
-  font-weight: 600;
-  color: var(--gray-700, #374151);
-}
-
-.adpr-pagination-text {
+  color: #1a1a1a;
   font-weight: 600;
 }
 
