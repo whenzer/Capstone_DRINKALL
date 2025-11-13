@@ -208,6 +208,8 @@
   position: relative;
   overflow: hidden;
   min-height: 140px;
+  display: flex;
+  justify-content: center;
 }
 
 .cart-item::before {
