@@ -464,12 +464,16 @@ const CheckoutPage: React.FC = () => {
       <GlobalHeader />
       <main className="checkout-content">
         <div className="checkout-container">
-          <header className="checkout-header">
-            <h1 className="checkout-title">
-              <IoBagCheckOutline size={28} aria-hidden="true" /> Checkout
-            </h1>
-            <p className="checkout-subtitle">Review your items and complete your order</p>
-          </header>
+          <div className="checkout-panel">
+            <header className="checkout-header">
+              <div className="checkout-title-section">
+                <h1 className="checkout-title">
+                  <IoBagCheckOutline size={28} aria-hidden="true" /> Checkout
+                </h1>
+                <p className="checkout-subtitle">Review your items and complete your order</p>
+              </div>
+            </header>
+          </div>
 
           {!isAuthenticated && (
             <div className="checkout-banner checkout-error" role="alert">

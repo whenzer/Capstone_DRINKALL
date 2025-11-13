@@ -203,24 +203,30 @@ const CartPage: React.FC = () => {
       <GlobalHeader />
       <main className="cart-content">
         <div className="cart-container">
-          <header className="cart-header">
-            <h1 className="cart-title"><IoCartOutline size={28} aria-hidden="true" /> Your Cart</h1>
-            <p className="cart-subtitle">Review items and manage quantities in real-time</p>
-            {viewItems.length > 0 && (
-              <div className="cart-select-controls">
-                <button
-                  className="select-all-button"
-                  onClick={toggleSelectAll}
-                  aria-label={isAllSelected ? 'Deselect all items' : 'Select all items'}
-                >
-                  {isAllSelected ? 'Deselect All' : 'Select All'}
-                </button>
-                <span className="selected-count" aria-live="polite">
-                  {selectedCartIds.length} selected
-                </span>
+          <div className="cart-panel">
+            <header className="cart-header">
+              <div className="cart-title-section">
+                <h1 className="cart-title"><IoCartOutline size={28} aria-hidden="true" /> Your Cart</h1>
+                <p className="cart-subtitle">Review items and manage quantities in real-time</p>
               </div>
-            )}
-          </header>
+              <div className="cart-actions">
+                {viewItems.length > 0 && (
+                  <div className="cart-select-controls">
+                    <button
+                      className="select-all-button"
+                      onClick={toggleSelectAll}
+                      aria-label={isAllSelected ? 'Deselect all items' : 'Select all items'}
+                    >
+                      {isAllSelected ? 'Deselect All' : 'Select All'}
+                    </button>
+                    <span className="selected-count" aria-live="polite">
+                      {selectedCartIds.length} selected
+                    </span>
+                  </div>
+                )}
+              </div>
+            </header>
+          </div>
 
           {!isAuthenticated && guestItems.length === 0 && (
             <div className="cart-banner cart-error" role="alert">
@@ -258,83 +264,99 @@ const CartPage: React.FC = () => {
                   const selected = selectedCartIds.includes(uiId);
                   return (
                     <div className={`cart-item ${selected ? 'selected' : ''}`} key={uiId}>
-                      <div className="cart-item-select">
-                        <input
-                          type="checkbox"
-                          className="cart-select-radio"
-                          checked={selected}
-                          onChange={() => toggleSelect(uiId)}
-                          aria-label={`Select ${ci.name || 'Product'} for checkout`}
-                        />
-                      </div>
-                      <div className="cart-item-media">
-                        {ci.image ? (
-                          <img src={ci.image} alt={ci.name || 'Product'} className="cart-item-image" />
-                        ) : (
-                          <div className="cart-item-image placeholder" aria-hidden="true" />
-                        )}
-                      </div>
-                      <div className="cart-item-info">
-                        <h3 className="cart-item-name">{ci.name || 'Product'}{ci.name === 'Unavailable' && <span className="muted" style={{ marginLeft: 8, fontSize: 12 }}>(Unavailable)</span>}</h3>
-                        <div className="cart-item-meta">
+                      <div className="cart-item-content">
+                        <div className="cart-item-select">
+                          <input
+                            type="checkbox"
+                            className="cart-select-radio"
+                            checked={selected}
+                            onChange={() => toggleSelect(uiId)}
+                            aria-label={`Select ${ci.name || 'Product'} for checkout`}
+                          />
                         </div>
-                        <div className="cart-item-actions">
-                          <div className="cart-item-price">₱{(ci.price || 0).toFixed(2)}</div>
-                          <div className="cart-qty" aria-label={`Quantity for ${ci.name || 'Product'}`}>
-                            <button
-                              className="qty-button"
-              disabled={isAuthenticated ? !!workingIds[itemId] : false}
-                onClick={() => isAuthenticated ? onDecrement(itemId, ci.quantity) : onGuestDecrement(uiId)}
-                              aria-label={`Decrease ${ci.name || 'product'} quantity`}
-                            >
-                              −
-                            </button>
-                            <span className="qty-value" aria-live="polite">{ci.quantity}</span>
-                            <button
-                              className="qty-button"
-                              disabled={isAuthenticated ? !!workingIds[itemId] : false}
-                              onClick={() => isAuthenticated ? onIncrement(itemId, ci.quantity) : onGuestIncrement(uiId)}
-                              aria-label={`Increase ${ci.name || 'product'} quantity`}
-                            >
-                              +
-                            </button>
+                        <div className="cart-item-main">
+                          <div className="cart-item-media">
+                            {ci.image ? (
+                              <img src={ci.image} alt={ci.name || 'Product'} className="cart-item-image" />
+                            ) : (
+                              <div className="cart-item-image placeholder" aria-hidden="true" />
+                            )}
                           </div>
-                          <button
-                            className="cart-delete-button"
-                            disabled={isAuthenticated ? !!workingIds[cartId || itemId] : false}
-                            onClick={() => {
-                                      if (!isAuthenticated) {
-                                        // guest remove
-                                        try {
-                                          const raw = localStorage.getItem('guest_cart');
-                                          const list = raw ? JSON.parse(raw) : [];
-                                          const itemToRemove = list.find((it: any) => it._id === uiId);
-                                          const itemName = itemToRemove ? itemToRemove.name : 'Item';
-                                          const filtered = Array.isArray(list) ? list.filter((it: any) => it._id !== uiId) : [];
-                                          localStorage.setItem('guest_cart', JSON.stringify(filtered));
-                                          setGuestItems(filtered);
-                                          setSelectedCartIds((prev) => prev.filter((id) => id !== uiId));
-                                          try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch {}
-                                          toast.error(`${itemName} removed from cart`, {
-                                            icon: <FiX />,
-                                            style: {
-                                              background: '#EF4444',
-                                              color: 'white',
-                                            },
-                                          });
-                                        } catch {}
-                                        return;
-                                      }
-                                      setWorkingIds((m) => ({ ...m, [uiId]: true }));
-                                      removeFromCart(cartId || itemId, cartId ? { byCartId: true } : undefined).finally(() => {
-                                        setWorkingIds((m) => ({ ...m, [uiId]: false }));
-                                      });
-                                    }}
-                            aria-label={`Remove ${ci.name || 'product'} from cart`}
-                            title="Remove from cart"
-                          >
-                            <MdDeleteForever size={20} color="#FF0000" />
-                          </button>
+                          <div className="cart-item-details">
+                            <div className="cart-item-header">
+                              <div className="cart-item-title-section">
+                                <h3 className="cart-item-name">{ci.name || 'Product'}{ci.name === 'Unavailable' && <span className="muted" style={{ marginLeft: 8, fontSize: 12 }}>(Unavailable)</span>}</h3>
+                                <div className="cart-item-meta">
+                                  {/* Add any meta information like size, color, etc. here */}
+                                </div>
+                              </div>
+                              <div className="cart-item-price-section">
+                                <div className="cart-item-price">₱{(ci.price || 0).toFixed(2)}</div>
+                              </div>
+                            </div>
+                            <div className="cart-item-actions">
+                              <div className="cart-item-quantity-section">
+                                <span className="cart-qty-label">Qty:</span>
+                                <div className="cart-qty" aria-label={`Quantity for ${ci.name || 'Product'}`}>
+                                  <button
+                                    className="qty-button"
+                                    disabled={isAuthenticated ? !!workingIds[itemId] : false}
+                                    onClick={() => isAuthenticated ? onDecrement(itemId, ci.quantity) : onGuestDecrement(uiId)}
+                                    aria-label={`Decrease ${ci.name || 'product'} quantity`}
+                                  >
+                                    −
+                                  </button>
+                                  <span className="qty-value" aria-live="polite">{ci.quantity}</span>
+                                  <button
+                                    className="qty-button"
+                                    disabled={isAuthenticated ? !!workingIds[itemId] : false}
+                                    onClick={() => isAuthenticated ? onIncrement(itemId, ci.quantity) : onGuestIncrement(uiId)}
+                                    aria-label={`Increase ${ci.name || 'product'} quantity`}
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              </div>
+                              <div className="cart-item-remove-section">
+                                <button
+                                  className="cart-delete-button"
+                                  disabled={isAuthenticated ? !!workingIds[cartId || itemId] : false}
+                                  onClick={() => {
+                                        if (!isAuthenticated) {
+                                          // guest remove
+                                          try {
+                                            const raw = localStorage.getItem('guest_cart');
+                                            const list = raw ? JSON.parse(raw) : [];
+                                            const itemToRemove = list.find((it: any) => it._id === uiId);
+                                            const itemName = itemToRemove ? itemToRemove.name : 'Item';
+                                            const filtered = Array.isArray(list) ? list.filter((it: any) => it._id !== uiId) : [];
+                                            localStorage.setItem('guest_cart', JSON.stringify(filtered));
+                                            setGuestItems(filtered);
+                                            setSelectedCartIds((prev) => prev.filter((id) => id !== uiId));
+                                            try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch {}
+                                            toast.error(`${itemName} removed from cart`, {
+                                              icon: <FiX />,
+                                              style: {
+                                                background: '#EF4444',
+                                                color: 'white',
+                                              },
+                                            });
+                                          } catch {}
+                                          return;
+                                        }
+                                        setWorkingIds((m) => ({ ...m, [uiId]: true }));
+                                        removeFromCart(cartId || itemId, cartId ? { byCartId: true } : undefined).finally(() => {
+                                          setWorkingIds((m) => ({ ...m, [uiId]: false }));
+                                        });
+                                      }}
+                                  aria-label={`Remove ${ci.name || 'product'} from cart`}
+                                  title="Remove from cart"
+                                >
+                                  <MdDeleteForever />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </div>
