@@ -653,6 +653,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
 
     if (!regPassword) newErrors.password = 'Password is required.';
     else if (regPassword.length < 6) newErrors.password = 'Password must be at least 6 characters.';
+    else if (regStrength === 'weak' || !regStrength) newErrors.password = 'Password must be at least medium strength.';
 
     if (!regConfirmPassword) newErrors.confirmPassword = 'Confirm your password.';
     else if (regConfirmPassword !== regPassword) newErrors.confirmPassword = 'Passwords do not match.';

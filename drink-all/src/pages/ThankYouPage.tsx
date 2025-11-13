@@ -11,6 +11,7 @@ const ThankYouPage: React.FC = () => {
   const issuedAt = formatDatePH(new Date());
   const [loadingReceipt, setLoadingReceipt] = useState(false);
   const [receiptError, setReceiptError] = useState<string | null>(null);
+  const [orderDetails, setOrderDetails] = useState<{ paymentMethod?: string } | null>(null);
 
   useEffect(() => {
     try {
@@ -29,6 +30,31 @@ const ThankYouPage: React.FC = () => {
       }
     } catch {}
   }, []);
+
+  // Fetch order details to check payment method
+  useEffect(() => {
+    const fetchOrderDetails = async () => {
+      if (!payload?.orderId) return;
+      
+      try {
+        const token = localStorage.getItem('accessToken');
+        const res = await fetch(`${API_BASE_URL}/protected/orders`, { 
+          headers: { Authorization: token ? `Bearer ${token}` : '' } 
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success && Array.isArray(data.orders)) {
+          const order = data.orders.find((o: any) => o._id === payload.orderId);
+          if (order) {
+            setOrderDetails({ paymentMethod: order.paymentMethod });
+          }
+        }
+      } catch (err) {
+        console.warn('Failed to fetch order details:', err);
+      }
+    };
+
+    fetchOrderDetails();
+  }, [payload?.orderId]);
 
   return (
     <div className="thankyou-page">
@@ -77,7 +103,7 @@ const ThankYouPage: React.FC = () => {
               <div className="ty-actions">
                 <Link to="/purchases" className="btn">View my orders</Link>
                 <Link to="/shop" className="btn ghost">Continue shopping</Link>
-                {payload.orderId && (
+                {payload.orderId && orderDetails?.paymentMethod === 'Card' && (
                   <button
                     className="btn"
                     disabled={loadingReceipt}

@@ -727,6 +727,7 @@ body.modal-open {
   line-height: 1.6;
   user-select: none;
   position: relative;
+  width: 100%;
 }
 
 /* Hide default checkbox */
@@ -742,6 +743,28 @@ body.modal-open {
   position: relative;
   padding-left: 32px;
   display: block;
+  flex: 1;
+  min-width: 0; /* Allow text to wrap */
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+.checkbox-label{
+  margin-bottom: 0px !important;
+}
+/* Custom checkbox box */
+.checkbox-label input[type="checkbox"] ~ span::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 3px;
+  width: 20px;
+  height: 20px;
+  border: 2px solid rgba(212, 175, 55, 0.4);
+  border-radius: 4px;
+  background: #ffffff;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  flex-shrink: 0;
 }
 
 /* Custom checkbox box */
@@ -884,6 +907,62 @@ body.modal-open {
   }
   .modal.modal-register .modal-body {
     max-height: 70vh;
+  }
+
+  /* Terms acceptance responsive styles */
+  .terms-acceptance {
+    padding: 12px;
+    margin-top: 16px;
+    margin-bottom: 16px;
+  }
+
+  .checkbox-label {
+    gap: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .checkbox-label > span {
+    padding-left: 28px;
+  }
+
+  .checkbox-label input[type="checkbox"] ~ span::before {
+    width: 18px;
+    height: 18px;
+    top: 2px;
+  }
+
+  .checkbox-label input[type="checkbox"]:checked ~ span::after {
+    left: 6px;
+    top: 3px;
+    width: 5px;
+    height: 9px;
+  }
+
+  .terms-link {
+    font-size: 13px;
+  }
+}
+
+/* Tablet responsive styles for terms acceptance */
+@media (max-width: 768px) and (min-width: 481px) {
+  .terms-acceptance {
+    padding: 14px;
+  }
+
+  .checkbox-label {
+    gap: 11px;
+    font-size: 13.5px;
+  }
+
+  .checkbox-label > span {
+    padding-left: 30px;
+  }
+
+  .checkbox-label input[type="checkbox"] ~ span::before {
+    width: 19px;
+    height: 19px;
+    top: 2.5px;
   }
 }
 
@@ -1699,7 +1778,11 @@ body.modal-open {
     height: 70px;
     gap: 0.75rem;
   }
-  
+  .terms-link {
+    font-size: 13px;
+    min-height: 0px;
+    min-width: 0px;
+  }
   .header-brand {
     position: static;
     width: 100%;
