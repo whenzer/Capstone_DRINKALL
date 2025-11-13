@@ -94,8 +94,11 @@ button:focus-visible {
    - This uses :focus-visible so mouse clicks won't show the heavy outline
    ================================================== */
 
-/* Remove any default or component-level outlines when elements receive focus (mouse/touch) */
-:focus {
+/* Remove any default or component-level outlines and focus halos when elements receive focus (mouse/touch)
+   Also clear focus-within (container halos) and active state shadows so click/tap interactions stay clean. */
+:focus,
+:focus-within,
+:active {
   outline: none !important;
   box-shadow: none !important;
 }
