@@ -138,7 +138,7 @@ const AdminOrderDetail: React.FC = () => {
                 {it.productId?.image ? <img src={it.productId.image} alt={it.productId?.name} style={{ width: 84, height: 64, objectFit: 'cover', borderRadius: 8 }} /> : <div style={{ width: 84, height: 64, background: '#f3f4f6', borderRadius: 8 }} />}
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 600 }}>{it.productId?.name || it.productId || 'Unnamed product'}</div>
-                  <div className="muted">{it.productId?.category || ''} · {it.productId?.measurement || ''}</div>
+                  <div className="muted">{it.productId?.meta?.category || it.productId?.category || ''} · {it.productId?.measurement ? `${it.productId.measurement.num} ${it.productId.measurement.unit}` : it.productId?.measurement || ''}</div>
                 </div>
                 <div style={{ textAlign: 'right', minWidth: 160 }}>
                   <div>{formatPrice((it.price || 0) * (it.quantity || 1))}</div>

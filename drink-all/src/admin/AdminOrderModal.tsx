@@ -515,24 +515,24 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
                                 <span className="aom-item-meta-separator">•</span>
                                 <span 
                                   className="aom-item-meta-item aom-clickable" 
-                                  title={item.productId?.category}
+                                  title={item.productId?.meta?.category || item.productId?.category || 'N/A'}
                                   onClick={() => setInfoModal({ 
                                     title: 'Category', 
-                                    content: item.productId?.category || 'N/A' 
+                                    content: item.productId?.meta?.category || item.productId?.category || 'N/A' 
                                   })}
                                 >
-                                  {item.productId?.category || 'N/A'}
+                                  {item.productId?.meta?.category || item.productId?.category || 'N/A'}
                                 </span>
                                 <span className="aom-item-meta-separator">•</span>
                                 <span 
                                   className="aom-item-meta-item aom-clickable" 
-                                  title={item.productId?.measurement}
+                                  title={item.productId?.measurement ? `${item.productId.measurement.num} ${item.productId.measurement.unit}` : item.productId?.measurement || 'N/A'}
                                   onClick={() => setInfoModal({ 
                                     title: 'Measurement', 
-                                    content: item.productId?.measurement || 'N/A' 
+                                    content: item.productId?.measurement ? `${item.productId.measurement.num} ${item.productId.measurement.unit}` : item.productId?.measurement || 'N/A' 
                                   })}
                                 >
-                                  {item.productId?.measurement || 'N/A'}
+                                  {item.productId?.measurement ? `${item.productId.measurement.num} ${item.productId.measurement.unit}` : item.productId?.measurement || 'N/A'}
                                 </span>
                               </div>
 

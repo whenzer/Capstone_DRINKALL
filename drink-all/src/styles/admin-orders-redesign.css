@@ -675,7 +675,7 @@
   white-space: nowrap;
 }
 
-.ador-card-customer-address {
+.ador-card-customer-idd {
   font-size: 0.875rem;
   color: var(--gray-600, #4b5563);
   overflow: hidden;

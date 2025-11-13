@@ -400,9 +400,9 @@ const AdminOrders: React.FC = () => {
                   const qty = Number(it.quantity) || 0;
                   const unitPrice = Number(it.price) || 0;
                   itemsTotal += unitPrice * qty;
-                  const measurement = it.productId?.measurement || it.measurement || '';
+                  const measurement = it.productId?.measurement || it.measurement || {};
                   const category = ((it.productId?.meta?.category || it.productId?.category || '') as string).toLowerCase();
-                  const vol = parseMeasurementToMl(measurement as any, category || null);
+                  const vol = parseMeasurementToMl(typeof measurement === 'string' ? measurement : `${measurement.num || 0} ${measurement.unit || ''}`, category || null);
                   if (vol.ml) {
                     const liters = vol.ml / 1000;
                     const density = CATEGORY_DENSITY[category] ?? 1.0;
@@ -559,20 +559,21 @@ const AdminOrders: React.FC = () => {
             <div className="ador-card-body">
               {/* Customer Info */}
               <div className="ador-card-section">
-                <div className="ador-card-section-title">Customer</div>
+                
                 <div 
                   className="ador-card-customer-name ador-clickable"
                   title={o.user ? `${o.user.firstname || ''} ${o.user.lastname || ''}` : 'Guest Customer'}
                   onClick={(e) => { e.stopPropagation(); setInfoModal({ title: 'Customer Name', content: o.user ? `${o.user.firstname || ''} ${o.user.lastname || ''}` : 'Guest Customer' }); }}
                 >
-                  {o.user ? `${o.user.firstname || ''} ${o.user.lastname || ''}` : 'Guest Customer'}
+                  <div className="ador-card-section-title">Customer</div> {o.user ? `${o.user.firstname || ''} ${o.user.lastname || ''}` : 'Guest Customer'}
                 </div>
+                
                 <div 
-                  className="ador-card-customer-address ador-clickable"
-                  title={o.user?.address || 'No address provided'}
-                  onClick={(e) => { e.stopPropagation(); setInfoModal({ title: 'Shipping Address', content: o.user?.address || 'No address provided' }); }}
+                  className="ador-card-customer-idd ador-clickable"
+                  title={o.user?._id || ''}
+                  onClick={(e) => { e.stopPropagation(); setInfoModal({ title: 'Customer ID', content: o.user?._id || 'No ID provided' }); }}
                 >
-                  {o.user?.address || 'No address provided'}
+                  <div className="ador-card-section-title">Customer ID</div>{o.user?._id || ''}
                 </div>
               </div>
 
