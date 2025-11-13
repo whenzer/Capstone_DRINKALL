@@ -87,6 +87,34 @@ button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
 }
 
+/* ==================================================
+   Focus behavior override
+   - Remove aggressive site-wide 3px outlines on mouse/active focus
+   - Keep an accessible, subtle focus indicator for keyboard users
+   - This uses :focus-visible so mouse clicks won't show the heavy outline
+   ================================================== */
+
+/* Remove any default or component-level outlines when elements receive focus (mouse/touch) */
+:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Show a subtle focus ring only for keyboard users (focus-visible)
+   Slightly thinner than the previous 3px ring and less visually intrusive. */
+:focus-visible {
+  outline: 2px solid var(--primary) !important;
+  outline-offset: 3px !important;
+  box-shadow: none !important;
+}
+
+/* For older browsers that don't support :focus-visible, preserve accessibility
+   by styling .focus-visible-polyfill (if polyfill used) */
+.focus-visible-polyfill:focus {
+  outline: 2px solid var(--primary) !important;
+  outline-offset: 3px !important;
+}
+
 /* Prevent browser-level prefers-color-scheme from changing the app colors.
    We intentionally ignore prefers-color-scheme and rely on the variables above. */
 
