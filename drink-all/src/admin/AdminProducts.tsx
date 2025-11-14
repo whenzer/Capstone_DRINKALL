@@ -85,7 +85,12 @@ const AdminProducts: React.FC = () => {
       if (!res.ok) throw new Error(`Failed to load products: ${res.status}`);
   const data = await res.json();
   const rawList = Array.isArray(data?.products) ? data.products : (Array.isArray(data?.data) ? data.data : []);
-  const norm = rawList.map((p:any) => normalizeProduct(p));
+  const norm = rawList.map((p:any) => {
+    const np = normalizeProduct(p) as any;
+    // Preserve original created timestamp from backend if present so we can sort by it
+    np.createdAt = p.createdAt || p.created_at || p.createdAtISO || p.created_at_iso || p.createdAtString || undefined;
+    return np;
+  });
   const sorted = sortProductsByDate(norm);
   setProducts(sorted);
     } catch (err: any) {
