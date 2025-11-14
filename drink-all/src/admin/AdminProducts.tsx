@@ -67,6 +67,16 @@ const AdminProducts: React.FC = () => {
   const location = useLocation();
   const params = useParams();
 
+  // Helper: sort products by createdAt (newest first)
+  const sortProductsByDate = (list: any[] | undefined | null) => {
+    if (!Array.isArray(list)) return [] as any[];
+    return list.slice().sort((a: any, b: any) => {
+      const ta = new Date(a?.createdAt || a?.created_at || 0).getTime();
+      const tb = new Date(b?.createdAt || b?.created_at || 0).getTime();
+      return tb - ta;
+    });
+  };
+
   async function load() {
     try {
       setLoading(true);
@@ -76,7 +86,8 @@ const AdminProducts: React.FC = () => {
   const data = await res.json();
   const rawList = Array.isArray(data?.products) ? data.products : (Array.isArray(data?.data) ? data.data : []);
   const norm = rawList.map((p:any) => normalizeProduct(p));
-  setProducts(norm);
+  const sorted = sortProductsByDate(norm);
+  setProducts(sorted);
     } catch (err: any) {
       console.error('load products error', err);
       setError(err?.message || 'Failed to load products');
