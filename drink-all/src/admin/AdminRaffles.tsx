@@ -332,7 +332,7 @@ const AdminRaffles: React.FC = () => {
                   </div>
                 </div>
 
-                <div style={{ marginTop: 12, display: 'flex', gap: 16 }}>
+                <div style={{ marginTop: 12, display: 'flex', gap: 16, padding: '16px 20px' }}>
                   <div className="ador-card-summary-item">
                     <span className="ador-card-summary-label">Limit</span>
                     <span className="ador-card-summary-value">{r.limit}</span>
