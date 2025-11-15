@@ -1138,10 +1138,345 @@ export const generateVerificationEmailTemplate = (firstName, verificationUrl, us
             </div>
         </div>
         
+    `;
+};
+
+export const generateRaffleWinnerEmailTemplate = (fullName, ticket, raffleTitle, prizeDescription, userEmail) => {
+    return `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Congratulations! You've Won a Raffle - DRINKALL</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #fafafa 0%, #f0f0f0 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        
+        .email-wrapper {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .container {
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            animation: slideUp 0.6s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2c2c2c 100%);
+            padding: 40px 30px;
+            text-align: center;
+            border-bottom: 4px solid #d4af37;
+        }
+        
+        .logo {
+            color: #d4af37;
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            margin-bottom: 8px;
+        }
+        
+        .tagline {
+            color: #d4af37;
+            font-size: 14px;
+            font-weight: 500;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        
+        .content {
+            padding: 50px 40px;
+        }
+        
+        .title {
+            color: #1a1a1a;
+            font-size: 26px;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .greeting {
+            color: #2c2c2c;
+            font-size: 16px;
+            line-height: 1.6;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .greeting strong {
+            color: #1a1a1a;
+            font-weight: 600;
+        }
+        
+        .message {
+            color: #6b7280;
+            font-size: 15px;
+            line-height: 1.6;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .raffle-details {
+            background: #fafafa;
+            border-left: 3px solid #d4af37;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .raffle-details h3 {
+            color: #1a1a1a;
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        .raffle-details p {
+            color: #6b7280;
+            font-size: 14px;
+            line-height: 1.5;
+            margin: 5px 0;
+        }
+        
+        .button-wrapper {
+            text-align: center;
+            padding: 20px 0;
+        }
+        
+        .button {
+            display: inline-block;
+            background: linear-gradient(135deg, #d4af37 0%, #b8941f 100%);
+            color: #1a1a1a;
+            text-decoration: none;
+            padding: 16px 48px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4);
+        }
+        
+        .divider {
+            margin: 30px 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent 0%, #e5e7eb 50%, transparent 100%);
+        }
+        
+        .notice-box {
+            background: linear-gradient(135deg, #fff9e6 0%, #fff4d6 100%);
+            border-left: 4px solid #d4af37;
+            border-radius: 8px;
+            padding: 16px;
+        }
+        
+        .notice-text {
+            color: #b8941f;
+            font-size: 13px;
+            font-weight: 500;
+            margin: 0;
+        }
+        
+        .notice-text strong {
+            color: #1a1a1a;
+        }
+        
+        .footer {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2c2c2c 100%);
+            padding: 30px 40px;
+            border-top: 3px solid #d4af37;
+        }
+        
+        .footer-text {
+            color: #9ca3af;
+            font-size: 12px;
+            text-align: center;
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+        
+        .footer-copyright {
+            color: #6b7280;
+            font-size: 11px;
+            text-align: center;
+            margin: 0;
+        }
+        
+        .bottom-info {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .bottom-info-text {
+            color: #9ca3af;
+            font-size: 11px;
+            margin: 0;
+        }
+        
+        /* Mobile Responsive */
+        @media (max-width: 640px) {
+            body {
+                padding: 20px 12px;
+            }
+            
+            .header {
+                padding: 32px 24px;
+            }
+            
+            .logo {
+                font-size: 28px;
+                letter-spacing: 1px;
+            }
+            
+            .tagline {
+                font-size: 12px;
+                letter-spacing: 1.5px;
+            }
+            
+            .content {
+                padding: 40px 24px;
+            }
+            
+            .title {
+                font-size: 22px;
+            }
+            
+            .greeting {
+                font-size: 15px;
+            }
+            
+            .message {
+                font-size: 14px;
+            }
+            
+            .raffle-details {
+                padding: 16px;
+            }
+            
+            .raffle-details h3 {
+                font-size: 16px;
+            }
+            
+            .raffle-details p {
+                font-size: 13px;
+            }
+            
+            .button {
+                padding: 14px 36px;
+                font-size: 15px;
+                width: 100%;
+                max-width: 300px;
+            }
+            
+            .footer {
+                padding: 24px 24px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .header {
+                padding: 28px 20px;
+            }
+            
+            .logo {
+                font-size: 24px;
+            }
+            
+            .tagline {
+                font-size: 11px;
+            }
+            
+            .content {
+                padding: 32px 20px;
+            }
+            
+            .title {
+                font-size: 20px;
+            }
+            
+            .raffle-details {
+                padding: 12px;
+            }
+            
+            .button {
+                padding: 12px 28px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="email-wrapper">
+        <div class="container">
+            <div class="header">
+                <div class="logo">DRINKALL</div>
+                <div class="tagline">Premium Beverages</div>
+            </div>
+            
+            <div class="content">
+                <h2 class="title">Congratulations! You've Won a Raffle!</h2>
+                
+                <p class="greeting">Hi <strong>${fullName}</strong>,</p>
+                
+                <p class="message">We're thrilled to announce that you've won our raffle! Your ticket has been selected, and you're now the proud winner of an amazing prize.</p>
+                
+                <div class="raffle-details">
+                    <h3>Raffle Details</h3>
+                    <p><strong>Your Ticket:</strong> #${ticket}</p>
+                    <br>
+                    <p><strong>Raffle:</strong> ${raffleTitle}</p>
+                    <p><strong>Prize:</strong> ${prizeDescription}</p>
+                </div>
+                
+                
+                <div class="divider"></div>
+                
+                <div class="notice-box">
+                    <p class="notice-text">Wait for us to distribute the prizes within 1-3 business days.</p>
+                </div>
+            </div>
+            
+            <div class="footer">
+                <p class="footer-text">Congratulations again on your win! If you have any questions, feel free to contact our support team.</p>
+                <p class="footer-copyright">© ${new Date().getFullYear()} DRINKALL. All rights reserved.</p>
+            </div>
+        </div>
+        
         <div class="bottom-info">
-            <p class="bottom-info-text">
-                This email was sent to ${userEmail}
-            </p>
+            <p class="bottom-info-text">This email was sent to ${userEmail}</p>
         </div>
     </div>
 </body>
