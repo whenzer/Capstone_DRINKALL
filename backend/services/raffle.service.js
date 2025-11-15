@@ -60,7 +60,7 @@ export async function drawWinnersService(raffleId) {
 
     try {
         await transporter.sendMail({
-            from: "DRINKALL - Raffle Winner Notification",
+            from: "DRINKALL - Raffle Winner Notification <no-reply@drinkall.vercel.app>",
             to: email,
             subject: `Congratulations! You won in the raffle!`,
             html: emailHtml

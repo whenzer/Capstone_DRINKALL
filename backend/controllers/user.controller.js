@@ -66,7 +66,7 @@ export const userRegister = async (req, res) => {
 
         // Send verification email with luxury HTML template
         await transporter.sendMail({
-            from: "DRINKALL - Verify Your Account",
+            from: "DRINKALL - Verify Your Account <no-reply@drinkall.vercel.app>",
             to: newUser.email,
             subject: '✨ Verify Your DRINKALL Account',
             html: generateVerificationEmailTemplate(newUser.firstname, url, newUser.email, false)
