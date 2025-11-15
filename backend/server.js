@@ -11,6 +11,7 @@ import stripeRoutes from './routes/stripe.route.js';
 import shopRoutes from './routes/shop.route.js';
 import aftershipRoutes from './routes/aftership.route.js';
 import blogRoutes from './routes/blog.route.js';
+import agenda from './config/agenda.js';
 
 dotenv.config();
 configureCloudinary();
@@ -27,6 +28,14 @@ app.use(cors({
   credentials: true 
 }));
 
+(async () => {
+  try {
+    await agenda.start();
+    console.log('Agenda started successfully');
+  } catch (error) {
+    console.error('Error starting Agenda:', error);
+  }
+})();
 app.use('/api/aftership', aftershipRoutes);
 app.use('/api/stripe', stripeRoutes);
 app.use(express.json({ limit: '20mb' }));

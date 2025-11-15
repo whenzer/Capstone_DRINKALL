@@ -6,6 +6,7 @@ import { checkout, getUserOrders, trackShipment, payExistingOrder, getOrderRecei
 import { rateProduct } from '../controllers/product.controller.js';
 import { createBlog, deleteBlog, addComment, likeBlog, dislikeBlog, undislikeBlog, unlikeBlog, deleteComment, editBlog } from '../controllers/blog.controller.js';
 import { uploadIDCard } from '../controllers/user.controller.js';
+import { joinRaffle } from '../controllers/raffle.controller.js';
 
 const router = express.Router();
 
@@ -37,8 +38,8 @@ router.post('/blog/:id/unlike', unlikeBlog);
 router.post('/blog/:id/undislike', undislikeBlog);
 router.delete('/blog/:blogId/comment/:commentId', deleteComment);
 router.put('/blog/:id', editBlog);
-
-
 router.post('/upload-id-card', uploadIDCard);
+
+router.post('/raffle/:id/join', joinRaffle);
 
 export default router;

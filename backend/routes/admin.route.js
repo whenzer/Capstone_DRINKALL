@@ -5,6 +5,7 @@ import authenticateAdmin from '../middleware/auth.admin.js';
 import { shipOrder } from '../controllers/admin.controller.js';
 import { deleteBlog } from '../controllers/blog.controller.js';
 import { cancelOrder } from '../controllers/order.controller.js';
+import { createRaffle, cancelRaffle, getRaffles, drawWinners} from '../controllers/raffle.controller.js';
 
 const router = express.Router();
 // All routes in this file are protected and require admin authentication
@@ -32,5 +33,9 @@ router.put('/site/config', updateSiteConfig);
 router.post('/site/upload-bg', uploadLandingBg);
 router.delete('/blog/:id', deleteBlog);
 router.post('/order/:orderId/cancel', cancelOrder);
+router.post('/raffle/create', createRaffle);
+router.post('/raffle/:id/cancel', cancelRaffle);
+router.get('/raffles', getRaffles);
+router.post('/raffle/:id/draw-winners', drawWinners);
 
 export default router;
