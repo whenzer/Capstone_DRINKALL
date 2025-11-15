@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence, useAnimation } from 'framer-motion';
-import { FiChevronRight, FiCheck, FiX, FiCoffee, FiRotateCcw, FiHome, FiHelpCircle } from 'react-icons/fi';
-import { useNavigate } from 'react-router-dom';
+import { FiChevronRight, FiCheck, FiX, FiCoffee, FiRotateCcw, FiHome, FiHelpCircle, FiAward, FiStar } from 'react-icons/fi';
+import { useNavigate, useLocation } from 'react-router-dom';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
 import { API_BASE_URL } from '../utils/apiService';
-import '../styles/miniGame.css';
+import fetchWithRefresh from '../utils/apiService';
+import RaffleModal from '../components/RaffleModal';
 
 interface Recipe {
   id: string;
@@ -45,8 +46,21 @@ const MiniGame: React.FC = () => {
   const controls = useAnimation();
   const [pulseCheck, setPulseCheck] = useState(false);
   const [bounceScore, setBounceScore] = useState(false);
+  // raffle context when coming from /raffles page
+  const location = useLocation();
+  const [raffleForGame, setRaffleForGame] = useState<any | null>(null);
+  const [showClaimModal, setShowClaimModal] = useState(false);
+  const [eligibleOrders, setEligibleOrders] = useState<any[]>([]);
+  const [joinLoading, setJoinLoading] = useState(false);
+  const [joinMessage, setJoinMessage] = useState<string | null>(null);
+  
   // Fetch recipes from blog API
   useEffect(() => {
+    // Accept raffle passed via navigation state (from /raffles)
+    try {
+      const raffle = (location as any)?.state?.raffle;
+      if (raffle) setRaffleForGame(raffle);
+    } catch {}
     const fetchRecipes = async () => {
       try {
         const response = await fetch(`${API_BASE_URL}/api/blog`, {
@@ -90,6 +104,8 @@ const MiniGame: React.FC = () => {
 
     fetchRecipes();
   }, []);
+
+  
 
   const currentRecipe = recipes[gameState.currentRecipe];
   const currentIngredients = currentRecipe?.ingredients || [];
@@ -291,6 +307,51 @@ const MiniGame: React.FC = () => {
     });
   };
 
+  const loadEligibleOrders = async () => {
+    if (!raffleForGame) return setEligibleOrders([]);
+    try {
+      const res = await fetchWithRefresh(`${API_BASE_URL}/protected/orders`, { method: 'GET' });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body?.message || 'Failed to load orders');
+      const orders = Array.isArray(body.orders) ? body.orders : [];
+      const available = orders.filter((o: any) => !o.raffled && (!raffleForGame.minimumPurchase || (o.totalAmount >= raffleForGame.minimumPurchase)));
+      setEligibleOrders(available);
+    } catch (err) {
+      setEligibleOrders([]);
+      setJoinMessage((err as Error)?.message || 'Failed to load orders');
+    }
+  };
+
+  const onClaimWithOrder = async (orderId: string) => {
+    if (!raffleForGame) return;
+    const entries = Math.min(6, 1 + (gameState.score || 0));
+    setJoinLoading(true);
+    setJoinMessage(null);
+    try {
+      const res = await fetchWithRefresh(`${API_BASE_URL}/protected/raffle/${raffleForGame._id}/join`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId, entries })
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body?.message || 'Failed to join raffle');
+      setJoinMessage('Successfully joined raffle — good luck!');
+      setTimeout(() => {
+        setShowClaimModal(false);
+        setRaffleForGame(null);
+      }, 1200);
+    } catch (err) {
+      setJoinMessage((err as Error)?.message || 'Failed to join raffle');
+    } finally {
+      setJoinLoading(false);
+    }
+  };
+
+  // Claim raffle entries by calling protected API
+  
+
+  
+
   const getScoreColor = (score: number) => {
     if (score >= 80) return '#10b981'; // green
     if (score >= 60) return '#f59e0b'; // yellow
@@ -372,6 +433,46 @@ const MiniGame: React.FC = () => {
             <h2 className="mg-finished-title">Game Complete!</h2>
             <p className="mg-finished-message">{getScoreMessage(percentScore)}</p>
 
+            {raffleForGame && (
+              <motion.div
+                className="mg-finished-raffle-section"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.3 }}
+              >
+                <div className="mg-finished-raffle-header">
+                  <FiAward className="mg-finished-raffle-icon" />
+                  <h3 className="mg-finished-raffle-title">Playing for Raffle</h3>
+                </div>
+
+                <div className="mg-finished-raffle-card">
+                  <div className="mg-finished-raffle-image">
+                    {raffleForGame.prize?.Image && (
+                      <img src={raffleForGame.prize.Image} alt={raffleForGame.title} />
+                    )}
+                  </div>
+                  <div className="mg-finished-raffle-info">
+                    <h4 className="mg-finished-raffle-name">{raffleForGame.title}</h4>
+                    <div className="mg-finished-raffle-entries">
+                      <FiStar />
+                      <span>You earned {Math.min(6, 1 + (gameState.score || 0))} entries!</span>
+                    </div>
+                  </div>
+                </div>
+
+                <motion.button
+                  className="mg-finished-claim-btn"
+                  onClick={async () => { await loadEligibleOrders(); setShowClaimModal(true); }}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                >
+                  <FiAward />
+                  Claim Entries
+                </motion.button>
+              </motion.div>
+            )}
+            
+
             <div className="mg-finished-stats">
               <div className="mg-stat">
                 <span className="mg-stat-label">Recipes Mixed:</span>
@@ -403,6 +504,16 @@ const MiniGame: React.FC = () => {
             </div>
           </motion.div>
         </div>
+        {/* Claim modal */}
+        <RaffleModal
+          open={showClaimModal}
+          raffle={raffleForGame}
+          orders={eligibleOrders}
+          loading={joinLoading}
+          message={joinMessage}
+          onClose={() => setShowClaimModal(false)}
+          onClaim={onClaimWithOrder}
+        />
         <GlobalFooter />
       </div>
     );
@@ -420,7 +531,7 @@ const MiniGame: React.FC = () => {
             transition={{ duration: 0.5 }}
           >
             <h1 className="mg-mode-title">Choose Your Challenge!</h1>
-            <p className="mg-mode-description">Test your cocktail knowledge in two different ways</p>
+            <p className="mg-mode-description">Test your cocktail knowledge in two different ways and earn raffle entries!</p>
 
             <div className="mg-mode-options">
               <motion.div
@@ -461,7 +572,8 @@ const MiniGame: React.FC = () => {
   }
 
   return (
-    <div className="mg-mini-game-page">
+    <>
+      <div className="mg-mini-game-page">
       <GlobalHeader />
       <div className="mg-game-container">
         <div className="mg-game-header">
@@ -695,8 +807,13 @@ const MiniGame: React.FC = () => {
           );
         })}
       </div>
+      
+      
+      
       <GlobalFooter />
     </div>
+    
+  </>
   );
 };
 

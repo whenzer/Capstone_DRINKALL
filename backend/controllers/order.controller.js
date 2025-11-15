@@ -4,6 +4,7 @@ import Product from '../models/product.model.js';
 import stripe from 'stripe';
 import {AfterShip} from 'aftership';
 import dotenv from 'dotenv';
+import Raffle from '../models/raffle.model.js';
 dotenv.config();
 const stripeClient = new stripe(process.env.STRIPE_API_KEY);
 const afterShip = new AfterShip(process.env.AFTERSHIP_API_KEY);
@@ -261,6 +262,8 @@ export const cancelOrder = async (req, res) => {
     const { orderId } = req.params;
     try {
         const order = await Order.findById(orderId);
+        //participants.order
+        const raffle = await Raffle.findOne({ 'participants.order': orderId });
         if (!order) {
             return res.status(404).json({ success: false, message: "Order not found" });
         }
@@ -317,6 +320,11 @@ export const cancelOrder = async (req, res) => {
         }
         }
         else if (order.status === 'Pending') {
+            if (raffle) {
+                // Remove participant from raffle
+                raffle.participants = raffle.participants.filter(p => p.order.toString() !== orderId);
+                await raffle.save();
+            }
             order.status = 'Cancelled';
             await order.save();
             return res.status(200).json({ success: true, message: "Order cancelled successfully" });

@@ -11,6 +11,7 @@ import stripeRoutes from './routes/stripe.route.js';
 import shopRoutes from './routes/shop.route.js';
 import aftershipRoutes from './routes/aftership.route.js';
 import blogRoutes from './routes/blog.route.js';
+import raffleRoutes from './routes/raffle.route.js';
 import agenda from './config/agenda.js';
 
 dotenv.config();
@@ -45,6 +46,7 @@ app.use('/protected', protectedRoutes);
 app.use('/landing', landingRoutes);
 app.use('/shop', shopRoutes);
 app.use('/api/blog', blogRoutes);
+app.use('/api/raffles', raffleRoutes);
 
 // default route
 app.get('/', (req, res) => {

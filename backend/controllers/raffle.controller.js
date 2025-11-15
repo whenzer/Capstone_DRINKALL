@@ -30,7 +30,22 @@ export const createRaffle = async (req, res) => {
         if (req.body.deadline && new Date(req.body.deadline) <= new Date()) {
             return res.status(400).json({ message: 'Deadline must be a future date' });
         }
-        
+        if (title.length > 100) {
+            return res.status(400).json({ message: 'Title must be 100 characters or less' });
+        }
+        if (req.body.maxwinners && (req.body.maxwinners < 1 || req.body.maxwinners > participantLimit)) {
+            return res.status(400).json({ message: 'Max winners must be at least 1 and no more than participant limit' });
+        }
+        if (req.body.maxwinners > participantLimit) {
+            return res.status(400).json({ message: 'Max winners cannot exceed participant limit' });
+        }
+        if (prizeDescription.length > 500) {
+            return res.status(400).json({ message: 'Prize description must be 500 characters or less' });
+        }
+        if (req.body.minimumPurchase && req.body.minimumPurchase < 0) {
+            return res.status(400).json({ message: 'Minimum purchase must be at least 0' });
+        }
+
         const payload = {
             title,
             prize: {
@@ -57,7 +72,7 @@ export const createRaffle = async (req, res) => {
 
 export const getRaffles = async (req, res) => {
     try {
-        const raffles = await Raffle.find().populate('participants.user', 'name email').populate('winners', 'name email');
+        const raffles = await Raffle.find().populate('participants.user', 'firstname middlename lastname email contact').populate('winners', 'firstname middlename lastname email contact');
         res.status(200).json(raffles);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -66,11 +81,123 @@ export const getRaffles = async (req, res) => {
 
 export const getRaffleById = async (req, res) => {
     try {
-        const raffle = await Raffle.findById(req.params.id).populate('participants.user', 'name email').populate('winners', 'name email');
+        const raffle = await Raffle.findById(req.params.id).populate('participants.user', 'firstname middlename lastname email contact').populate('winners', 'firstname middlename lastname email contact');
         if (!raffle) {
             return res.status(404).json({ message: 'Raffle not found' });
         }
         res.status(200).json(raffle);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+export const editRaffle = async (req, res) => {
+    try {
+        const raffle = await Raffle.findById(req.params.id);
+        if (!raffle) {
+            return res.status(404).json({ message: 'Raffle not found' });
+        }
+        // Only allow editing if raffle is still active
+        if (raffle.status !== 'Active') {
+            return res.status(400).json({ message: 'Only active raffles can be edited' });
+        }
+        if (raffle.drawn) {
+            return res.status(400).json({ message: 'Cannot change a raffle after winners were drawn' });
+        }
+        // Update raffle fields
+        const { title, prizeDescription, participantLimit, minimumPurchase, maxwinners, deadline, prizeImage } = req.body;
+        if (participantLimit !== undefined && (participantLimit < 10 || !Number.isInteger(participantLimit))) {
+            return res.status(400).json({ message: 'Participant limit must be an integer ≥ 10' });
+        }
+        if (minimumPurchase !== undefined && (minimumPurchase < 0 || isNaN(minimumPurchase))) {
+            return res.status(400).json({ message: 'Minimum purchase must be ≥ 0' });
+        }
+        // Determine the effective participant limit (if admin changes it in this request, use that, otherwise current raffle limit)
+        const effectiveLimit = participantLimit !== undefined ? participantLimit : raffle.limit;
+        if (maxwinners !== undefined) {
+            if (!Number.isInteger(maxwinners) || maxwinners < 1 || maxwinners > effectiveLimit) {
+                return res.status(400).json({ message: 'Max winners must be an integer ≥ 1 and ≤ participant limit' });
+            }
+
+            // If winners already exist, ensure we don't reduce maxwinners below existing winners count
+            const existingWinnersCount = Array.isArray(raffle.winners) ? raffle.winners.length : 0;
+            if (existingWinnersCount > maxwinners) {
+                return res.status(400).json({ message: 'Max winners cannot be reduced below the number of already selected winners' });
+            }
+        }
+        if (deadline !== undefined && new Date(deadline) <= new Date()) {
+            return res.status(400).json({ message: 'Deadline must be a future date' });
+        }
+        if (participantLimit !== undefined && participantLimit < raffle.participants.length) {
+            return res.status(400).json({ message: 'Participant limit cannot be lower than current participants' });
+        }
+        if (title !== undefined && title.length > 100) {
+            return res.status(400).json({ message: 'Title must be ≤ 100 characters' });
+        }
+        if (prizeDescription !== undefined && prizeDescription.length > 500) {
+            return res.status(400).json({ message: 'Prize description must be ≤ 500 characters' });
+        }
+        if (deadline !== undefined && deadline !== raffle.deadline) {
+            // Cancel old job
+            await agenda.cancel({ name: 'expire raffle', 'data.raffleId': raffle._id });
+            // Schedule new job if deadline is set
+            if (deadline) {
+                await agenda.schedule(new Date(deadline), 'expire raffle', { raffleId: raffle._id });
+            }
+            raffle.deadline = deadline;
+        }
+        if (title !== undefined) raffle.title = title;
+        if (prizeDescription !== undefined) raffle.prize.description = prizeDescription;
+        if (participantLimit !== undefined) raffle.limit = participantLimit;
+        if (minimumPurchase !== undefined) raffle.minimumPurchase = minimumPurchase;
+        if (maxwinners !== undefined) raffle.maxwinners = maxwinners;
+        if (deadline !== undefined) raffle.deadline = deadline;
+
+        if (prizeImage) {
+            const isDataUrl = String(prizeImage).startsWith('data:image/');
+            const isCloudinaryUrl = /^https?:\/\/res\.cloudinary\.com\//i.test(String(prizeImage));
+            if (isDataUrl) {
+            // Delete previous asset and upload new one
+            const uploadResult = await cloudinary.uploader.upload(prizeImage, { folder: 'drinkall/raffle_prizes' });
+            if (uploadResult.secure_url) {
+                try {
+                    const imageUrl = raffle.prize.Image || '';
+                    if (imageUrl && /^https?:\/\/res\.cloudinary\.com\//i.test(imageUrl)) {
+                    const publicId = imageUrl
+                        .replace(/^https?:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//i, '')
+                        .split('/')
+                        .filter(Boolean)
+                        .slice(-2)
+                        .join('/')
+                        .split('.')[0];
+                    if (publicId) {
+                        await cloudinary.uploader.destroy(publicId).catch(() => {});
+                        }
+                    }
+                } catch {}
+            }
+            raffle.prize.Image = uploadResult.secure_url;
+            } else if (isCloudinaryUrl) {
+                // Already transformed URL from Cloudinary; just set it
+                raffle.prize.Image = String(prizeImage);
+            } else {
+                return res.status(400).json({ success: false, message: 'Invalid image format' });
+            }
+        }
+
+        await raffle.save();
+        res.status(200).json(raffle);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+}; 
+
+// Public: Get active raffles for users to join
+export const getActiveRaffles = async (req, res) => {
+    try {
+        // Only list raffles that are currently active
+        const raffles = await Raffle.find({ status: 'Active' }).sort({ createdAt: -1 });
+        res.status(200).json(raffles);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -81,15 +208,32 @@ export const cancelRaffle = async (req, res) => {
         // Start a session so we can atomically update raffle participants and mark order raffled
         const session = await mongoose.startSession();
         session.startTransaction();
+
+        const raffle = await Raffle.findById(req.params.id).session(session);
         if (!raffle) {
+            await session.abortTransaction();
+            session.endSession();
             return res.status(404).json({ message: 'Raffle not found' });
         }
         if (raffle.status !== 'Active') {
+            await session.abortTransaction();
+            session.endSession();
             return res.status(400).json({ message: 'Only active raffles can be cancelled' });
         }
+
+        // Cancel any scheduled job
         await agenda.cancel({ name: 'expire raffle', 'data.raffleId': raffle._id });
+
+        // Mark related orders as not raffled anymore
+        const participantOrderIds = raffle.participants.map(p => String(p.order)).filter(Boolean);
+        if (participantOrderIds.length > 0) {
+            await Order.updateMany({ _id: { $in: participantOrderIds } }, { $set: { raffled: false } }, { session });
+        }
+
         raffle.status = 'Cancelled';
-        await raffle.save();
+        await raffle.save({ session });
+        await session.commitTransaction();
+        session.endSession();
         res.status(200).json({ message: 'Raffle cancelled successfully' });
     } catch (error) {
         res.status(500).json({ message: error.message });

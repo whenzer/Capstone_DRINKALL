@@ -5,6 +5,7 @@ import { LazyLoadImage } from 'react-lazy-load-image-component';
 import { FiUser, FiMenu } from 'react-icons/fi';
 import { IoIosArrowBack, IoIosClose } from 'react-icons/io';
 import { MdDashboard } from 'react-icons/md';
+import { FaTicketAlt } from 'react-icons/fa';
 import { AiOutlineShoppingCart, AiOutlineReconciliation } from 'react-icons/ai';
 import logo from '../assets/images/Drink-all-Yellow.png';
 import yellowLogo from '../assets/images/Drink-all-Yellow.png';
@@ -208,6 +209,13 @@ const GlobalHeaderAdmin: React.FC<GlobalHeaderAdminProps> = ({ user, onMenuToggl
       to: '/admin/products',
       icon: <AiOutlineReconciliation size={18} />,
       label: 'Products',
+      end: false
+    }
+    ,
+    {
+      to: '/admin/raffles',
+      icon: <FaTicketAlt size={18} />,
+      label: 'Raffles',
       end: false
     }
   ];

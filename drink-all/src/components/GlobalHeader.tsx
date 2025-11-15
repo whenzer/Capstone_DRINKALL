@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FiMenu, FiUser, FiMail, FiLock, FiPhone, FiShoppingBag, FiBook, FiUpload } from 'react-icons/fi';
+import { FaTicketAlt } from 'react-icons/fa';
 import { BiLogOut, BiPurchaseTagAlt } from 'react-icons/bi';
 import { IoIosClose, IoMdArrowRoundBack } from 'react-icons/io';
 import { IoCartOutline } from 'react-icons/io5';
@@ -766,6 +767,16 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
                     <span className="nav-text">Mini Game</span>
                   </a>
                 </li>
+                <li>
+                  <a
+                    href="/raffles"
+                    className={`nav-link ${pathname === '/raffles' ? 'active' : ''}`}
+                    aria-current={pathname === '/raffles' ? 'page' : undefined}
+                  >
+                      <FaTicketAlt size={16} />
+                    <span className="nav-text">Raffles</span>
+                  </a>
+                </li>
               </ul>
             </nav>
 
@@ -920,6 +931,17 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
               >
                 <IoGameControllerOutline size={16} />
                 <span className="nav-text">Mini Game</span>
+              </a>
+            </li>
+            <li>
+              <a
+                href="/raffles"
+                className={`mobile-nav-link ${pathname === '/raffles' ? 'active' : ''}`}
+                onClick={() => setNavOpen(false)}
+                aria-current={pathname === '/raffles' ? 'page' : undefined}
+              >
+                <FaTicketAlt size={16} />
+                <span className="nav-text">Raffles</span>
               </a>
             </li>
           </ul>
