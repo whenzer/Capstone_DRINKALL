@@ -22,7 +22,11 @@ const RafflesPage: React.FC = () => {
         const res = await fetch(`${API_BASE_URL}/api/raffles`);
         if (!res.ok) throw new Error('Failed to load raffles');
         const data = await res.json();
-        if (mounted) setRaffles(Array.isArray(data) ? data : []);
+        if (mounted) {
+          const list = Array.isArray(data) ? data : [];
+          list.sort((a: any, b: any) => new Date(b.createdAt || b.deadline || 0).getTime() - new Date(a.createdAt || a.deadline || 0).getTime());
+          setRaffles(list);
+        }
       } catch (err) {
         setError((err as Error)?.message || 'Failed to load raffles');
       } finally { if (mounted) setLoading(false); }

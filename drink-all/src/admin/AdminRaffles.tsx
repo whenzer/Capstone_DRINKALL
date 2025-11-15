@@ -83,6 +83,7 @@ const AdminRaffles: React.FC = () => {
       if (!res.ok) throw new Error(`Failed to load raffles: ${res.status}`);
       const data = await res.json();
       const list = Array.isArray(data) ? data : data.raffles || data.data || [];
+      list.sort((a: RaffleItem, b: RaffleItem) => new Date(b.createdAt || b.deadline || 0).getTime() - new Date(a.createdAt || a.deadline || 0).getTime());
       setRaffles(list);
     } catch (err: any) {
       console.error('load raffles err', err);
@@ -326,8 +327,8 @@ const AdminRaffles: React.FC = () => {
                   </div>
                   <div className="ador-card-summary-divider"></div>
                   <div className="ador-card-summary-item">
-                    <span className="ador-card-summary-label">Max Winners</span>
-                    <span className="ador-card-summary-value">{r.maxwinners || 1}</span>
+                    <span className="ador-card-summary-label">Winners</span>
+                    <span className="ador-card-summary-value">{r.winners?.length || 0}</span>
                   </div>
                 </div>
 
@@ -618,7 +619,7 @@ const AdminRaffles: React.FC = () => {
                       <div style={{ fontWeight: 600, marginBottom: 8 }}>Prize</div>
                       <div style={{ wordWrap: 'break-word', overflowWrap: 'break-word', whiteSpace: 'normal' }}>{detailRaffle.prize?.description}</div>
                       <div style={{ marginTop: 8 }}><strong>Min Purchase:</strong> ₱{Number(detailRaffle.minimumPurchase || 0).toFixed(2)}</div>
-                      <div style={{ marginTop: 8 }}><strong>Max Winners:</strong> {detailRaffle.maxwinners || 1}</div>
+                      <div style={{ marginTop: 8 }}><strong>Winners:</strong> {detailRaffle.winners?.length || 0}</div>
                       <div style={{ marginTop: 8 }}><strong>Deadline:</strong> {detailRaffle.deadline ? new Date(detailRaffle.deadline).toLocaleString() : 'No deadline'}</div>
                     </div>
                     <div style={{ width: 160 }}>
