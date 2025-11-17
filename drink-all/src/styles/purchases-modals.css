@@ -469,3 +469,86 @@
 .purchases-modal-body::-webkit-scrollbar-thumb:hover {
   background: linear-gradient(180deg, #e8c15f, #d4af37);
 }
+
+/* ========================================
+   11. REFUND SUCCESS MODAL
+======================================== */
+.refund-success-modal {
+  max-width: 480px;
+}
+
+.refund-success-body {
+  text-align: center;
+  padding: 40px 32px;
+}
+
+.refund-success-icon {
+  margin-bottom: 24px;
+  display: flex;
+  justify-content: center;
+}
+
+.refund-success-icon svg {
+  width: 80px;
+  height: 80px;
+}
+
+.refund-success-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  justify-content: center;
+  color: #0b1220;
+  margin: 0 0 16px 0;
+}
+
+.refund-success-message {
+  color: #6b7280;
+  font-size: 1rem;
+  line-height: 1.6;
+  margin: 0 0 32px 0;
+}
+
+.refund-success-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.refund-success-actions .po-button {
+  min-width: 120px;
+}
+
+/* ========================================
+   MOBILE REFUND SUCCESS MODAL
+======================================== */
+@media (max-width: 520px) {
+  .refund-success-modal {
+    max-width: 92%;
+  }
+  
+  .refund-success-body {
+    padding: 32px 24px;
+  }
+  
+  .refund-success-icon svg {
+    width: 64px;
+    height: 64px;
+  }
+  
+  .refund-success-title {
+    font-size: 1.25rem;
+  }
+  
+  .refund-success-message {
+    font-size: 0.9375rem;
+  }
+  
+  .refund-success-actions {
+    flex-direction: column;
+  }
+  
+  .refund-success-actions .po-button {
+    width: 100%;
+    min-width: unset;
+  }
+}

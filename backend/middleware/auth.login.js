@@ -12,7 +12,7 @@ const authenticateLogin = async (req, res, next) => {
         const existingUser = await User.findOne({ email: user.email });
 
         if (!existingUser) {
-            return res.status(404).json({ success: false, message: "User not found" });
+            return res.status(404).json({ success: false, message: "Invalid Credentials" });
         }
 
         // Check if account is locked

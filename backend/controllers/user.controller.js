@@ -89,7 +89,7 @@ export const verifyUser = async (req, res) => {
         const userId = decoded.id;
         const user = await User.findById(userId);
         if (!user) {
-            return res.status(404).send(generateErrorPage("User Not Found", "The verification link is invalid or has expired."));
+            return res.status(404).send(generateErrorPage("Invalid Credentials", "The verification link is invalid or has expired."));
         }
         if (user.verified) {
             return res.status(200).send(generateSuccessPage("Already Verified", "Your email has already been verified. You can now sign in to your account."));
@@ -115,7 +115,7 @@ export const resendVerificationEmail = async (req, res) => {
     try {
         const user = await User.findOne({ email });
         if (!user) {
-            return res.status(404).json({ success: false, message: "User not found" });
+            return res.status(404).json({ success: false, message: "Invalid Credentials" });
         }
         if (user.verified) {
             return res.status(400).json({ success: false, message: "User already verified" });

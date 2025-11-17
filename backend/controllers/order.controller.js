@@ -298,7 +298,11 @@ export const cancelOrder = async (req, res) => {
             order.status = 'Cancelled';
             order.refundId = refund.id;
             await order.save();
-
+            if (raffle) {
+                // Remove participant from raffle
+                raffle.participants = raffle.participants.filter(p => p.order.toString() !== orderId);
+                await raffle.save();
+            }
             return res.status(200).json({
                 success: true,
                 message: "Order cancelled and refunded successfully",

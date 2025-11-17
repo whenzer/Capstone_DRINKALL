@@ -1310,7 +1310,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
             <div className="form-group">
               <label htmlFor="reg-first">First Name</label>
               <input id="reg-first" type="text" placeholder="First name" value={regFirstName}
-                onChange={(e) => setRegFirstName(e.target.value)}
+                onChange={(e) => setRegFirstName(e.target.value.replace(/[^a-zA-Z\s]/g, ''))}
                 className={`input ${regErrors.firstName ? 'input-error' : ''}`}
                 aria-invalid={!!regErrors.firstName} aria-describedby={regErrors.firstName ? 'reg-first-error' : undefined} required />
               {regErrors.firstName && (<div id="reg-first-error" className="error-text">{regErrors.firstName}</div>)}
@@ -1319,13 +1319,13 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
             <div className="form-group">
               <label htmlFor="reg-middle">Middle Name (optional)</label>
               <input id="reg-middle" type="text" placeholder="Middle name" value={regMiddleName}
-                onChange={(e) => setRegMiddleName(e.target.value)} className="input" />
+                onChange={(e) => setRegMiddleName(e.target.value.replace(/[^a-zA-Z\s]/g, ''))} className="input" />
             </div>
 
             <div className="form-group">
               <label htmlFor="reg-last">Last Name</label>
               <input id="reg-last" type="text" placeholder="Last name" value={regLastName}
-                onChange={(e) => setRegLastName(e.target.value)}
+                onChange={(e) => setRegLastName(e.target.value.replace(/[^a-zA-Z\s]/g, ''))}
                 className={`input ${regErrors.lastName ? 'input-error' : ''}`}
                 aria-invalid={!!regErrors.lastName} aria-describedby={regErrors.lastName ? 'reg-last-error' : undefined} required />
               {regErrors.lastName && (<div id="reg-last-error" className="error-text">{regErrors.lastName}</div>)}

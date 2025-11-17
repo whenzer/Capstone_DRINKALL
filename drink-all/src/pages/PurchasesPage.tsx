@@ -84,6 +84,7 @@ const PurchasesPage: React.FC = () => {
   const [receiptLoadingMap, setReceiptLoadingMap] = useState<Record<string, boolean>>({});
   const [cancelConfirmOrderId, setCancelConfirmOrderId] = useState<string | null>(null);
   const [cancelProcessing, setCancelProcessing] = useState(false);
+  const [refundSuccessModal, setRefundSuccessModal] = useState<{ isOpen: boolean; orderId: string; amount: number } | null>(null);
   
   // Luxury redesign states
   const [toast, setToast] = useState<string | null>(null);
@@ -546,7 +547,7 @@ const PurchasesPage: React.FC = () => {
                                 <div className="payment-method-badge">
                                   {order.paymentMethod === 'Card' ? '💳 Card' : '💵 COD'}
                                 </div>
-                                
+                                <div style={{ display: 'flex', gap: '8px', flexDirection: 'column' }}>
                                 {/* Pay Now button for pending card payments */}
                                 {mapToTab(order.status) === 'To Pay' && order.paymentMethod === 'Card' && (
                                   <button
@@ -572,12 +573,12 @@ const PurchasesPage: React.FC = () => {
                                     </button>
                                   ) : null;
                                 })()}
+                                </div>
                               </div>
                             </div>
                           </div>
                         ))}
                       </div>
-
                       {/* Pagination */}
                       {totalPages > 1 && (
                         <div className="purchases-pagination">
@@ -721,7 +722,22 @@ const PurchasesPage: React.FC = () => {
               const res = await fetchWithRefresh(`${API_BASE_URL}/protected/cancel-order/${oid}`, { method: 'POST' });
               const body = await res.json().catch(() => ({}));
               if (!res.ok) throw new Error(body?.message || `Cancel failed (${res.status})`);
-              showToast(body?.message || 'Order cancelled');
+              
+              // Check if this was a refund (paid card order)
+              const isRefund = body?.message?.includes('refunded successfully');
+              const order = orders.find(o => o._id === oid);
+              
+              if (isRefund && order?.paymentMethod === 'Card') {
+                // Show refund success modal
+                setRefundSuccessModal({ 
+                  isOpen: true, 
+                  orderId: oid, 
+                  amount: order.totalAmount 
+                });
+              } else {
+                showToast(body?.message || 'Order cancelled');
+              }
+              
               // reload orders
               const r = await fetchWithRefresh(`${API_BASE_URL}/protected/orders`, { method: 'GET' });
               const d = await r.json().catch(() => ({}));
@@ -734,6 +750,50 @@ const PurchasesPage: React.FC = () => {
           }}
           onCancel={() => setCancelConfirmOrderId(null)}
         />
+      )}
+      
+      {/* Refund Success Modal */}
+      {refundSuccessModal?.isOpen && (
+        <div className="purchases-modal-overlay" onClick={() => setRefundSuccessModal(null)}>
+          <div className="purchases-modal refund-success-modal">
+            <button 
+              className="purchases-modal-close" 
+              aria-label="Close" 
+              onClick={() => setRefundSuccessModal(null)}
+            >
+              ×
+            </button>
+            <div className="purchases-modal-body refund-success-body">
+              <div className="refund-success-icon">
+                <svg viewBox="0 0 52 52" aria-hidden="true">
+                  <circle cx="26" cy="26" r="25" fill="none" stroke="#22c55e" strokeWidth="3" strokeDasharray="166" strokeDashoffset="166" style={{animation: 'stroke 0.6s cubic-bezier(.65, .0, .45, 1) forwards'}} />
+                  <path fill="none" stroke="#22c55e" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="48" strokeDashoffset="48" d="M14 27l7 7 16-16" style={{animation: 'stroke 0.3s cubic-bezier(.65, .0, .45, 1) 0.6s forwards'}} />
+                </svg>
+              </div>
+              <h2 className="refund-success-title">Refund Successful</h2>
+              <p className="refund-success-message">
+                Your order has been cancelled and ₱{refundSuccessModal.amount.toFixed(2)} has been refunded to your card.
+              </p>
+              <div className="refund-success-actions">
+                <button 
+                  className="po-button secondary"
+                  onClick={() => {
+                    setRefundSuccessModal(null);
+                    openReceipt(refundSuccessModal.orderId);
+                  }}
+                >
+                  View Receipt
+                </button>
+                <button 
+                  className="po-button primary"
+                  onClick={() => setRefundSuccessModal(null)}
+                >
+                  Continue
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
       
       <GlobalFooter />
