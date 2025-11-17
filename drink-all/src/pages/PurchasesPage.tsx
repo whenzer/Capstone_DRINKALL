@@ -547,7 +547,7 @@ const PurchasesPage: React.FC = () => {
                                 <div className="payment-method-badge">
                                   {order.paymentMethod === 'Card' ? '💳 Card' : '💵 COD'}
                                 </div>
-                                <div style={{ display: 'flex', gap: '8px', flexDirection: 'column' }}>
+                                <div style={{ display: 'flex', gap: '8px', flexDirection: 'row' }}>
                                 {/* Pay Now button for pending card payments */}
                                 {mapToTab(order.status) === 'To Pay' && order.paymentMethod === 'Card' && (
                                   <button
@@ -555,7 +555,7 @@ const PurchasesPage: React.FC = () => {
                                     onClick={(e) => { e.stopPropagation(); onPayExisting(order); }}
                                     disabled={redirectingOrderId === order._id}
                                   >
-                                    {redirectingOrderId === order._id ? 'Redirecting…' : 'Pay Now'}
+                                    {redirectingOrderId === order._id ? 'Redirecting…' : 'Pay'}
                                   </button>
                                 )}
                                 
@@ -569,7 +569,7 @@ const PurchasesPage: React.FC = () => {
                                       onClick={(e) => { e.stopPropagation(); setCancelConfirmOrderId(order._id); }}
                                       disabled={cancelProcessing}
                                     >
-                                      Cancel Order
+                                      Cancel
                                     </button>
                                   ) : null;
                                 })()}
