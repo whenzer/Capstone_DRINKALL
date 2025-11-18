@@ -1801,9 +1801,11 @@ export const generateShipmentShippingEmailTemplate = (fullName, orderId, trackin
                     <p><strong>Tracking Number:</strong> ${trackingId}</p>
                     <p><strong>Carrier:</strong> ${carrier}</p>
                 </div>
-                
+
                 <div class="button-wrapper">
-                    <a href="https://drinkall.aftership.com/${trackingId}" class="button">Track Your Package</a>
+                    <a href="https://drinkall.aftership.com/${trackingId}" style="display: inline-block; background: linear-gradient(135deg, #d4af37 0%, #b8941f 100%); color: #1a1a1a; text-decoration: none; padding: 16px 48px; border-radius: 8px; font-size: 16px; font-weight: 600; letter-spacing: 0.5px; box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3); transition: all 0.3s ease;">
+                        Track Your Package
+                    </a>
                 </div>
                 
                 <div class="divider"></div>
