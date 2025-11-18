@@ -37,9 +37,9 @@ interface Order {
   createdAt: string;
 }
 
-type TabKey = 'All' | 'To Pay' | 'To Ship' | 'To Receive' | 'Completed' | 'Cancelled' | 'Return Refund';
+type TabKey = 'All' | 'To Pay' | 'To Ship' | 'To Receive' | 'Completed' | 'Cancelled';
 
-const tabs: TabKey[] = ['All', 'To Pay', 'To Ship', 'To Receive', 'Completed', 'Cancelled', 'Return Refund'];
+const tabs: TabKey[] = ['All', 'To Pay', 'To Ship', 'To Receive', 'Completed', 'Cancelled'];
 
 function mapToTab(status: OrderStatus): TabKey {
   switch (status) {
@@ -57,8 +57,6 @@ function mapToTab(status: OrderStatus): TabKey {
       return 'Completed';
     case 'Cancelled':
       return 'Cancelled';
-    case 'Refunded':
-      return 'Return Refund';
     default:
       return 'All';
   }
@@ -205,7 +203,7 @@ const PurchasesPage: React.FC = () => {
   }, [recentPayment]);
 
   const counts = useMemo(() => {
-    const c: Record<TabKey, number> = { All: orders.length, 'To Pay': 0, 'To Ship': 0, 'To Receive': 0, Completed: 0, Cancelled: 0, 'Return Refund': 0 };
+    const c: Record<TabKey, number> = { All: orders.length, 'To Pay': 0, 'To Ship': 0, 'To Receive': 0, Completed: 0, Cancelled: 0 };
     orders.forEach(o => { const t = mapToTab((o.status as OrderStatus) || 'Pending'); c[t] = (c[t] || 0) + 1; });
     return c;
   }, [orders]);
