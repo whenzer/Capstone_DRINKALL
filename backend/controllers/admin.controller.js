@@ -5,8 +5,17 @@ import {AfterShip} from 'aftership';
 import dotenv from 'dotenv';
 import cloudinary from '../config/cloudinary.js';
 import Stripe from 'stripe';
+import { generateShipmentShippingEmailTemplate } from '../config/gen.js';
+import nodemailer from 'nodemailer';
 dotenv.config();
 
+const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS
+    }
+});
 const afterShip = new AfterShip(process.env.AFTERSHIP_API_KEY);
 const stripe = new Stripe(process.env.STRIPE_API_KEY);
 export const adminController = (req, res) => {
@@ -19,7 +28,7 @@ export const shipOrder = async (req, res) => {
 
     try {
         // Find the order by ID
-        const order = await Order.findById(id);
+        const order = await Order.findById(id).populate('user', 'firstname middlename lastname email');
         if (!order) {
             return res.status(404).json({ success: false, message: "Order not found" });
         }
@@ -37,7 +46,16 @@ export const shipOrder = async (req, res) => {
       order.shippingTrackingNumber = trackingNumber;
       order.slug = slug;
       await order.save();
-      //here
+      const fullName = `${order.user.firstname} ${order.user.middlename} ${order.user.lastname}`;
+      // Send shipment email
+      const emailContent = generateShipmentShippingEmailTemplate(fullName, order._id, order.shippingTrackingNumber, order.slug, order.user.email);
+      // Here you would send the email using your preferred email service
+      await transporter.sendMail({
+        from: "DRINKALL - Order Shipped Notification <no-reply@drinkall.vercel.app>",
+        to: order.user.email,
+        subject: 'Your Order Has Been Shipped!',
+        html: emailContent
+      });
       return res.status(200).json({ success: true, message: "Order shipped successfully", trackingData });
     } else if( order.status === "Pending"){
       return res.status(400).json({ success: false, message: "Order is still pending payment." });

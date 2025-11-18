@@ -687,7 +687,7 @@ const PurchasesPage: React.FC = () => {
                         </div>
                         <div className="cp-body">
                           <div className="cp-location">
-                            {cp.location ? `${cp.location.city || ''}${cp.location.city && cp.location.country_name ? ', ' : ''}${cp.location.country_name || ''}` : ''}
+                            {cp.location ? `${cp.location}` : ''}
                           </div>
                           <div className="cp-message">
                             {cp.message || cp.status || cp.tag || ''}

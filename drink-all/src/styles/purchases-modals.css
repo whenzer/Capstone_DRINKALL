@@ -253,7 +253,7 @@
 }
 
 .tracking-checkpoints h4::before {
-  content: '📍';
+  content: '';
   font-size: 1.25rem;
 }
 
@@ -326,7 +326,7 @@
 }
 
 .cp-time::before {
-  content: '🕐';
+  content: '';
   font-size: 1rem;
 }
 
@@ -346,7 +346,7 @@
 }
 
 .cp-location::before {
-  content: '📍';
+  content: '';
   font-size: 1rem;
 }
 
