@@ -10,6 +10,8 @@ import BlogPage from './pages/BlogPage'
 import MiniGame from './pages/MiniGame'
 import RafflesPage from './pages/RafflesPage'
 import TermsPage from './pages/TermsPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
 import AdminLayout from './admin/AdminLayout';
 
 function App() {
@@ -27,6 +29,8 @@ function App() {
         <Route path="/mini-game" element={<MiniGame />} />
         <Route path="/raffles" element={<RafflesPage />} />
         <Route path="/terms" element={<TermsPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
         <Route path="/admin/*" element={<AdminLayout />} />
       </Routes>
     </BrowserRouter>

@@ -240,6 +240,13 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
     };
   }, [computeCartCount]);
 
+  // Listen for custom event to open sign-in modal
+  useEffect(() => {
+    const handleOpenSignIn = () => openSignIn();
+    window.addEventListener('openSignInModal', handleOpenSignIn);
+    return () => window.removeEventListener('openSignInModal', handleOpenSignIn);
+  }, []);
+
   const toggleMenu = () => {
     setNavOpen((prev) => !prev);
     onMenuToggle?.();
@@ -1140,6 +1147,10 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
               {errors.password && (
                 <div id="password-error" className="error-text">{errors.password}</div>
               )}
+            </div>
+
+            <div className="forgot-password-link">
+              <a href="/forgot-password" className="link">Forgot Password?</a>
             </div>
 
             

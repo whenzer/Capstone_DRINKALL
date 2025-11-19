@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken';
 import Token from '../models/user.token.model.js';
 import nodemailer from 'nodemailer';
 import cloudinary from '../config/cloudinary.js';
-import { generateVerificationEmailTemplate, generateSuccessPage, generateErrorPage } from '../config/gen.js';
+import { generateVerificationEmailTemplate, generateSuccessPage, generateErrorPage, generateResetPasswordEmailTemplate } from '../config/gen.js';
 
 const transporter = nodemailer.createTransport({
     service: 'gmail',
@@ -222,4 +222,60 @@ export const userLogout = (req, res) => {
             console.error("Error in User Logout: ", error.message);
             res.status(500).json({ success: false, message: error.message });
         });
+}
+
+export const resetPasswordRequest = async (req, res) => {
+    const { email } = req.body;
+    if (!email) {
+        return res.status(400).json({ success: false, message: "Email is required" });
+    }
+    try {
+        const user = await User.findOne({ email });
+        if (!user) {
+            return res.status(404).json({ success: false, message: "User not found" });
+        }
+        const token = jwt.sign(
+            { id: user._id },
+            process.env.PASSWORD_RESET_TOKEN_SECRET,
+            { expiresIn: '1h' }
+        );
+        const url = `${process.env.FRONTEND_BASE_URL}/reset-password/${token}`;
+        // Send reset password email
+        await transporter.sendMail({
+            from: "DRINKALL - Password Reset <no-reply@drinkall.com>",
+            to: email,
+            subject: "Password Reset Request",
+            html: generateResetPasswordEmailTemplate(url, user.email)
+        });
+        res.status(200).json({ success: true, message: "Password reset email sent" });
+    } catch (error) {
+        console.error("Error in Password Reset Request: ", error.message);
+        res.status(500).json({ success: false, message: error.message });
+    }
+}
+
+export const resetPassword = async (req, res) => {
+    const { token } = req.params;
+    const { newPassword } = req.body;
+    if (!token) {
+        return res.status(400).json({ success: false, message: "Token is required" });
+    }
+    if (!newPassword) {
+        return res.status(400).json({ success: false, message: "New password is required" });
+    }
+    try {
+        const decoded = jwt.verify(token, process.env.PASSWORD_RESET_TOKEN_SECRET);
+        const userId = decoded.id;
+        const user = await User.findById(userId);
+        if (!user) {
+            return res.status(404).json({ success: false, message: "User not found" });
+        }
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+        user.password = hashedPassword;
+        await user.save();
+        res.status(200).json({ success: true, message: "Password reset successfully" });
+    } catch (error) {
+        console.error("Error in Reset Password: ", error.message);
+        res.status(500).json({ success: false, message: error.message });
+    }
 }

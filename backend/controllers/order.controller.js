@@ -267,7 +267,7 @@ export const cancelOrder = async (req, res) => {
         if (!order) {
             return res.status(404).json({ success: false, message: "Order not found" });
         }
-        if (order.user.toString() !== req.user._id.toString() && req.user.role !== 'Admin') {
+        if (order.user.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
             return res.status(403).json({ success: false, message: "Unauthorized access to this order" });
         }
         if (order.status === 'Paid') {
