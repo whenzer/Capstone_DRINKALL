@@ -1,6 +1,6 @@
 # 🍷 DrinkAll - Premium Liquor E-Commerce Platform
 
-A full-stack luxury e-commerce web application for ordering alcoholic and non-alcoholic beverages with integrated payment processing, real-time shipment tracking, comprehensive admin management, dynamic landing page builder, and social blogging features.
+A full-stack luxury e-commerce web application for ordering alcoholic and non-alcoholic beverages with integrated payment processing, real-time shipment tracking, comprehensive admin management, dynamic landing page builder, social blogging system, interactive raffle system, and customer engagement features.
 
 **Live Demo:** [drinkall.vercel.app](https://drinkall.vercel.app)  
 **API Base:** [backend-lively-resonance-7984.fly.dev](https://backend-lively-resonance-7984.fly.dev)
@@ -48,7 +48,7 @@ This interactive flowchart provides:
 
 ## 🎯 Overview
 
-DrinkAll is a sophisticated full-stack e-commerce platform specializing in alcoholic beverages (beer, wine, spirits) and non-alcoholic drinks. The platform features a luxury glass-morphism design aesthetic, real-time inventory management, secure payment processing via Stripe, automated shipment tracking through AfterShip, a drag-and-drop landing page builder, social blogging system with rich text editor, interactive mini-game for customer engagement, and a powerful admin dashboard for comprehensive catalog and order management.
+DrinkAll is a sophisticated full-stack e-commerce platform specializing in alcoholic beverages (beer, wine, spirits) and non-alcoholic drinks. The platform features a luxury glass-morphism design aesthetic, real-time inventory management, secure payment processing via Stripe, automated shipment tracking through AfterShip, a drag-and-drop landing page builder, social blogging system with rich text editor, interactive raffle system for customer engagement, and a powerful admin dashboard for comprehensive catalog and order management.
 
 ### Target Audience
 - Adult consumers (18+) seeking premium beverage purchases with seamless online shopping experience
@@ -80,6 +80,11 @@ DrinkAll is a sophisticated full-stack e-commerce platform specializing in alcoh
   - **Rich Text Editor:** Mantine Tiptap with image upload, text formatting, links, alignment
   - **Social Features:** Like/dislike system, nested comments, author profiles
   - **Recipe Support:** Ingredient lists with measurements and units
+- **Raffle System:** Participate in promotional raffles using eligible orders
+  - **Entry Mechanism:** Use delivered orders to enter raffles (up to 6 entries per order)
+  - **Prize Variety:** Custom prizes with descriptions and images
+  - **Fair Selection:** Random winner drawing with unique ticket system
+  - **Winner Notifications:** Email alerts for selected winners
 - **Mini-Game:** Interactive browser-based game for customer engagement and retention
 - **Age Verification:** Required ID card upload to Cloudinary for alcohol purchase eligibility
 - **Legal Transparency:** Terms & Conditions modal, Privacy Policy modal, FAQ modal with 26 questions
@@ -132,6 +137,13 @@ DrinkAll is a sophisticated full-stack e-commerce platform specializing in alcoh
   - View all blogs with user attribution
   - Delete inappropriate content
   - Monitor comments and engagement metrics
+- **Raffle Management:**
+  - Create and manage promotional raffles with custom prizes
+  - Set participant limits, minimum purchase requirements, and deadlines
+  - Track participants and entries in real-time
+  - Manual or automatic winner drawing
+  - Cancel raffles with automatic order status rollback
+  - View winner details and send notifications
 - **Sales Reports:** 
   - Comprehensive Stripe transaction history
   - Refund tracking and management
@@ -699,7 +711,41 @@ node server.js
 - Score tracking (could integrate with user profile)
 - Leaderboard (future feature)
 
-### 9. Legal Compliance
+### 9. Raffle System
+
+**Raffle Creation & Management:**
+- Admin creates raffles with customizable prizes, participant limits, and deadlines
+- Prizes include description and optional image upload to Cloudinary
+- Configurable minimum purchase amount required to join
+- Support for multiple winners per raffle
+- Automatic deadline-based winner drawing via Agenda.js scheduling
+
+**Participation Mechanics:**
+- Users join raffles using eligible orders (delivered, not previously used for raffles)
+- Multiple entries allowed per order (up to 6 entries maximum)
+- Minimum purchase threshold validation
+- Each entry generates a unique ticket for fair random selection
+- Orders are marked as "raffled" to prevent reuse
+
+**Winner Selection:**
+- Random drawing of unique winners by user ID (prevents duplicate wins)
+- Email notifications sent to winners with prize details
+- Winners list stored and displayed in admin panel
+- Completed raffles cannot be modified
+
+**Raffle Lifecycle:**
+- **Active:** Open for participation, can be edited or cancelled
+- **Completed:** Winners drawn, raffle finalized
+- **Cancelled:** Manually cancelled by admin, orders unmarked for raffle reuse
+
+**Admin Controls:**
+- Full CRUD operations on raffles
+- Real-time participant tracking
+- Manual winner drawing capability
+- Cancellation with automatic order status rollback
+- Comprehensive raffle analytics and participant details
+
+### 10. Legal Compliance
 
 **Terms & Conditions Modal:**
 - 20 comprehensive sections covering:
@@ -773,6 +819,7 @@ node server.js
 | GET | `/shop/products/:id` | Single product | Product details + reviews |
 | GET | `/shop/category/:category` | Products by category | Filtered product array |
 | GET | `/api/blog/` | All blog posts | Blog array with author, likes, comments |
+| GET | `/raffle/` | Active raffles | Array of active raffles for user participation |
 
 ### Authentication Endpoints (`/api/user`)
 
@@ -815,6 +862,7 @@ Notes:
 | POST | `/blog/:id/dislike` | - | Dislike blog post |
 | POST | `/blog/:id/undislike` | - | Remove dislike |
 | POST | `/upload-id-card` | `{ idCard: "base64..." }` | Upload ID to Cloudinary |
+| POST | `/raffle/:id/join` | `{ orderId, entries }` | Join raffle with order (up to 6 entries) |
 
 ### Admin Endpoints (`/api/admin`) - Requires Admin Role
 
@@ -839,6 +887,12 @@ Notes:
 | PUT | `/site/config` | `{ sections: [...] }` | Update landing page sections |
 | POST | `/site/upload-bg` | `{ image: "base64..." }` | Upload landing background |
 | DELETE | `/blog/:id` | - | Delete any blog post (admin override) |
+| POST | `/raffle/create` | `{ title, prizeDescription, participantLimit, minimumPurchase?, maxwinners?, deadline?, prizeImage? }` | Create new raffle |
+| POST | `/raffle/:id/cancel` | - | Cancel active raffle |
+| GET | `/raffle/:id` | - | Get raffle details |
+| GET | `/raffles` | - | Get all raffles (admin view) |
+| POST | `/raffle/:id/draw-winners` | - | Manually draw winners |
+| PUT | `/raffle/:id/edit` | `{ title?, prizeDescription?, participantLimit?, minimumPurchase?, maxwinners?, deadline?, prizeImage? }` | Edit active raffle |
 
 ### Webhooks (No Auth, Signature Verified)
 
