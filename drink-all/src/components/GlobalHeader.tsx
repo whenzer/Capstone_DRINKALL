@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiMenu, FiUser, FiMail, FiLock, FiPhone, FiShoppingBag, FiBook, FiUpload } from 'react-icons/fi';
+import { FiMenu, FiUser, FiMail, FiLock, FiShoppingBag, FiBook, FiUpload } from 'react-icons/fi';
 import { FaTicketAlt } from 'react-icons/fa';
 import { BiLogOut, BiPurchaseTagAlt } from 'react-icons/bi';
 import { IoIosClose, IoMdArrowRoundBack } from 'react-icons/io';
@@ -17,6 +17,8 @@ import yellowLogo from '../assets/images/Drink-all-Yellow.png';
 import { GrUserAdmin } from 'react-icons/gr';
 import { IoGameControllerOutline } from "react-icons/io5";
 import TermsModal from './TermsModal';
+import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
+import 'react-phone-number-input/style.css';
 
 interface GlobalHeaderProps {
   onMenuToggle?: () => void;
@@ -34,7 +36,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
   const [regEmail, setRegEmail] = useState('');
-  const [regContact, setRegContact] = useState('');
+  const [regContact, setRegContact] = useState<string | undefined>('');
   const [regAddress, setRegAddress] = useState('');
   const [regFirstName, setRegFirstName] = useState('');
   const [regMiddleName, setRegMiddleName] = useState('');
@@ -629,13 +631,12 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   const validateRegister = () => {
     const newErrors: { email?: string; contact?: string; address?: string; firstName?: string; lastName?: string; dob?: string; password?: string; confirmPassword?: string; terms?: string } = {};
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const phoneRegex = /^[0-9]{7,15}$/;
 
     if (!regEmail.trim()) newErrors.email = 'Email is required.';
     else if (!emailRegex.test(regEmail)) newErrors.email = 'Enter a valid email address.';
 
-    if (!regContact.trim()) newErrors.contact = 'Contact number is required.';
-    else if (!phoneRegex.test(regContact)) newErrors.contact = 'Enter a valid contact number.';
+    if (!regContact) newErrors.contact = 'Contact number is required.';
+    else if (!isValidPhoneNumber(regContact)) newErrors.contact = 'Enter a valid phone number.';
 
     if (!regFirstName.trim()) newErrors.firstName = 'First name is required.';
     if (!regLastName.trim()) newErrors.lastName = 'Last name is required.';
@@ -673,7 +674,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
       const payload = {
         email: regEmail,
         password: regPassword,
-        contact: regContact,
+        contact: regContact || '',
         address: regAddress,
         firstname: regFirstName,
         middlename: regMiddleName || undefined,
@@ -1298,11 +1299,18 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
             <div className="form-group">
               <label htmlFor="reg-contact">Contact No.</label>
               <div className="input-wrapper">
-                <span className="input-icon" aria-hidden="true"><FiPhone /></span>
-                <input id="reg-contact" type="tel" placeholder="e.g. 09123456789" value={regContact}
-                  onChange={(e) => setRegContact(e.target.value)}
-                  className={`input ${regErrors.contact ? 'input-error' : ''}`}
-                  aria-invalid={!!regErrors.contact} aria-describedby={regErrors.contact ? 'reg-contact-error' : undefined} required />
+                <PhoneInput
+                  id="reg-contact"
+                  placeholder="Enter phone number"
+                  value={regContact}
+                  onChange={setRegContact}
+                  defaultCountry="PH"
+                  international
+                  className={`phone-input ${regErrors.contact ? 'input-error' : ''}`}
+                  aria-invalid={!!regErrors.contact}
+                  aria-describedby={regErrors.contact ? 'reg-contact-error' : undefined}
+                  required
+                />
               </div>
               {regErrors.contact && (<div id="reg-contact-error" className="error-text">{regErrors.contact}</div>)}
             </div>

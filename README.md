@@ -458,6 +458,12 @@ node server.js
 5. Email sent via Nodemailer with verification link
 6. User clicks link → Token verified → Account activated
 
+**Phone Number Input:**
+- Uses `react-phone-number-input` library for international phone number support
+- Defaults to Philippines (+63) with country code selector
+- Accepts only valid phone numbers (no letters or special characters)
+- Stores in E.164 format (e.g., +639123456789)
+
 **Login Flow:**
 1. User submits email/password
 2. Server validates credentials, checks `verified: true`
@@ -773,6 +779,9 @@ node server.js
 | Method | Endpoint | Auth | Body | Description |
 |--------|----------|------|------|-------------|
 | POST | `/register` | - | `{ email, password, firstname, lastname, middlename?, contact, address, dateofbirth }` | Create account |
+
+Notes:
+- `contact`: International phone number in E.164 format (e.g., "+639123456789")
 | POST | `/login` | - | `{ email, password }` | Login → returns `{ accessToken, refreshToken }` |
 | POST | `/token` | - | `{ token }` | Refresh access token |
 | DELETE | `/logout` | - | `{ token }` | Delete refresh token from DB |
@@ -849,7 +858,7 @@ POST /api/user/register
   "firstname": "John",
   "middlename": "Michael",
   "lastname": "Doe",
-  "contact": "09123456789",
+  "contact": "+639123456789",
   "address": "123 Main St, Manila, Philippines",
   "dateofbirth": "2000-01-15"
 }

@@ -634,6 +634,48 @@ body.modal-open {
   background: #fff1f0;
 }
 
+/* Phone Input Styles */
+.phone-input {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: var(--light-color);
+  font-size: 14px;
+}
+
+.phone-input input {
+  width: 100%;
+  padding: 12px 14px;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  outline: none;
+}
+
+.phone-input button {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0 8px;
+  color: var(--secondary-color);
+}
+.PhoneInputCountry{
+  padding: 10px
+}
+.phone-input button:hover {
+  color: var(--hover-color);
+}
+
+.phone-input:focus-within {
+  outline: 3px solid rgba(255, 107, 0, 0.35);
+  outline-offset: 1px;
+}
+
+.phone-input.input-error {
+  border-color: #ff4d4f;
+  background: #fff1f0;
+}
+
 .error-text {
   color: #ff4d4f;
   font-size: 12px;
