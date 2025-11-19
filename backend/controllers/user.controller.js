@@ -5,7 +5,7 @@ import Token from '../models/user.token.model.js';
 import nodemailer from 'nodemailer';
 import cloudinary from '../config/cloudinary.js';
 import { generateVerificationEmailTemplate, generateSuccessPage, generateErrorPage, generateResetPasswordEmailTemplate } from '../config/gen.js';
-
+import RevokedToken from '../models/revokedtoken.model.js';
 const transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
@@ -257,6 +257,10 @@ export const resetPasswordRequest = async (req, res) => {
 export const resetPassword = async (req, res) => {
     const { token } = req.params;
     const { newPassword } = req.body;
+    const revoked = await RevokedToken.findOne({ token });
+    if (revoked) {
+        return res.status(400).json({ success: false, message: "This password reset link has already been used." });
+    }
     if (!token) {
         return res.status(400).json({ success: false, message: "Token is required" });
     }
@@ -273,6 +277,7 @@ export const resetPassword = async (req, res) => {
         const hashedPassword = await bcrypt.hash(newPassword, 10);
         user.password = hashedPassword;
         await user.save();
+        await RevokedToken.create({ token, expiresAt: new Date(decoded.exp * 1000) });
         res.status(200).json({ success: true, message: "Password reset successfully" });
     } catch (error) {
         console.error("Error in Reset Password: ", error.message);

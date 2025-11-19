@@ -5,6 +5,7 @@ import { FiLock, FiCheckCircle, FiAlertCircle, FiEye, FiEyeOff } from 'react-ico
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
 import { API_BASE_URL } from '../utils/apiService';
+import zxcvbn from 'zxcvbn';
 import '../styles/reset-password.css';
 
 const ResetPasswordPage: React.FC = () => {
@@ -16,16 +17,28 @@ const ResetPasswordPage: React.FC = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [isSuccess, setIsSuccess] = useState(false);
+  const [strength, setStrength] = useState<'weak' | 'medium' | 'strong' | null>(null);
 
   useEffect(() => {
-    if (!token) {
-      setMessage({ type: 'error', text: 'Invalid reset link' });
+    if (!newPassword) {
+      setStrength(null);
+      return;
     }
-  }, [token]);
+    const score = zxcvbn(newPassword).score;
+    const level = score <= 1 ? 'weak' : score === 2 ? 'medium' : 'strong';
+    setStrength(level);
+  }, [newPassword]);
 
   const validatePassword = (password: string): string | null => {
+    if (!password) {
+      return 'Password is required.';
+    }
     if (password.length < 6) {
-      return 'Password must be at least 6 characters long';
+      return 'Password must be at least 6 characters.';
+    }
+    if (strength === 'weak' || !strength) {
+      return 'Password must be at least medium strength.';
     }
     return null;
   };
@@ -50,7 +63,7 @@ const ResetPasswordPage: React.FC = () => {
 
     try {
       const response = await fetch(`${API_BASE_URL}/api/user/reset-password/${token}`, {
-        method: 'PUT',
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -60,15 +73,17 @@ const ResetPasswordPage: React.FC = () => {
       const data = await response.json();
 
       if (data.success) {
-        setMessage({ type: 'success', text: 'Password reset successfully! Redirecting to login...' });
+        setIsSuccess(true);
+        setMessage({ type: 'success', text: 'Password reset successfully! Redirecting to home page...' });
         setTimeout(() => {
-          navigate('/login');
+          navigate('/');
+          setTimeout(() => window.dispatchEvent(new CustomEvent('openSignInModal')), 100);
         }, 2000);
       } else {
         setMessage({ type: 'error', text: data.message || 'Failed to reset password' });
       }
     } catch (error) {
-      setMessage({ type: 'error', text: 'Network error. Please try again.' });
+      setMessage({ type: 'error', text: error instanceof Error ? error.message : 'An unexpected error occurred' });
     } finally {
       setIsSubmitting(false);
     }
@@ -106,7 +121,7 @@ const ResetPasswordPage: React.FC = () => {
                   className="form-input"
                   placeholder="Enter new password"
                   required
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isSuccess}
                 />
                 <button
                   type="button"
@@ -116,6 +131,16 @@ const ResetPasswordPage: React.FC = () => {
                 >
                   {showPassword ? <FiEyeOff /> : <FiEye />}
                 </button>
+              </div>
+              <div className="password-strength" aria-live="polite">
+                <div className="strength-bar">
+                  <span className={`strength-segment ${strength === 'weak' ? 'active weak' : ''}`}></span>
+                  <span className={`strength-segment ${strength === 'medium' ? 'active medium' : ''}`}></span>
+                  <span className={`strength-segment ${strength === 'strong' ? 'active strong' : ''}`}></span>
+                </div>
+                <div className={`strength-label ${strength || ''}`}>
+                  {strength ? (strength === 'weak' ? 'Weak' : strength === 'medium' ? 'Medium' : 'Strong') : 'Enter a password'}
+                </div>
               </div>
             </div>
 
@@ -130,7 +155,7 @@ const ResetPasswordPage: React.FC = () => {
                   className="form-input"
                   placeholder="Confirm new password"
                   required
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isSuccess}
                 />
                 <button
                   type="button"
@@ -162,9 +187,9 @@ const ResetPasswordPage: React.FC = () => {
             <button
               type="submit"
               className="submit-button"
-              disabled={isSubmitting || !token}
+              disabled={isSubmitting || isSuccess || !token}
             >
-              {isSubmitting ? 'Resetting...' : 'Reset Password'}
+              {isSubmitting ? 'Resetting...' : isSuccess ? 'Redirecting...' : 'Reset Password'}
             </button>
           </form>
 
