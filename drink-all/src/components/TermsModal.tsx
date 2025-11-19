@@ -498,7 +498,7 @@ const TermsModal: React.FC<TermsModalProps> = ({
                       <strong>Email:</strong> <a href="mailto:drinkallwineandliquorshop@gmail.com">drinkallwineandliquorshop@gmail.com</a>
                     </div>
                     <div className="contact-detail">
-                      <strong>Phone:</strong> +63 (2) 123-4567
+                      <strong>Phone:</strong> <a href="tel:+639995431650">(+63) 9995431650</a>
                     </div>
                     <div className="contact-detail">
                       <strong>Address:</strong> Unit 12 Millennium Commercial Center Emilio Aguinaldo Highway Palico 3, Imus, Philippines

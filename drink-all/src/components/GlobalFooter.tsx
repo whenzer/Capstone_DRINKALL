@@ -135,7 +135,7 @@ const GlobalFooter: React.FC = () => {
             <div className="brand-contact">
               <div className="contact-item">
                 <FiPhone className="contact-icon" />
-                <a href="tel:+63291234567" className="contact-link">+63 (2) 9123-4567</a>
+                <a href="tel:+639995431650" className="contact-link">(+63) 9995431650</a>
               </div>
               <div className="contact-item">
                 <FiMail className="contact-icon" />

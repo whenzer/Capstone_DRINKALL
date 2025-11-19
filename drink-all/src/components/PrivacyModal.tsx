@@ -408,7 +408,7 @@ const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) => {
                       <strong>Email:</strong> <a href="mailto:drinkallwineandliquor@gmail.com">drinkallwineandliquor@gmail.com</a>
                     </div>
                     <div className="contact-detail">
-                      <strong>Phone:</strong> <a href="tel:+63291234567">+63 (2) 9123-4567</a>
+                      <strong>Phone:</strong> <a href="tel:+639995431650">(+63) 9995431650</a>
                     </div>
                     <div className="contact-detail">
                       <strong>Address:</strong> Unit 12 Millennium Commercial Center Emilio Aguinaldo Highway Palico 3, Imus, Philippines

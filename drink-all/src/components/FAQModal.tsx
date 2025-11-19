@@ -77,7 +77,7 @@ const FAQModal: React.FC<FAQModalProps> = ({ isOpen, onClose }) => {
     },
     {
       question: "Can I cancel or modify my order?",
-      answer: "You can cancel or modify your order within 2 hours of placing it by contacting our customer support at drinkallwineandliquor@gmail.com or calling +63 (2) 9123-4567. Once your order is being prepared for shipment, we cannot make changes. However, you may refuse delivery and we'll process a refund (minus shipping fees)."
+      answer: "You can cancel or modify your order within 2 hours of placing it by contacting our customer support at drinkallwineandliquor@gmail.com or calling +639995431650. Once your order is being prepared for shipment, we cannot make changes. However, you may refuse delivery and we'll process a refund (minus shipping fees)."
     },
     {
       question: "Do you offer gift wrapping or special packaging?",
@@ -93,7 +93,7 @@ const FAQModal: React.FC<FAQModalProps> = ({ isOpen, onClose }) => {
     },
     {
       question: "Do you offer bulk or corporate orders?",
-      answer: "Yes! We welcome bulk orders for events, corporate gifts, restaurants, and bars. For orders of 10+ bottles or corporate inquiries, please contact us at drinkallwineandliquor@gmail.com or call +63 (2) 9123-4567. We can offer special pricing, customized packaging, and dedicated account management for business customers."
+      answer: "Yes! We welcome bulk orders for events, corporate gifts, restaurants, and bars. For orders of 10+ bottles or corporate inquiries, please contact us at drinkallwineandliquor@gmail.com or call +639995431650. We can offer special pricing, customized packaging, and dedicated account management for business customers."
     },
     {
       question: "Are your products authentic?",
@@ -240,7 +240,7 @@ const FAQModal: React.FC<FAQModalProps> = ({ isOpen, onClose }) => {
                     <a href="mailto:drinkallwineandliquor@gmail.com" className="faq-contact-button">
                       Email Us
                     </a>
-                    <a href="tel:+63291234567" className="faq-contact-button">
+                    <a href="tel:+639995431650" className="faq-contact-button">
                       Call Us
                     </a>
                   </div>
