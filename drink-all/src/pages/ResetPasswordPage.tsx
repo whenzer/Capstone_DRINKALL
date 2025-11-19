@@ -83,7 +83,7 @@ const ResetPasswordPage: React.FC = () => {
         setMessage({ type: 'error', text: data.message || 'Failed to reset password' });
       }
     } catch (error) {
-      setMessage({ type: 'error', text: error instanceof Error ? error.message : 'An unexpected error occurred' });
+      setMessage({ type: 'error', text: 'Invalid or expired token. Please request a new password reset.' });
     } finally {
       setIsSubmitting(false);
     }
