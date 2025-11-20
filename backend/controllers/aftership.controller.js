@@ -37,8 +37,6 @@ export const handleAftershipWebhook = async (req, res) => {
             const trackingNumber = payload.msg.tracking_number;
             const tag = payload.msg.tag; // Example: "Delivered", "InTransit", etc.
 
-        console.log(`📦 Tracking ${trackingNumber} is now ${tag}`);
-
         // Normalize helpers: remove non-alphanumeric and lowercase
         const normalizeTag = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
         const normalizeTracking = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
