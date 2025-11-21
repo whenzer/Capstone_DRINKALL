@@ -46,12 +46,12 @@ const selectionReducer = (state: string[], action: SelectionAction): string[] =>
 };
 
 const CartPage: React.FC = () => {
-  const { items, isLoading, error, updateCartItem, removeFromCart, subtotal } = useCart();
+  const { items, isLoading, error, updateCartItem, removeFromCart } = useCart();
   const [workingIds, setWorkingIds] = useState<Record<string, boolean>>({});
   const [selectedItemIds, dispatchSelection] = useReducer(selectionReducer, []);
   const [guestItems, setGuestItems] = useState<Array<{ _id: string; name: string; price: number; image?: string; quantity: number }>>([]);
   const [mergeInfo, setMergeInfo] = useState<{ count?: number; total?: number } | null>(null);
-  const [bulkRemoving, setBulkRemoving] = useState(false);
+  // const [bulkRemoving, setBulkRemoving] = useState(false);
   // no external navigate used here
 
   const isAuthenticated = !!localStorage.getItem('accessToken');
