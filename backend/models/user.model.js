@@ -60,7 +60,11 @@ const userSchema = new mongoose.Schema({
     },
     lockUntil: {
         type: Date
-    }
+    },
+    shippingAddresses: [{
+        label: { type: String, required: true },
+        address: { type: String, required: true }
+    }]
 }, { timestamps: true });
 
 // Virtual for checking if account is locked

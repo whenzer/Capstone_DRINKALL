@@ -407,6 +407,15 @@ const ShopPage: React.FC = () => {
         localStorage.setItem('guest_cart', JSON.stringify(list));
         // notify other tabs/components that guest cart changed
         try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch {}
+        // Auto-select the newly added item
+        try {
+          const rawSelections = localStorage.getItem('selectedCartItemIds');
+          const selections = rawSelections ? JSON.parse(rawSelections) : [];
+          if (!selections.includes(product._id)) {
+            selections.push(product._id);
+            localStorage.setItem('selectedCartItemIds', JSON.stringify(selections));
+          }
+        } catch {}
         toast.success(`${product.name} added to cart (guest)`, {
           icon: <FiCheck />,
           style: {

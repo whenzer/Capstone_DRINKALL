@@ -69,6 +69,15 @@ const ProductPage: React.FC = () => {
         }
         localStorage.setItem('guest_cart', JSON.stringify(list));
         try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch {}
+        // Auto-select the newly added item
+        try {
+          const rawSelections = localStorage.getItem('selectedCartItemIds');
+          const selections = rawSelections ? JSON.parse(rawSelections) : [];
+          if (!selections.includes(p._id)) {
+            selections.push(p._id);
+            localStorage.setItem('selectedCartItemIds', JSON.stringify(selections));
+          }
+        } catch {}
         
         toast.success(`${p.name} added to cart (guest)`, {
           icon: <FiCheck />,

@@ -287,6 +287,9 @@ export const joinRaffle = async (req, res) => {
                 if (order.user.toString() !== req.user._id.toString()) {
                     throw new Error('You can only use your own orders to join a raffle');
                 }
+                if (order.status === 'Pending' || order.status === 'Cancelled' || order.status === 'Paid') {
+                    throw new Error('Only processed orders can be used to join a raffle');
+                }
 
                 if (order.totalAmount < raffle.minimumPurchase) {
                     throw new Error(`Minimum purchase of ${raffle.minimumPurchase} required to join this raffle`);

@@ -202,7 +202,11 @@ const CheckoutPage: React.FC = () => {
   }, []);
 
   const selectedItems = useMemo(() => {
-    return items.filter((ci) => selectedCartIds.includes(getCartItemId(ci)));
+    return items.filter((ci) => {
+      const p = typeof ci.item === 'object' ? (ci.item as Product) : undefined;
+      const productId = p?._id || String(ci.item);
+      return selectedCartIds.includes(productId);
+    });
   }, [items, selectedCartIds]);
 
   const selectedSubtotal = useMemo(() => {
@@ -402,7 +406,7 @@ const CheckoutPage: React.FC = () => {
 
     const reqBody = buildRequest();
     const payload: CheckoutBackendPayload = {
-      selectedItems: reqBody.selectedItems.map((id) => ({ cartId: id })),
+      selectedItems: selectedItems.map((ci) => ({ cartId: ci._id! })),
       region: reqBody.region,
       shippingAddress: reqBody.shippingAddress,
       paymentMethod: reqBody.paymentMethod,

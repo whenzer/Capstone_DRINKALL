@@ -1,22 +1,78 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { IoCartOutline } from 'react-icons/io5';
-import { MdDeleteForever } from 'react-icons/md';
 import { FiX } from 'react-icons/fi';
 import toast, { Toaster, ToastBar } from 'react-hot-toast';
 import GlobalHeader from '../components/GlobalHeader';
 import GlobalFooter from '../components/GlobalFooter';
+import CartItem from '../components/CartItem';
 import { useCart } from '../utils/cartContext';
 import '../styles/cart.css';
+
+interface ViewItem {
+  _id: string;
+  itemId: string;
+  name: string;
+  price: number;
+  image?: string;
+  quantity: number;
+  cartId: string | null;
+}
+
+type SelectionAction =
+  | { type: 'select'; id: string }
+  | { type: 'deselect'; id: string }
+  | { type: 'selectAll'; ids: string[] }
+  | { type: 'deselectAll' }
+  | { type: 'autoSelectNew'; newIds: string[] }
+  | { type: 'remove'; id: string };
+
+const selectionReducer = (state: string[], action: SelectionAction): string[] => {
+  switch (action.type) {
+    case 'select':
+      return state.includes(action.id) ? state : [...state, action.id];
+    case 'deselect':
+      return state.filter((id) => id !== action.id);
+    case 'selectAll':
+      return [...new Set([...state, ...action.ids])];
+    case 'deselectAll':
+      return [];
+    case 'autoSelectNew':
+      return [...new Set([...state, ...action.newIds])];
+    case 'remove':
+      return state.filter((id) => id !== action.id);
+    default:
+      return state;
+  }
+};
 
 const CartPage: React.FC = () => {
   const { items, isLoading, error, updateCartItem, removeFromCart, subtotal } = useCart();
   const [workingIds, setWorkingIds] = useState<Record<string, boolean>>({});
-  const [selectedCartIds, setSelectedCartIds] = useState<string[]>([]);
+  const [selectedItemIds, dispatchSelection] = useReducer(selectionReducer, []);
   const [guestItems, setGuestItems] = useState<Array<{ _id: string; name: string; price: number; image?: string; quantity: number }>>([]);
   const [mergeInfo, setMergeInfo] = useState<{ count?: number; total?: number } | null>(null);
+  const [bulkRemoving, setBulkRemoving] = useState(false);
   // no external navigate used here
 
   const isAuthenticated = !!localStorage.getItem('accessToken');
+
+  // Load selected item ids from localStorage
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('selectedCartItemIds');
+      if (raw) {
+        const ids = JSON.parse(raw);
+        if (Array.isArray(ids)) dispatchSelection({ type: 'selectAll', ids });
+      }
+    } catch {}
+  }, []);
+
+  // Persist selected item ids
+  useEffect(() => {
+    try {
+      localStorage.setItem('selectedCartItemIds', JSON.stringify(selectedItemIds));
+    } catch {}
+  }, [selectedItemIds]);
 
   // Load guest cart when not authenticated
   useEffect(() => {
@@ -118,7 +174,7 @@ const CartPage: React.FC = () => {
 
   // getCartItemId removed: viewItems is used instead
 
-  const viewItems = isAuthenticated ? items.map((ci, idx) => {
+  const viewItems: ViewItem[] = isAuthenticated ? items.map((ci, idx) => {
     // ci.item may be a populated Product object, a product id string, or null.
     const itemIsObject = ci.item !== null && typeof ci.item === 'object';
   const itemId = itemIsObject ? (ci.item as any)?._id : (typeof ci.item === 'string' ? String(ci.item) : '');
@@ -130,44 +186,61 @@ const CartPage: React.FC = () => {
     const uiId = ci._id || itemId || `cart-${idx}`;
     const cartId = ci._id || null;
     return { _id: uiId, itemId, name, price, image, quantity: qty, cartId };
-  }) : guestItems;
+  }) : guestItems.map((gi) => ({ ...gi, itemId: gi._id, cartId: null }));
+
+  // Auto-select new items
+  const prevViewItemsRef = useRef(viewItems);
+  useEffect(() => {
+    const prevItems = prevViewItemsRef.current;
+    const isInitialLoad = prevItems.length === 0 && viewItems.length > 0;
+    if (!isInitialLoad) {
+      const prevIds = new Set(prevItems.map((ci) => ci.itemId));
+      const newIds = viewItems.filter((ci) => !prevIds.has(ci.itemId)).map((ci) => ci.itemId);
+      if (newIds.length > 0) {
+        dispatchSelection({ type: 'autoSelectNew', newIds });
+      }
+    }
+    prevViewItemsRef.current = viewItems;
+  }, [viewItems]);
 
   const isAllSelected = useMemo(() => {
     if (viewItems.length === 0) return false;
-    return viewItems.every((ci) => selectedCartIds.includes(ci._id));
-  }, [viewItems, selectedCartIds]);
+    return viewItems.every((ci) => selectedItemIds.includes(ci.itemId));
+  }, [viewItems, selectedItemIds]);
 
   const toggleSelectAll = () => {
     if (isAllSelected) {
-      setSelectedCartIds([]);
+      dispatchSelection({ type: 'deselectAll' });
     } else {
-      const allIds = viewItems.map((ci) => ci._id);
-      setSelectedCartIds(allIds);
+      const allIds = viewItems.map((ci) => ci.itemId);
+      dispatchSelection({ type: 'selectAll', ids: allIds });
     }
   };
 
-  const toggleSelect = (cartId: string) => {
-    setSelectedCartIds((prev) =>
-      prev.includes(cartId) ? prev.filter((id) => id !== cartId) : [...prev, cartId]
-    );
+  const toggleSelect = (itemId: string) => {
+    if (selectedItemIds.includes(itemId)) {
+      dispatchSelection({ type: 'deselect', id: itemId });
+    } else {
+      dispatchSelection({ type: 'select', id: itemId });
+    }
   };
 
   const selectedSubtotal = useMemo(() => {
     return viewItems.reduce((sum, ci) => {
       const price = typeof ci?.price === 'number' ? ci.price : 0;
-      return selectedCartIds.includes(ci._id) ? sum + price * (ci.quantity || 0) : sum;
+      return selectedItemIds.includes(ci.itemId) ? sum + price * (ci.quantity || 0) : sum;
     }, 0);
-  }, [viewItems, selectedCartIds]);
+  }, [viewItems, selectedItemIds]);
 
   // Persist selection for checkout page
   useEffect(() => {
     try {
-      localStorage.setItem('selectedCartIds', JSON.stringify(selectedCartIds));
+      localStorage.setItem('selectedCartIds', JSON.stringify(selectedItemIds));
     } catch {}
-  }, [selectedCartIds]);
+  }, [selectedItemIds]);
 
   const onProceedToCheckout = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (selectedCartIds.length === 0) {
+    if (selectedItemIds.length === 0) {
       e.preventDefault();
       return;
     }
@@ -219,8 +292,45 @@ const CartPage: React.FC = () => {
                     >
                       {isAllSelected ? 'Deselect All' : 'Select All'}
                     </button>
+                    {/* {selectedItemIds.length > 0 && (
+                      <button
+                        className="remove-selected-button"
+                        onClick={async () => {
+                          setBulkRemoving(true);
+                          try {
+                            for (const id of selectedItemIds) {
+                              const item = viewItems.find((ci) => ci.itemId === id);
+                              if (!item) continue;
+                              if (isAuthenticated) {
+                                await removeFromCart(item.cartId || item.itemId, item.cartId ? { byCartId: true } : undefined);
+                              } else {
+                                try {
+                                  const raw = localStorage.getItem('guest_cart');
+                                  const list = raw ? JSON.parse(raw) : [];
+                                  const filtered = list.filter((it: any) => it._id !== id);
+                                  localStorage.setItem('guest_cart', JSON.stringify(filtered));
+                                  setGuestItems(filtered);
+                                  try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch {}
+                                  toast.error(`${item.name || 'Item'} removed from cart`, {
+                                    icon: <FiX />,
+                                    style: { background: '#EF4444', color: 'white' },
+                                  });
+                                } catch {}
+                              }
+                            }
+                            dispatchSelection({ type: 'deselectAll' });
+                          } finally {
+                            setBulkRemoving(false);
+                          }
+                        }}
+                        disabled={bulkRemoving}
+                        aria-label="Remove selected items"
+                      >
+                        {bulkRemoving ? 'Removing...' : 'Remove Selected'}
+                      </button>
+                    )} */}
                     <span className="selected-count" aria-live="polite">
-                      {selectedCartIds.length} selected
+                      {selectedItemIds.length} selected
                     </span>
                   </div>
                 )}
@@ -258,108 +368,28 @@ const CartPage: React.FC = () => {
             <div className="cart-grid">
               <section className="cart-items">
                 {viewItems.map((ci) => {
-                  const uiId = (ci as any)._id; // id used for UI selection
-                  const itemId = (ci as any).itemId || uiId; // product/item id used for update endpoints
-                  const cartId = (ci as any).cartId || null; // cart subdocument id if available (use for deletion)
-                  const selected = selectedCartIds.includes(uiId);
+                  const uiId = (ci as any)._id;
+                  const itemId = (ci as any).itemId || uiId;
+                  const cartId = (ci as any).cartId || null;
+                  const selected = selectedItemIds.includes(itemId);
+                  const working = !!workingIds[itemId];
                   return (
-                    <div className={`cart-item ${selected ? 'selected' : ''}`} key={uiId}>
-                      <div className="cart-item-content">
-                        <div className="cart-item-select">
-                          <input
-                            type="checkbox"
-                            className="cart-select-radio"
-                            checked={selected}
-                            onChange={() => toggleSelect(uiId)}
-                            aria-label={`Select ${ci.name || 'Product'} for checkout`}
-                          />
-                        </div>
-                        <div className="cart-item-main">
-                          <div className="cart-item-media">
-                            {ci.image ? (
-                              <img src={ci.image} alt={ci.name || 'Product'} className="cart-item-image" />
-                            ) : (
-                              <div className="cart-item-image placeholder" aria-hidden="true" />
-                            )}
-                          </div>
-                          <div className="cart-item-details">
-                            <div className="cart-item-header">
-                              <div className="cart-item-title-section">
-                                <h3 className="cart-item-name">{ci.name || 'Product'}{ci.name === 'Unavailable' && <span className="muted" style={{ marginLeft: 8, fontSize: 12 }}>(Unavailable)</span>}</h3>
-                                <div className="cart-item-meta">
-                                  {/* Add any meta information like size, color, etc. here */}
-                                </div>
-                              </div>
-                              <div className="cart-item-price-section">
-                                <div className="cart-item-price">₱{(ci.price || 0).toFixed(2)}</div>
-                              </div>
-                            </div>
-                            <div className="cart-item-actions">
-                              <div className="cart-item-quantity-section">
-                                <span className="cart-qty-label">Qty:</span>
-                                <div className="cart-qty" aria-label={`Quantity for ${ci.name || 'Product'}`}>
-                                  <button
-                                    className="qty-button"
-                                    disabled={isAuthenticated ? !!workingIds[itemId] : false}
-                                    onClick={() => isAuthenticated ? onDecrement(itemId, ci.quantity) : onGuestDecrement(uiId)}
-                                    aria-label={`Decrease ${ci.name || 'product'} quantity`}
-                                  >
-                                    −
-                                  </button>
-                                  <span className="qty-value" aria-live="polite">{ci.quantity}</span>
-                                  <button
-                                    className="qty-button"
-                                    disabled={isAuthenticated ? !!workingIds[itemId] : false}
-                                    onClick={() => isAuthenticated ? onIncrement(itemId, ci.quantity) : onGuestIncrement(uiId)}
-                                    aria-label={`Increase ${ci.name || 'product'} quantity`}
-                                  >
-                                    +
-                                  </button>
-                                </div>
-                              </div>
-                              <div className="cart-item-remove-section">
-                                <button
-                                  className="cart-delete-button"
-                                  disabled={isAuthenticated ? !!workingIds[cartId || itemId] : false}
-                                  onClick={() => {
-                                        if (!isAuthenticated) {
-                                          // guest remove
-                                          try {
-                                            const raw = localStorage.getItem('guest_cart');
-                                            const list = raw ? JSON.parse(raw) : [];
-                                            const itemToRemove = list.find((it: any) => it._id === uiId);
-                                            const itemName = itemToRemove ? itemToRemove.name : 'Item';
-                                            const filtered = Array.isArray(list) ? list.filter((it: any) => it._id !== uiId) : [];
-                                            localStorage.setItem('guest_cart', JSON.stringify(filtered));
-                                            setGuestItems(filtered);
-                                            setSelectedCartIds((prev) => prev.filter((id) => id !== uiId));
-                                            try { window.dispatchEvent(new CustomEvent('guest_cart_updated')); } catch {}
-                                            toast.error(`${itemName} removed from cart`, {
-                                              icon: <FiX />,
-                                              style: {
-                                                background: '#EF4444',
-                                                color: 'white',
-                                              },
-                                            });
-                                          } catch {}
-                                          return;
-                                        }
-                                        setWorkingIds((m) => ({ ...m, [uiId]: true }));
-                                        removeFromCart(cartId || itemId, cartId ? { byCartId: true } : undefined).finally(() => {
-                                          setWorkingIds((m) => ({ ...m, [uiId]: false }));
-                                        });
-                                      }}
-                                  aria-label={`Remove ${ci.name || 'product'} from cart`}
-                                  title="Remove from cart"
-                                >
-                                  <MdDeleteForever />
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
+                    <CartItem
+                      key={uiId}
+                      item={{ _id: uiId, itemId, name: ci.name, price: ci.price, image: ci.image, quantity: ci.quantity, cartId }}
+                      selected={selected}
+                      working={working}
+                      isAuthenticated={isAuthenticated}
+                      onToggleSelect={toggleSelect}
+                      onIncrement={onIncrement}
+                      onDecrement={onDecrement}
+                      onGuestIncrement={onGuestIncrement}
+                      onGuestDecrement={onGuestDecrement}
+                      setWorkingIds={setWorkingIds}
+                      removeFromCart={removeFromCart}
+                      setGuestItems={setGuestItems}
+                      dispatchSelection={dispatchSelection}
+                    />
                   );
                 })}
               </section>
@@ -367,22 +397,17 @@ const CartPage: React.FC = () => {
               <aside className="cart-summary">
                 <h2 className="summary-title">Order Summary</h2>
                 <div className="summary-row">
-                  <span>Selected Subtotal</span>
+                  <span>Subtotal</span>
                   <span className="summary-amount">₱{selectedSubtotal.toFixed(2)}</span>
                 </div>
-                {selectedCartIds.length !== viewItems.length && (
-                  <div className="summary-row">
-                    <span>Total (all items)</span>
-                    <span className="summary-amount">₱{subtotal.toFixed(2)}</span>
-                  </div>
-                )}
+                
                 <p className="summary-note">Shipping and taxes calculated at checkout.</p>
                 <a
                   href={'/checkout'}
                   onClick={onProceedToCheckout}
-                  className={`checkout-button ${selectedCartIds.length === 0 ? 'disabled' : ''}`}
+                  className={`checkout-button ${selectedItemIds.length === 0 ? 'disabled' : ''}`}
                   aria-label="Proceed to checkout"
-                  aria-disabled={selectedCartIds.length === 0}
+                  aria-disabled={selectedItemIds.length === 0}
                 >
                   Proceed to Checkout
                 </a>

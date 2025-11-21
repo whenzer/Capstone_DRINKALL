@@ -87,6 +87,15 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       // Refresh to get populated product details and updated quantities
       await refreshCart();
+      // Auto-select the newly added item in cart selections
+      try {
+        const raw = localStorage.getItem('selectedCartItemIds');
+        const ids = raw ? JSON.parse(raw) : [];
+        if (!ids.includes(productId)) {
+          ids.push(productId);
+          localStorage.setItem('selectedCartItemIds', JSON.stringify(ids));
+        }
+      } catch {}
     } catch (err) {
       setError((err as Error)?.message || 'Failed to add to cart');
       throw err; // propagate for UI feedback when needed

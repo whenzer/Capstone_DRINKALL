@@ -11,7 +11,7 @@ const ThankYouPage: React.FC = () => {
   const issuedAt = formatDatePH(new Date());
   const [loadingReceipt, setLoadingReceipt] = useState(false);
   const [receiptError, setReceiptError] = useState<string | null>(null);
-  const [orderDetails, setOrderDetails] = useState<{ paymentMethod?: string } | null>(null);
+  const [orderDetails, setOrderDetails] = useState<{ paymentMethod?: string; items?: any[]; shippingFee?: number; totalAmount?: number } | null>(null);
 
   useEffect(() => {
     try {
@@ -31,7 +31,7 @@ const ThankYouPage: React.FC = () => {
     } catch {}
   }, []);
 
-  // Fetch order details to check payment method
+  // Fetch order details to check payment method and get full order summary
   useEffect(() => {
     const fetchOrderDetails = async () => {
       if (!payload?.orderId) return;
@@ -45,7 +45,12 @@ const ThankYouPage: React.FC = () => {
         if (res.ok && data.success && Array.isArray(data.orders)) {
           const order = data.orders.find((o: any) => o._id === payload.orderId);
           if (order) {
-            setOrderDetails({ paymentMethod: order.paymentMethod });
+            setOrderDetails({ 
+              paymentMethod: order.paymentMethod,
+              items: order.items || [],
+              shippingFee: order.shippingFee || 0,
+              totalAmount: order.totalAmount || 0
+            });
           }
         }
       } catch (err) {
@@ -92,6 +97,35 @@ const ThankYouPage: React.FC = () => {
                   <span className="receipt-value">{issuedAt}</span>
                 </div>
               </div>
+
+              {/* Order Summary */}
+              {orderDetails?.items && orderDetails.items.length > 0 && (
+                <div className="order-summary">
+                  <h3 className="summary-title">Order Summary</h3>
+                  <div className="summary-items">
+                    {orderDetails.items.map((item: any, index: number) => (
+                      <div key={index} className="summary-item">
+                        <div className="item-details">
+                          <span className="item-name">{item.productId?.name || 'Product'}</span>
+                          <span className="item-quantity">×{item.quantity}</span>
+                        </div>
+                        <span className="item-price">₱{(item.price * item.quantity).toFixed(2)}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="summary-breakdown">
+                    <div className="summary-row">
+                      <span className="summary-label">Subtotal</span>
+                      <span className="summary-value">₱{((orderDetails.totalAmount || 0) - (orderDetails.shippingFee || 0)).toFixed(2)}</span>
+                    </div>
+                    <div className="summary-row">
+                      <span className="summary-label">Shipping Fee</span>
+                      <span className="summary-value">₱{(orderDetails.shippingFee || 0).toFixed(2)}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div className="receipt-line" aria-hidden="true" />
               {typeof payload.amount === 'number' && (
                 <div className="receipt-total">
