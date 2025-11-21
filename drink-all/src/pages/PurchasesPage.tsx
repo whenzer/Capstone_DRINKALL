@@ -83,6 +83,7 @@ const PurchasesPage: React.FC = () => {
   const [cancelConfirmOrderId, setCancelConfirmOrderId] = useState<string | null>(null);
   const [cancelProcessing, setCancelProcessing] = useState(false);
   const [refundSuccessModal, setRefundSuccessModal] = useState<{ isOpen: boolean; orderId: string; amount: number } | null>(null);
+  const [expandedOrders, setExpandedOrders] = useState<Record<string, boolean>>({});
   
   // Luxury redesign states
   const [toast, setToast] = useState<string | null>(null);
@@ -484,61 +485,96 @@ const PurchasesPage: React.FC = () => {
                             </div>
                             
                             <div className="purchase-items">
-                              {(order.items || []).map((it, idx) => {
-                                const p = (it.productId && typeof it.productId === 'object') ? (it.productId as any) : undefined;
-                                const name = p?.name || (typeof it.productId === 'string' ? it.productId : 'Product');
-                                const img = p?.image || undefined;
-                                const priceVal = (typeof it.price !== 'undefined' && it.price !== null) ? Number(it.price) : (p?.price ?? 0);
-                                const lineTotal = (priceVal || 0) * (it.quantity || 0);
+                              {(() => {
+                                const items = order.items || [];
+                                const isExpanded = !!expandedOrders[order._id];
+                                const displayedItems = isExpanded ? items : items.slice(0, 2);
+                                const hasMore = items.length > 2;
                                 return (
-                                  <div className="purchase-item" key={`${order._id}-item-${idx}`}>
-                                    <div className="purchase-media">
-                                      {img ? (
-                                        <img src={img} alt={name} />
-                                      ) : (
-                                        <div className="placeholder" aria-hidden="true">
-                                          <FiPackage />
+                                  <>
+                                    {displayedItems.map((it, idx) => {
+                                      const p = (it.productId && typeof it.productId === 'object') ? (it.productId as any) : undefined;
+                                      const name = p?.name || (typeof it.productId === 'string' ? it.productId : 'Product');
+                                      const img = p?.image || undefined;
+                                      const priceVal = (typeof it.price !== 'undefined' && it.price !== null) ? Number(it.price) : (p?.price ?? 0);
+                                      const lineTotal = (priceVal || 0) * (it.quantity || 0);
+                                      return (
+                                        <div className="purchase-item" key={`${order._id}-item-${idx}`}>
+                                          <div className="purchase-media">
+                                            {img ? (
+                                              <img src={img} alt={name} />
+                                            ) : (
+                                              <div className="placeholder" aria-hidden="true">
+                                                <FiPackage />
+                                              </div>
+                                            )}
+                                          </div>
+                                          <div className="purchase-info">
+                                            <div className="purchase-name" title={name}>{name}</div>
+                                            <div className="purchase-meta">Qty: {it.quantity}</div>
+                                          </div>
+                                          <div className="purchase-price">₱{lineTotal.toFixed(2)}</div>
+                                          {mapToTab(order.status) === 'Completed' && (
+                                            <div className="purchase-rate">
+                                              {(() => {
+                                                const already = !!(it as any).rated;
+                                                const pid = (it.productId && typeof it.productId === 'object') ? (it.productId as any)?._id : String(it.productId || '');
+                                                return (
+                                                  <button
+                                                    className="po-button secondary"
+                                                    onClick={(e) => { 
+                                                      e.stopPropagation(); 
+                                                      if (!already && pid) { 
+                                                        setRatingProductId(pid); 
+                                                        setRatingOrderId(order._id); 
+                                                        setRatingModalOpen(true); 
+                                                      } 
+                                                    }}
+                                                    disabled={already || !pid}
+                                                    aria-disabled={already || !pid}
+                                                  >
+                                                    {already ? 'Rated' : 'Rate'}
+                                                  </button>
+                                                );
+                                              })()}
+                                            </div>
+                                          )}
                                         </div>
-                                      )}
-                                    </div>
-                                    <div className="purchase-info">
-                                      <div className="purchase-name" title={name}>{name}</div>
-                                      <div className="purchase-meta">Qty: {it.quantity}</div>
-                                    </div>
-                                    <div className="purchase-price">₱{lineTotal.toFixed(2)}</div>
-                                    {mapToTab(order.status) === 'Completed' && (
-                                      <div className="purchase-rate">
-                                        {(() => {
-                                          const already = !!(it as any).rated;
-                                          const pid = (it.productId && typeof it.productId === 'object') ? (it.productId as any)?._id : String(it.productId || '');
-                                          return (
-                                            <button
-                                              className="po-button secondary"
-                                              onClick={(e) => { 
-                                                e.stopPropagation(); 
-                                                if (!already && pid) { 
-                                                  setRatingProductId(pid); 
-                                                  setRatingOrderId(order._id); 
-                                                  setRatingModalOpen(true); 
-                                                } 
-                                              }}
-                                              disabled={already || !pid}
-                                              aria-disabled={already || !pid}
-                                            >
-                                              {already ? 'Rated' : 'Rate'}
-                                            </button>
-                                          );
-                                        })()}
+                                      );
+                                    })}
+                                    {hasMore && (
+                                      <div className="purchase-see-more">
+                                        <button
+                                          className="po-button secondary"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setExpandedOrders(prev => ({ ...prev, [order._id]: !prev[order._id] }));
+                                          }}
+                                          aria-label={isExpanded ? `See fewer items in order ${order._id}` : `See all ${items.length} items in order ${order._id}`}
+                                        >
+                                          {isExpanded ? 'See less' : `See more (${items.length - 2} more)`}
+                                        </button>
                                       </div>
                                     )}
-                                  </div>
+                                  </>
                                 );
-                              })}
+                              })()}
                             </div>
                             
                             <div className="purchase-footer">
-                              <div className="purchase-total">
-                                Total: ₱{(order.totalAmount || 0).toFixed(2)}
+                              <div className="purchase-summary-breakdown">
+                                <div className="purchase-summary-row">
+                                  <span>Subtotal</span>
+                                  <span className="purchase-summary-amount">₱{((order.totalAmount || 0) - (order.shippingFee || 0)).toFixed(2)}</span>
+                                </div>
+                                <div className="purchase-summary-row">
+                                  <span>Shipping</span>
+                                  <span className="purchase-summary-amount">₱{(order.shippingFee || 0).toFixed(2)}</span>
+                                </div>
+                                <div className="purchase-summary-row total">
+                                  <span>Total</span>
+                                  <span className="purchase-summary-amount">₱{(order.totalAmount || 0).toFixed(2)}</span>
+                                </div>
                               </div>
                               <div className="purchase-footer-actions">
                                 {/* Payment Method Badge */}

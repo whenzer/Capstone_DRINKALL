@@ -75,7 +75,7 @@
      5. GRID - 2 COLUMNS ON TABLET
   ======================================== */
   .purchases-grid {
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    grid-template-columns: repeat(1, minmax(340px, 1fr));
     gap: 16px;
   }
 
@@ -94,14 +94,23 @@
 
   .purchase-footer {
     flex-direction: column;
-    align-items: stretch;
+    align-items: flex-end;
     gap: 12px;
   }
 
-  .purchase-footer-actions {
+  .purchase-summary-breakdown {
     width: 100%;
-    justify-content: space-between;
   }
+
+  .purchase-summary-row {
+    font-size: 0.8125rem;
+  }
+
+  .purchase-summary-row.total {
+    font-size: 1rem;
+  }
+
+
 
   /* Fixed width buttons to prevent stretching */
   .po-button {
@@ -305,7 +314,15 @@
     padding-top: 12px;
   }
 
-  .purchase-total {
+  .purchase-summary-breakdown {
+    width: 100%;
+  }
+
+  .purchase-summary-row {
+    font-size: 0.8125rem;
+  }
+
+  .purchase-summary-row.total {
     font-size: 1rem;
   }
 
@@ -443,7 +460,15 @@
   /* ========================================
      6. FOOTER
   ======================================== */
-  .purchase-total {
+  .purchase-summary-breakdown {
+    width: 100%;
+  }
+
+  .purchase-summary-row {
+    font-size: 0.75rem;
+  }
+
+  .purchase-summary-row.total {
     font-size: 0.9375rem;
   }
 
@@ -511,7 +536,11 @@
     min-width: 65px;
   }
 
-  .purchase-total {
+  .purchase-summary-row {
+    font-size: 0.6875rem;
+  }
+
+  .purchase-summary-row.total {
     font-size: 0.875rem;
   }
 
@@ -556,7 +585,7 @@
 @media (min-width: 1200px) {
   
   .purchases-grid {
-    grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+    grid-template-columns: repeat(1, minmax(400px, 1fr));
   }
 
 }
@@ -572,7 +601,7 @@
   }
 
   .purchases-grid {
-    grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+    grid-template-columns: repeat(1, minmax(420px, 1fr));
     gap: 24px;
   }
 
