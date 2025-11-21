@@ -6,6 +6,7 @@ import AdminDashboard from './AdminDashboard';
 import AdminOrders from './AdminOrders';
 import AdminOrderDetail from './AdminOrderDetail';
 import AdminProducts from './AdminProducts';
+import AdminCollections from './AdminCollections';
 import AdminRaffles from './AdminRaffles';
 import AdminLanding from './AdminLanding';
 import '../styles/admin.css';
@@ -46,6 +47,8 @@ const AdminLayout: React.FC = () => {
                 <Route path="orders/:id" element={<AdminOrderDetail />} />
                 <Route path="products" element={<AdminProducts />} />
                 <Route path="products/:id" element={<AdminProducts />} />
+                <Route path="collections" element={<AdminCollections />} />
+                <Route path="collections/:id" element={<AdminCollections />} />
                 <Route path="raffles" element={<AdminRaffles />} />
                 <Route path="landing" element={<AdminLanding />} />
               </Routes>

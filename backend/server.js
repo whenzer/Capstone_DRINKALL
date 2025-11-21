@@ -13,6 +13,7 @@ import aftershipRoutes from './routes/aftership.route.js';
 import blogRoutes from './routes/blog.route.js';
 import raffleRoutes from './routes/raffle.route.js';
 import agenda from './config/agenda.js';
+import collectionRoutes from './routes/collection.route.js';
 
 dotenv.config();
 configureCloudinary();
@@ -47,6 +48,7 @@ app.use('/landing', landingRoutes);
 app.use('/shop', shopRoutes);
 app.use('/api/blog', blogRoutes);
 app.use('/api/raffles', raffleRoutes);
+app.use('/api/admin/collections', collectionRoutes);
 
 // default route
 app.get('/', (req, res) => {

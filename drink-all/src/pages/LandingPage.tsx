@@ -14,11 +14,6 @@ import cocktailImage from '../assets/images/cocktails.jpg';
 import blackLabelImage from '../assets/images/BlackLabel.jpg';
 import jagermeisterImage from '../assets/images/jagermeister.jpg';
 import blueLabelImage from '../assets/images/BlueLabel.jpg';
-import whiskeyLanding from '../assets/images/whiskey_landing.png';
-import vodkaLanding from '../assets/images/vodka_landing.png';
-import wineLanding from '../assets/images/wine_landing.png';
-import rumLanding from '../assets/images/rum_landing.png';
-import ginLanding from '../assets/images/gin_landing.png';
 import { API_BASE_URL } from '../utils/apiService';
 import { normalizeProduct, formatMeasurement } from '../types/product';
 import ProductModal from '../components/ProductModal';
@@ -52,16 +47,28 @@ interface LandingResponse {
   categoryProducts: Record<string, BackendProduct[]>;
 }
 
+interface Collection {
+  _id: string;
+  title: string;
+  description: string;
+  displayImage: string;
+  backgroundImage?: string;
+  items: BackendProduct[];
+  buttonText: string;
+}
+
   const LandingPage: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [topProductsRaw, setTopProductsRaw] = useState<BackendProduct[]>([]);
   const [allProducts, setAllProducts] = useState<BackendProduct[]>([]);
+  const [collections, setCollections] = useState<Collection[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [categoryModal, setCategoryModal] = useState<{
     isOpen: boolean;
     categoryName: string;
     searchTerms: string[];
+    directProducts?: BackendProduct[];
   } | null>(null);
 
   // Always-available sample products (fallback)
@@ -150,8 +157,26 @@ interface LandingResponse {
       }
     };
 
+    const loadCollections = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/landing/collections`, {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!response.ok) {
+          throw new Error(`Failed to load collections (${response.status})`);
+        }
+        const data = await response.json();
+        const collections = Array.isArray(data) ? data : [];
+        if (alive) setCollections(collections);
+      } catch (err) {
+        console.error('Failed to load collections:', err);
+      }
+    };
+
     loadLanding();
     loadAllProducts();
+    loadCollections();
     return () => { alive = false; };
   }, []);
 
@@ -204,7 +229,7 @@ interface LandingResponse {
       if (ar !== br) return ar - br;
       return (b.rating || 0) - (a.rating || 0);
     });
-    const need = 5;
+    const need = 100;
     // Non-featured pool filtered by stock only; featured can show even if out of stock
     const nonFeaturedInStock = normalized
       .filter(p => !p.isFeatured)
@@ -765,214 +790,50 @@ interface LandingResponse {
       )}
 
 
-      {/* Premium Whiskey Section */}
-      <section className="liquor-section whiskey-section">
-        <div className="liquor-bg" style={{ backgroundImage: `url('https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80')` }}></div>
-        <div className="liquor-overlay"></div>
-        <div className="container">
-          <motion.div className="liquor-content" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.div className="liquor-text" variants={fadeUp}>
-              <h2 className="liquor-title">Premium Whiskey Collection</h2>
-              <p className="liquor-description">Discover the finest whiskies from Scotland, Ireland, and beyond. Aged to perfection in oak barrels, each sip tells a story of tradition and craftsmanship available right here in the Philippines.</p>
-              <motion.button 
-                className="liquor-button" 
-                whileHover={{ scale: 1.03 }} 
-                whileTap={{ scale: 0.98 }} 
-                onClick={() => setCategoryModal({
-                  isOpen: true,
-                  categoryName: 'Premium Whiskey Collection',
-                  searchTerms: ['whiskey', 'premium']
-                })}
-              >
-                Explore Whiskies
-              </motion.button>
-            </motion.div>
-            <motion.div 
-              className="liquor-image" 
-              variants={fadeUp}
-              whileInView={{ 
-                rotate: [0, -2, 2, 0],
-                scale: [1, 1.05, 1],
-                transition: { duration: 3, repeat: Infinity, ease: "easeInOut" }
-              }}
-              viewport={{ once: true }}
-            >
-              <motion.img 
-                src={whiskeyLanding} 
-                alt="Premium Whiskey Bottle" 
-                className="bottle-image"
-                style={{ y: useTransform(useScroll().scrollYProgress, [0, 1], [0, -50]) }}
-              />
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Luxurious Vodka Section */}
-      <section className="liquor-section vodka-section">
-        <div className="liquor-bg" style={{ backgroundImage: `url('https://images.unsplash.com/photo-1551538827-9c037cb4f32a?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80')` }}></div>
-        <div className="liquor-overlay"></div>
-        <div className="container">
-          <motion.div className="liquor-content reverse" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.div className="liquor-image" variants={fadeUp}>
-              <motion.img 
-                src={vodkaLanding} 
-                alt="Luxurious Vodka Bottle" 
-                className="bottle-image"
+      {/* Dynamic Collection Sections */}
+      {collections.map((collection, index) => (
+        <section key={collection._id} className="liquor-section">
+          <div className="liquor-bg" style={{ backgroundImage: `url(${collection.backgroundImage || 'https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80'})` }}></div>
+          <div className="liquor-overlay"></div>
+          <div className="container">
+            <motion.div className={`liquor-content ${index % 2 === 0 ? 'reverse' : ''}`} initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
+              <motion.div className="liquor-text" variants={fadeUp}>
+                <h2 className="liquor-title">{collection.title}</h2>
+                <p className="liquor-description">{collection.description}</p>
+                <motion.button 
+                  className="liquor-button" 
+                  whileHover={{ scale: 1.03 }} 
+                  whileTap={{ scale: 0.98 }} 
+                  onClick={() => setCategoryModal({
+                    isOpen: true,
+                    categoryName: collection.title,
+                    searchTerms: [],
+                    directProducts: collection.items.map(p => normalizeProduct(p)) as any
+                  })}
+                >
+                  {collection.buttonText}
+                </motion.button>
+              </motion.div>
+              <motion.div 
+                className="liquor-image" 
+                variants={fadeUp}
                 whileInView={{ 
-                  rotate: [0, 3, -3, 0],
-                  scale: [1, 1.08, 1],
-                  transition: { duration: 4, repeat: Infinity, ease: "easeInOut", delay: 0.5 }
+                  rotate: [0, -2, 2, 0],
+                  scale: [1, 1.05, 1],
+                  transition: { duration: 3, repeat: Infinity, ease: "easeInOut" }
                 }}
                 viewport={{ once: true }}
-                style={{ y: useTransform(useScroll().scrollYProgress, [0, 1], [0, -30]) }}
-              />
-            </motion.div>
-            <motion.div className="liquor-text" variants={fadeUp}>
-              <h2 className="liquor-title">Luxurious Vodka Selection</h2>
-              <p className="liquor-description">Experience the purity and elegance of premium vodkas. Distilled multiple times for exceptional smoothness, perfect for cocktails or sipping neat in the vibrant Philippine nightlife scene.</p>
-              <motion.button 
-                className="liquor-button" 
-                whileHover={{ scale: 1.03 }} 
-                whileTap={{ scale: 0.98 }} 
-                onClick={() => setCategoryModal({
-                  isOpen: true,
-                  categoryName: 'Luxurious Vodka Selection',
-                  searchTerms: ['vodka', 'premium']
-                })}
               >
-                Discover Vodkas
-              </motion.button>
+                <motion.img 
+                  src={collection.displayImage} 
+                  alt={`${collection.title} Bottle`} 
+                  className="bottle-image"
+                />
+              </motion.div>
             </motion.div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Classic Wine Section */}
-      <section className="liquor-section wine-section">
-        <div className="liquor-bg" style={{ backgroundImage: `url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80')` }}></div>
-        <div className="liquor-overlay"></div>
-        <div className="container">
-          <motion.div className="liquor-content" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.div className="liquor-text" variants={fadeUp}>
-              <h2 className="liquor-title">Classic Wines of Distinction</h2>
-              <p className="liquor-description">From the vineyards of France, Italy, and Spain to your table in the Philippines. Red, white, and rosé wines that complement Filipino cuisine and create unforgettable dining experiences.</p>
-              <motion.button 
-                className="liquor-button" 
-                whileHover={{ scale: 1.03 }} 
-                whileTap={{ scale: 0.98 }} 
-                onClick={() => setCategoryModal({
-                  isOpen: true,
-                  categoryName: 'Classic Wines of Distinction',
-                  searchTerms: ['wine', 'premium']
-                })}
-              >
-                Browse Wines
-              </motion.button>
-            </motion.div>
-            <motion.div 
-              className="liquor-image" 
-              variants={fadeUp}
-              whileInView={{ 
-                rotate: [0, -1, 1, 0],
-                scale: [1, 1.03, 1],
-                transition: { duration: 5, repeat: Infinity, ease: "easeInOut", delay: 1 }
-              }}
-              viewport={{ once: true }}
-            >
-              <motion.img 
-                src={wineLanding} 
-                alt="Classic Wine Bottle" 
-                className="bottle-image"
-                style={{ y: useTransform(useScroll().scrollYProgress, [0, 1], [0, -40]) }}
-              />
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Exotic Rum Section */}
-      <section className="liquor-section rum-section">
-        <div className="liquor-bg" style={{ backgroundImage: `url('https://images.unsplash.com/photo-1544145945-f90425340c7e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80')` }}></div>
-        <div className="liquor-overlay"></div>
-        <div className="container">
-          <motion.div className="liquor-content reverse" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.div className="liquor-image" variants={fadeUp}>
-              <motion.img 
-                src={rumLanding} 
-                alt="Exotic Rum Bottle" 
-                className="bottle-image"
-                whileInView={{ 
-                  rotate: [0, 2, -2, 0],
-                  scale: [1, 1.06, 1],
-                  transition: { duration: 3.5, repeat: Infinity, ease: "easeInOut", delay: 0.8 }
-                }}
-                viewport={{ once: true }}
-                style={{ y: useTransform(useScroll().scrollYProgress, [0, 1], [0, -35]) }}
-              />
-            </motion.div>
-            <motion.div className="liquor-text" variants={fadeUp}>
-              <h2 className="liquor-title">Exotic Rum Adventures</h2>
-              <p className="liquor-description">Journey through the Caribbean and beyond with our collection of aged rums. From light and crisp to dark and robust, find the perfect rum for tropical evenings in the Philippines.</p>
-              <motion.button 
-                className="liquor-button" 
-                whileHover={{ scale: 1.03 }} 
-                whileTap={{ scale: 0.98 }} 
-                onClick={() => setCategoryModal({
-                  isOpen: true,
-                  categoryName: 'Exotic Rum Adventures',
-                  searchTerms: ['rum', 'premium']
-                })}
-              >
-                Explore Rums
-              </motion.button>
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Herbal Gin Section */}
-      <section className="liquor-section gin-section">
-        <div className="liquor-bg" style={{ backgroundImage: `url('https://images.unsplash.com/photo-1558642891-54be33d52b1d?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80')` }}></div>
-        <div className="liquor-overlay"></div>
-        <div className="container">
-          <motion.div className="liquor-content" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
-            <motion.div className="liquor-text" variants={fadeUp}>
-              <h2 className="liquor-title">Artisanal Gin Creations</h2>
-              <p className="liquor-description">Botanical masterpieces crafted with juniper, citrus, and exotic herbs. Discover gins that capture the essence of nature, perfect for sophisticated cocktails in Manila's vibrant scene.</p>
-              <motion.button 
-                className="liquor-button" 
-                whileHover={{ scale: 1.03 }} 
-                whileTap={{ scale: 0.98 }} 
-                onClick={() => setCategoryModal({
-                  isOpen: true,
-                  categoryName: 'Artisanal Gin Creations',
-                  searchTerms: ['gin', 'premium']
-                })}
-              >
-                Find Gins
-              </motion.button>
-            </motion.div>
-            <motion.div 
-              className="liquor-image" 
-              variants={fadeUp}
-              whileInView={{ 
-                rotate: [0, -3, 3, 0],
-                scale: [1, 1.07, 1],
-                transition: { duration: 4.5, repeat: Infinity, ease: "easeInOut", delay: 1.2 }
-              }}
-              viewport={{ once: true }}
-            >
-              <motion.img 
-                src={ginLanding} 
-                alt="Herbal Gin Bottle" 
-                className="bottle-image"
-                style={{ y: useTransform(useScroll().scrollYProgress, [0, 1], [0, -45]) }}
-              />
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
+          </div>
+        </section>
+      ))}
 
       {/* Why Choose DrinkAll Section */}
       <section id="services" className="features-section">
@@ -1061,6 +922,7 @@ interface LandingResponse {
           categoryName={categoryModal.categoryName}
           searchTerms={categoryModal.searchTerms}
           products={allProducts.map(p => normalizeProduct(p)) as any}
+          directProducts={categoryModal.directProducts as any}
         />
       )}
     </div>

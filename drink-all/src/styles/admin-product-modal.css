@@ -591,6 +591,27 @@
   box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
 }
 
+.apm-btn-remove {
+  background: linear-gradient(135deg, #ef4444, #f87171);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+  font-size: 0.8125rem;
+  padding: 0.5rem 1rem;
+  min-width: auto;
+  margin-left: 0.5rem;
+}
+
+.apm-btn-remove:hover:not(:disabled) {
+  box-shadow: 0 6px 16px rgba(239, 68, 68, 0.3);
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+
+.apm-btn-remove:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.2);
+}
+
 /* ===== SPINNER ===== */
 .apm-spinner {
   width: 16px;

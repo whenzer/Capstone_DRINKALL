@@ -1108,7 +1108,7 @@ body {
   }
   
   .liquor-content.reverse {
-    flex-direction: column;
+    flex-direction: column-reverse;
   }
   
   .liquor-title {

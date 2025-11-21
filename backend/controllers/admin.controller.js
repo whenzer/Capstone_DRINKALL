@@ -1,12 +1,14 @@
 import Order from '../models/order.model.js';
 import User from '../models/user.model.js';
 import Product from '../models/product.model.js';
+import Collection from '../models/collection.model.js';
 import {AfterShip} from 'aftership';
 import dotenv from 'dotenv';
 import cloudinary from '../config/cloudinary.js';
 import Stripe from 'stripe';
 import { generateShipmentShippingEmailTemplate } from '../config/gen.js';
 import nodemailer from 'nodemailer';
+import mongoose from 'mongoose';
 dotenv.config();
 
 const transporter = nodemailer.createTransport({
@@ -110,6 +112,11 @@ export const deleteProduct = async (req, res) => {
             { 'cart.item': id },
             { $pull: { cart: { item: id } } }
         );
+        // Remove from collections
+        await Collection.updateMany(
+            { items: id },
+            { $pull: { items: id } }
+        );
         if (!product) {
             return res.status(404).json({ success: false, message: "Product not found" });
         }
@@ -166,6 +173,8 @@ export const updateProduct = async (req, res) => {
     if (!product) {
       return res.status(404).json({ success: false, message: "Product not found" });
     }
+    // Store old collection for later
+    const oldCollectionId = product.meta.collection;
     // Update fields if provided
     if (typeof name === 'string' && name.length) product.name = name;
     if (typeof description === 'string' && description.length) product.description = description;
@@ -176,8 +185,23 @@ export const updateProduct = async (req, res) => {
     };
     if (typeof flatCategory === 'string' && flatCategory.length) product.meta.category = flatCategory;
     if (typeof flatSubcategory === 'string' && flatSubcategory.length) product.meta.subcategory = flatSubcategory;
-    if (typeof flatCollection === 'string' && flatCollection.length) product.meta.collection = flatCollection;
+    if (typeof flatCollection === 'string') {
+      if (flatCollection.length) {
+        product.meta.collection = new mongoose.Types.ObjectId(flatCollection);
+      } else {
+        product.meta.collection = null;
+      }
+    }
     if (Array.isArray(flatTags)) product.meta.tags = flatTags;
+
+    // Handle collection if it's a string in meta
+    if (typeof product.meta.collection === 'string') {
+      if (product.meta.collection.length) {
+        product.meta.collection = new mongoose.Types.ObjectId(product.meta.collection);
+      } else {
+        product.meta.collection = null;
+      }
+    }
 
     if (price || price === 0) product.price = price;
 
@@ -228,6 +252,17 @@ export const updateProduct = async (req, res) => {
       }
     }
     await product.save();
+
+    // Manage collection items
+    if (oldCollectionId && (!product.meta.collection || !oldCollectionId.equals(product.meta.collection))) {
+      // Remove from old collection
+      await Collection.findByIdAndUpdate(oldCollectionId, { $pull: { items: product._id } });
+    }
+    if (product.meta.collection && (!oldCollectionId || !oldCollectionId.equals(product.meta.collection))) {
+      // Add to new collection
+      await Collection.findByIdAndUpdate(product.meta.collection, { $addToSet: { items: product._id } });
+    }
+
     res.status(200).json({ success: true, message: "Product updated successfully", product });
   } catch (error) {
     console.error("Error updating product:", error);

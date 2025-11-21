@@ -7,6 +7,7 @@ import { IoIosArrowBack, IoIosClose } from 'react-icons/io';
 import { MdDashboard } from 'react-icons/md';
 import { FaTicketAlt } from 'react-icons/fa';
 import { AiOutlineShoppingCart, AiOutlineReconciliation } from 'react-icons/ai';
+import { BiCollection } from 'react-icons/bi';
 import logo from '../assets/images/Drink-all-Yellow.png';
 import yellowLogo from '../assets/images/Drink-all-Yellow.png';
 
@@ -210,8 +211,13 @@ const GlobalHeaderAdmin: React.FC<GlobalHeaderAdminProps> = ({ user, onMenuToggl
       icon: <AiOutlineReconciliation size={18} />,
       label: 'Products',
       end: false
-    }
-    ,
+    },
+    {
+      to: '/admin/collections',
+      icon: <BiCollection size={18} />,
+      label: 'Collections',
+      end: false
+    },
     {
       to: '/admin/raffles',
       icon: <FaTicketAlt size={18} />,

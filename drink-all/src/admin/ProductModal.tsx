@@ -7,7 +7,7 @@ import '../styles/admin-product-modal.css';
 interface Props {
   product?: any | null;
   onClose: () => void;
-  onSaved: (p: any) => void;
+  onSaved: (p: any, closeModal?: boolean) => void;
   onError?: (msg: string) => void;
 }
 
@@ -42,6 +42,13 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
   const [collectionDropdownSearch, setCollectionDropdownSearch] = useState('');
   const collectionDropdownRef = useRef<HTMLDivElement>(null);
 
+  // Collections state
+  const [collections, setCollections] = useState<{ _id: string; title: string }[]>([]);
+  const [loadingCollections, setLoadingCollections] = useState(false);
+
+  // Remove from collection state
+  const [removingFromCollection, setRemovingFromCollection] = useState(false);
+
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -57,6 +64,27 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
 
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Fetch collections on mount
+  useEffect(() => {
+    const fetchCollections = async () => {
+      setLoadingCollections(true);
+      try {
+        const res = await fetch(`${API_BASE_URL}/landing/collections`);
+        if (res.ok) {
+          const data = await res.json();
+          setCollections(data);
+        } else {
+          console.error('Failed to fetch collections');
+        }
+      } catch (error) {
+        console.error('Error fetching collections:', error);
+      } finally {
+        setLoadingCollections(false);
+      }
+    };
+    fetchCollections();
   }, []);
   // Validation functions based on product schema
   const validateField = (field: string, value: any): string => {
@@ -81,8 +109,10 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
         if (strValue && strValue.length > 50) return 'Subcategory cannot exceed 50 characters';
         break;
       case 'collection':
-        if (strValue && strValue.length < 3) return 'Collection must be at least 3 characters';
-        if (strValue && strValue.length > 50) return 'Collection cannot exceed 50 characters';
+        // Collection is now selected from dropdown, validate if provided
+        if (strValue && !collections.some(c => c._id === strValue)) {
+          return 'Selected collection is not valid';
+        }
         break;
       case 'price':
         if (value === '' || value === null || value === undefined) return 'Price is required';
@@ -173,18 +203,17 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
   };
 
   const getFilteredCollections = () => {
-    if (!form.category) return [];
-    const allCollections = (window as any).__adprProductsForSub || [];
-    const filtered = allCollections.filter((item: any) => item.category === form.category.toLowerCase()).map((item: any) => item.collection);
-    const unique = Array.from(new Set(filtered as string[])).filter(Boolean).sort();
-    
-    if (collectionDropdownSearch) {
-      return unique.filter((collection: string) => 
-        collection.toLowerCase().includes(collectionDropdownSearch.toLowerCase())
-      );
-    }
-    
-    return unique;
+    const filtered = collections.filter((collection) => 
+      collection.title.toLowerCase().includes(collectionDropdownSearch.toLowerCase())
+    );
+    return filtered;
+  };
+
+  // Get title of selected collection
+  const getSelectedCollectionTitle = () => {
+    if (!form.collection) return '';
+    const collection = collections.find(c => c._id === form.collection);
+    return collection ? collection.title : form.collection;
   };
 
   // Parse measurement string into object for backend
@@ -616,53 +645,87 @@ const ProductModal: React.FC<Props> = ({ product, onClose, onSaved, onError }) =
                     <div className="apm-info-item">
                       <label className="apm-info-label">Collection</label>
                       <div className="apm-info-value-container">
-                        <div className="apm-dropdown-container" ref={collectionDropdownRef}>
-                          <input
-                            type="text"
-                            className={`apm-dropdown-input ${collectionDropdownOpen ? 'open' : ''}`}
-                            value={collectionDropdownOpen ? collectionDropdownSearch : (form.collection || '')}
-                            onChange={(e) => {
-                              const newValue = e.target.value;
-                              setCollectionDropdownSearch(newValue);
-                              setFormWithValidation({ collection: newValue });
-                              if (!collectionDropdownOpen) setCollectionDropdownOpen(true);
-                            }}
-                            onClick={() => {
-                              if (!collectionDropdownOpen) {
-                                setCollectionDropdownSearch(form.collection || '');
-                                setCollectionDropdownOpen(true);
-                              }
-                            }}
-                            placeholder="Select or type collection"
-                          />
-                          {collectionDropdownOpen && (
-                            <div className="apm-dropdown-menu">
-                              {getFilteredCollections().length > 0 ? (
-                                getFilteredCollections().map((collection: string) => (
-                                  <div
-                                    key={collection}
-                                    className={`apm-dropdown-option ${form.collection === collection ? 'selected' : ''}`}
-                                    onClick={() => {
-                                      setFormWithValidation({ collection: collection });
-                                      setCollectionDropdownOpen(false);
-                                      setCollectionDropdownSearch(collection);
-                                    }}
-                                  >
-                                    {collection}
+                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
+                          <div className="apm-dropdown-container" ref={collectionDropdownRef} style={{ flex: 1 }}>
+                            <input
+                              type="text"
+                              className={`apm-dropdown-input ${collectionDropdownOpen ? 'open' : ''}`}
+                              value={collectionDropdownOpen ? collectionDropdownSearch : getSelectedCollectionTitle()}
+                              onChange={(e) => {
+                                const newValue = e.target.value;
+                                setCollectionDropdownSearch(newValue);
+                                if (!collectionDropdownOpen) setCollectionDropdownOpen(true);
+                              }}
+                              onClick={() => {
+                                if (!collectionDropdownOpen) {
+                                  setCollectionDropdownSearch(getSelectedCollectionTitle());
+                                  setCollectionDropdownOpen(true);
+                                }
+                              }}
+                              placeholder={loadingCollections ? 'Loading collections...' : 'Select collection'}
+                              disabled={loadingCollections}
+                            />
+                            {collectionDropdownOpen && (
+                              <div className="apm-dropdown-menu">
+                                {getFilteredCollections().length > 0 ? (
+                                  getFilteredCollections().map((collection) => (
+                                    <div
+                                      key={collection._id}
+                                      className={`apm-dropdown-option ${form.collection === collection._id ? 'selected' : ''}`}
+                                      onClick={() => {
+                                        setFormWithValidation({ collection: collection._id });
+                                        setCollectionDropdownOpen(false);
+                                        setCollectionDropdownSearch(collection.title);
+                                      }}
+                                    >
+                                      {collection.title}
+                                    </div>
+                                  ))
+                                ) : (
+                                  <div className="apm-dropdown-option empty">
+                                    {collectionDropdownSearch ? 'No matching collections' : 'No collections available'}
                                   </div>
-                                ))
+                                )}
+                              </div>
+                            )}
+                          </div>
+                          {product?._id && form.collection && (
+                            <button
+                              type="button"
+                              className="apm-btn apm-btn-remove"
+                              onClick={async () => {
+                                setRemovingFromCollection(true);
+                                try {
+                                  const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/collections/${form.collection}/remove-item`, {
+                                    method: 'PUT',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ itemId: product._id })
+                                  });
+                                  if (res.ok) {
+                                    setFormWithValidation({ collection: '' });
+                                    const updatedProduct = { ...product, meta: { ...product.meta, collection: undefined } };
+                                    onSaved(updatedProduct, false);
+                                  } else {
+                                    setError('Failed to remove from collection');
+                                  }
+                                } catch (err) {
+                                  setError('Failed to remove from collection');
+                                } finally {
+                                  setRemovingFromCollection(false);
+                                }
+                              }}
+                              disabled={removingFromCollection}
+                              style={{ alignSelf: 'flex-start' }}
+                            >
+                              {removingFromCollection ? (
+                                <span className="apm-spinner"></span>
                               ) : (
-                                <div className="apm-dropdown-option empty">
-                                  {collectionDropdownSearch ? 'No matching collections' : 'No collections available'}
-                                </div>
+                                'Remove'
                               )}
-                            </div>
+                            </button>
                           )}
                         </div>
                         <div className="apm-field-meta">
-                          <div className={`apm-character-counter ${(characterCounts.collection || 0) > 40 ? 'warning' : ''} ${(characterCounts.collection || 0) > 45 ? 'error' : ''}`}>
-                            {characterCounts.collection || 0}/50
-                          </div>
                           {validationErrors.collection && (
                             <div className="apm-validation-error">
                               {validationErrors.collection}

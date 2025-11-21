@@ -35,6 +35,7 @@ interface LiquorCategoryModalProps {
   categoryName: string;
   searchTerms: string[];
   products: Product[];
+  directProducts?: any[];
 }
 
 const LiquorCategoryModal: React.FC<LiquorCategoryModalProps> = ({
@@ -43,12 +44,15 @@ const LiquorCategoryModal: React.FC<LiquorCategoryModalProps> = ({
   categoryName,
   searchTerms,
   products,
+  directProducts,
 }) => {
   const navigate = useNavigate();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   // Filter products using the same algorithm as ShopPage
   const filteredProducts = useMemo(() => {
+    if (directProducts) return directProducts;
+
     if (searchTerms.length === 0) return products;
 
     return products.filter((p) => {
@@ -76,7 +80,7 @@ const LiquorCategoryModal: React.FC<LiquorCategoryModalProps> = ({
         )
       );
     });
-  }, [products, searchTerms]);
+  }, [products, searchTerms, directProducts]);
 
   const formatPrice = (price: number): string => {
     return `₱${price.toLocaleString('en-PH', {

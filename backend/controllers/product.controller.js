@@ -1,6 +1,8 @@
 import Product from '../models/product.model.js';
 import Order from '../models/order.model.js';
 import cloudinary from '../config/cloudinary.js';
+import Collection from '../models/collection.model.js';
+import { addItemToCollection } from './collection.controller.js';
 
 export const createProduct = async (req, res) => {
     try {
@@ -19,6 +21,13 @@ export const createProduct = async (req, res) => {
         // Basic validation
         if (!body.name || !body.description || !meta.category) {
             return res.status(400).json({ success: false, message: "name, description and meta.category are required" });
+        }
+        if (meta.collection) {
+            const collectionExists = await Collection.findById(meta.collection);
+            if (!collectionExists) {
+                return res.status(400).json({ success: false, message: "Invalid collection ID" });
+            }
+            await addItemToCollection(meta.collection, newProduct._id);
         }
 
         // Measurement: expects { num, unit }. If string provided, attempt to parse like "750ml" or "750 ml"

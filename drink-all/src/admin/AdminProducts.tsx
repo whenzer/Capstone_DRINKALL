@@ -498,9 +498,13 @@ const AdminProducts: React.FC = () => {
       {showCreate && (
         <ProductModal
           onClose={() => setShowCreate(false)}
-          onSaved={async () => {
-            setShowCreate(false);
-            await load();
+          onSaved={async (savedProduct?: any, closeModal?: boolean) => {
+            if (savedProduct) {
+              setProducts(prev => [savedProduct, ...prev]);
+            } else {
+              await load();
+            }
+            if (closeModal !== false) setShowCreate(false);
           }}
         />
       )}
@@ -509,9 +513,13 @@ const AdminProducts: React.FC = () => {
         <ProductModal
           product={editing}
           onClose={() => setEditing(null)}
-          onSaved={async () => {
-            setEditing(null);
-            await load();
+          onSaved={async (savedProduct?: any, closeModal?: boolean) => {
+            if (savedProduct) {
+              setProducts(prev => prev.map(p => p._id === savedProduct._id ? savedProduct : p));
+            } else {
+              await load();
+            }
+            if (closeModal !== false) setEditing(null);
           }}
         />
       )}

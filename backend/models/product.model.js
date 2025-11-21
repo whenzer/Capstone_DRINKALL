@@ -27,10 +27,10 @@ const productSchema = new mongoose.Schema({
             index: true
         },
         collection: {
-            type: String,
-            minlength: 3,
-            maxlength: 50,
-            index: true
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'Collection',
+            index: true,
+            default: null
         },
         tags: [{ type: String }]
     },
