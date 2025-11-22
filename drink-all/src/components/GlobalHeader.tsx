@@ -303,7 +303,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
     pollingRef.current = null;
     setIsPollingVerification(false);
   };
-
+  isPollingVerification;
   const startVerificationPolling = (flowId: string) => {
     stopVerificationPolling();
     setIsPollingVerification(true);
