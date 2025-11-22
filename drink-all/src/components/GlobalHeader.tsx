@@ -641,7 +641,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   };
 
   const validateRegister = () => {
-    const newErrors: { email?: string; contact?: string; firstName?: string; lastName?: string; dob?: string; password?: string; confirmPassword?: string; terms?: string } = {};
+    const newErrors: { email?: string; contact?: string; firstName?: string; lastName?: string; dob?: string; password?: string; confirmPassword?: string; terms?: string; form?: string } = {};
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!regEmail.trim()) newErrors.email = 'Email is required.';
@@ -683,6 +683,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   const onRegIdChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setRegIdError(null);
     const file = e.target.files?.[0] ?? null;
+    regIdFile;
     setRegIdFile(file);
     setRegIdBase64(null);
     setRegIdPreview(null);
