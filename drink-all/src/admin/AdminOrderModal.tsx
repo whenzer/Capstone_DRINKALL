@@ -47,12 +47,7 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
 
   useEffect(() => { load(); }, [orderId]);
 
-  // prefer user profile shipping address when available (legacy top-level address may exist)
-  const getProfileAddress = (u: any) => {
-    if (!u) return '';
-    if (Array.isArray(u.shippingAddresses) && u.shippingAddresses.length) return formatShippingAddress(u.shippingAddresses[0]);
-    return u.address || '';
-  };
+
 
   const load = async () => {
     setLoading(true); setError(null);

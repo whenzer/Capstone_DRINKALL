@@ -103,12 +103,6 @@ const AdminDashboard: React.FC = () => {
   };
 
   // Address helpers - prefer structured shippingAddresses if available, fall back to legacy top-level address
-  const formatShippingAddress = (address: any): string => {
-    if (!address) return '';
-    if (typeof address === 'string') return address;
-    const parts = [address.street, address.city, address.province, address.zipcode, address.country].filter(Boolean);
-    return parts.join(', ');
-  };
 
 
   useEffect(() => { load(); }, []);
