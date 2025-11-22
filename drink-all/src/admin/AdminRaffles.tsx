@@ -6,7 +6,7 @@ import '../styles/admin.css';
 import '../styles/admin-orders.css';
 import '../styles/admin-orders-redesign.css';
 import { FaTicketAlt } from 'react-icons/fa';
-import { FiPlus, FiEye, FiX, FiUser, FiCopy, FiCheck, FiChevronDown, FiChevronUp, FiImage, FiUploadCloud, FiPackage, FiInfo } from 'react-icons/fi';
+import { FiPlus, FiEye, FiX, FiUser, FiCopy, FiCheck, FiChevronDown, FiChevronUp, FiImage, FiUploadCloud, FiPackage, FiInfo, FiPhone } from 'react-icons/fi';
 import '../styles/admin-product-modal.css';
 import '../styles/admin-order-modal.css';
 import RaffleEditModal from './RaffleEditModal';
@@ -657,16 +657,23 @@ const AdminRaffles: React.FC = () => {
                                 <div className="aom-item-details">
                                   <div className="aom-item-header raffle-winner-header">
                                     <div className="aom-item-name">{`${w.firstname || ''} ${w.middlename ? w.middlename + ' ' : ''}${w.lastname || ''}`.trim()}</div>
-                                    <div className="aom-item-line-total">
-                                      <button className="aom-copy-btn" onClick={() => { navigator?.clipboard?.writeText(w.email || ''); setCopiedField('winner-email-'+widx); setTimeout(() => setCopiedField(null), 1200); }}>
+                                    <div className="aom-item-line-total" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                                      <button className="aom-copy-btn" title="Copy email" onClick={() => { navigator?.clipboard?.writeText(w.email || ''); setCopiedField('winner-email-'+widx); setTimeout(() => setCopiedField(null), 1200); }}>
                                         {copiedField === 'winner-email-'+widx ? <FiCheck size={14} /> : <FiCopy size={14} />}
                                       </button>
+                                      {w.contact && (
+                                        <button className="aom-copy-btn" title="Copy phone" onClick={() => { navigator?.clipboard?.writeText(w.contact || ''); setCopiedField('winner-phone-'+widx); setTimeout(() => setCopiedField(null), 1200); }}>
+                                          {copiedField === 'winner-phone-'+widx ? <FiCheck size={14} /> : <FiPhone size={14} />}
+                                        </button>
+                                      )}
                                     </div>
                                   </div>
                                   <div className="aom-item-meta" style={{ marginTop: 8 }}>
                                     <span className="aom-item-meta-item">{w.email || '—'}</span>
                                     <span className="aom-item-meta-separator">•</span>
-                                    <span className="aom-item-meta-item aom-clickable" onClick={() => setInfoModal({ title: 'Winner', content: `${w.firstname || ''} ${w.lastname || ''} — ${w.email || ''}` })}>View</span>
+                                    <span className="aom-item-meta-item">{w.contact || '—'}</span>
+                                    <span className="aom-item-meta-separator">•</span>
+                                    <span className="aom-item-meta-item aom-clickable" onClick={() => setInfoModal({ title: 'Winner', content: `${w.firstname || ''} ${w.lastname || ''} — ${w.email || ''}${w.contact ? ' — ' + w.contact : ''}` })}>View</span>
                                   </div>
                                 </div>
                               </div>
@@ -691,13 +698,28 @@ const AdminRaffles: React.FC = () => {
                                 </div>
                               </div>
                               <div className="aom-item-meta" style={{ marginTop: 8 }}>
-                                <span className="aom-item-meta-item aom-clickable" title={p.user ? `${p.user.firstname || ''} ${p.user.lastname || ''}` : 'Guest'} onClick={() => setInfoModal({ title: 'User', content: p.user ? `${p.user.firstname||''} ${p.user.lastname||''} — ${p.user.email || ''}` : 'Guest' })}>
+                                <span className="aom-item-meta-item aom-clickable" title={p.user ? `${p.user.firstname || ''} ${p.user.lastname || ''}` : 'Guest'} onClick={() => setInfoModal({ title: 'User', content: p.user ? `${p.user.firstname||''} ${p.user.lastname||''} — ${p.user.email || ''}${p.user?.contact ? ' — ' + p.user.contact : ''}` : 'Guest' })}>
                                   {p.user ? `${p.user.firstname || ''} ${p.user.lastname || ''}`.trim() : 'Guest'}
                                 </span>
                                 <span className="aom-item-meta-separator">•</span>
                                 <span className="aom-item-meta-item aom-clickable" title={String(p.order || '')} onClick={() => { setViewOrderId(String(p.order || '')); }}>
                                   Order: #{String(p.order || '').slice(-8).toUpperCase()}
                                 </span>
+                                {p.user && (
+                                  <>
+                                    <span className="aom-item-meta-separator">•</span>
+                                    <span className="aom-item-meta-item">{p.user.email || '—'}</span>
+                                    <span className="aom-item-meta-separator">•</span>
+                                    <span className="aom-item-meta-item">{p.user.contact || '—'}</span>
+                                    {p.user.contact && (
+                                      <span style={{ marginLeft: 8 }}>
+                                        <button className="aom-copy-btn" title="Copy phone" onClick={() => { navigator?.clipboard?.writeText(p.user.contact || ''); setCopiedField('participant-phone-'+idx); setTimeout(() => setCopiedField(null), 1200); }}>
+                                          {copiedField === 'participant-phone-'+idx ? <FiCheck size={14} /> : <FiPhone size={14} />}
+                                        </button>
+                                      </span>
+                                    )}
+                                  </>
+                                )}
                               </div>
                             </div>
                           </div>
