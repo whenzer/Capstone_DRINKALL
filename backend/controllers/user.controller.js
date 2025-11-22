@@ -2,6 +2,7 @@ import User from '../models/user.model.js';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import Token from '../models/user.token.model.js';
+import VerificationSession from '../models/verificationSession.model.js';
 import nodemailer from 'nodemailer';
 import cloudinary from '../config/cloudinary.js';
 import { generateVerificationEmailTemplate, generateSuccessPage, generateErrorPage, generateResetPasswordEmailTemplate } from '../config/gen.js';
@@ -82,8 +83,23 @@ export const userRegister = async (req, res) => {
         const newUser = new User(user);
         await newUser.save();
 
+        // If client supplied a registration flow id, create a verification session so the client can poll for tokens
+        // Accept either registrationFlowId or flowId from payload for backwards compatibility
+        const flowId = user.registrationFlowId || user.flowId || null;
+        if (flowId) {
+            try {
+                const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // expire in 24h
+                await VerificationSession.create({ flowId, userId: newUser._id, expiresAt });
+            } catch (err) {
+                console.warn('Could not persist verification session:', err?.message || err);
+            }
+        }
+
+        const tokenPayload = { id: newUser._id };
+        if (flowId) tokenPayload.flowId = flowId;
+
         const token = jwt.sign(
-            { id: newUser._id },
+            tokenPayload,
             process.env.VERIFY_TOKEN_SECRET,
             { expiresIn: '1d' }
         );
@@ -116,12 +132,77 @@ export const verifyUser = async (req, res) => {
         if (!user) {
             return res.status(404).send(generateErrorPage("Invalid Credentials", "The verification link is invalid or has expired."));
         }
-        if (user.verified) {
-            return res.status(200).send(generateSuccessPage("Already Verified", "Your email has already been verified. You can now sign in to your account."));
+        // Create a sanitized payload for tokens (do not include password, cart, orders)
+        const userPayload = user.toObject();
+        delete userPayload.password;
+        delete userPayload.cart;
+        delete userPayload.orders;
+        delete userPayload.__v;
+
+        // Sign refresh and access tokens like during login
+        const refreshToken = jwt.sign(
+            userPayload,
+            process.env.REFRESH_TOKEN_SECRET,
+            { expiresIn: '7d' }
+        );
+        const accessToken = jwt.sign(
+            userPayload,
+            process.env.ACCESS_TOKEN_SECRET,
+            { expiresIn: '15m' }
+        );
+
+        // Persist refresh token in Token store (create or update)
+        try {
+            await Token.create({ refreshToken, userId: user._id });
+        } catch (err) {
+            console.warn('Could not persist refresh token:', err?.message || err);
         }
+
+        // If this verification token referenced a registration flow, store tokens in that session so the originator
+        // who initiated registration (e.g., desktop) can poll and receive tokens to auto-login.
+        if (decoded && decoded.flowId) {
+            try {
+                const session = await VerificationSession.findOne({ flowId: decoded.flowId, userId: user._id });
+                if (session) {
+                    session.accessToken = accessToken;
+                    session.refreshToken = refreshToken;
+                    // set a short TTL - tokens valid for up to 7 days for refresh, but session only needs short window
+                    session.expiresAt = new Date(Date.now() + 60 * 60 * 1000); // expire in 1h
+                    await session.save();
+                }
+            } catch (err) {
+                console.warn('Failed to persist tokens for verification session:', err?.message || err);
+            }
+        }
+
+        // Build inline script that stores tokens in localStorage then redirects the user to frontend
+        // Capture a sanitized user object for the browser (avoid heavy arrays)
+        const safeUserForClient = { ...userPayload };
+        delete safeUserForClient.loginAttempts;
+        delete safeUserForClient.lockUntil;
+
+        const script = `<script>
+            try {
+                localStorage.setItem('accessToken', ${JSON.stringify(accessToken)});
+                localStorage.setItem('refreshToken', ${JSON.stringify(refreshToken)});
+                localStorage.setItem('userData', ${JSON.stringify(JSON.parse(JSON.stringify(safeUserForClient)))});
+                // also mark a short-lived flag so frontend can show a welcome message if desired
+                localStorage.setItem('justVerifiedAt', String(Date.now()));
+                window.location.href = ${JSON.stringify(process.env.FRONTEND_URL || 'https://drinkall.vercel.app')};
+            } catch (e) { console.error(e); }
+        </script>`;
+
+        if (user.verified) {
+            // If already verified, send a page that will still auto-login and redirect
+            return res.status(200).send(generateSuccessPage("Already Verified", "Your email has already been verified. Redirecting you to your account…", script));
+        }
+
+        // Mark user as verified and save
         user.verified = true;
         await user.save();
-        res.status(200).send(generateSuccessPage("Email Verified Successfully!", "Your account has been activated. You can now sign in and start shopping."));
+
+        // Send a success page that will set the tokens and forward the user to the frontend (auto-login)
+        res.status(200).send(generateSuccessPage("Email Verified Successfully!", "Your account has been activated. Redirecting you to your account…", script));
     }
     catch (error) {
         console.error("Error in Verify User: ", error.message);
@@ -133,7 +214,7 @@ export const verifyUser = async (req, res) => {
 }
 
 export const resendVerificationEmail = async (req, res) => {
-    const { email } = req.body;
+    const { email, flowId } = req.body;
     if (!email) {
         return res.status(400).json({ success: false, message: "Email is required" });
     }
@@ -145,8 +226,11 @@ export const resendVerificationEmail = async (req, res) => {
         if (user.verified) {
             return res.status(400).json({ success: false, message: "User already verified" });
         }
+        const tokenPayload = { id: user._id };
+        if (flowId) tokenPayload.flowId = flowId;
+
         const token = jwt.sign(
-            { id: user._id },
+            tokenPayload,
             process.env.VERIFY_TOKEN_SECRET,
             { expiresIn: '1d' }
         );
@@ -160,6 +244,18 @@ export const resendVerificationEmail = async (req, res) => {
             html: generateVerificationEmailTemplate(user.firstname, url, user.email, true)
         });
         
+        // If a flowId was supplied (resend from origin device), ensure a verification session exists
+        if (flowId) {
+            try {
+                const exists = await VerificationSession.findOne({ flowId, userId: user._id });
+                if (!exists) {
+                    await VerificationSession.create({ flowId, userId: user._id, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) });
+                }
+            } catch (err) {
+                console.warn('Could not ensure verification session on resend:', err?.message || err);
+            }
+        }
+
         res.status(200).json({ success: true, message: "Verification email resent" });
     } catch (error) {
         console.error("Error in Resend Verification Email: ", error.message);
@@ -396,5 +492,32 @@ export const deleteShippingAddress = async (req, res) => {
     } catch (err) {
         console.error('Error deleting shipping address:', err);
         res.status(500).json({ success: false, message: 'Internal server error' });
+    }
+}
+
+// Poll verification session for registration-origin device to retrieve issued tokens after verification
+export const pollVerificationSession = async (req, res) => {
+    const { flowId } = req.params;
+    if (!flowId) return res.status(400).json({ success: false, message: 'flowId required' });
+    try {
+        const session = await VerificationSession.findOne({ flowId });
+        if (!session) return res.status(404).json({ success: false, message: 'No session found' });
+        // If tokens available, return them and consume the session
+        if (session.accessToken && session.refreshToken) {
+            // Fetch safe user data
+            const user = await User.findById(session.userId).lean();
+            const safe = user ? { ...user } : null;
+            if (safe) {
+                delete safe.password; delete safe.cart; delete safe.orders; delete safe.__v; delete safe.loginAttempts; delete safe.lockUntil;
+            }
+            // Remove session so tokens are single-use
+            await VerificationSession.deleteOne({ _id: session._id });
+            return res.status(200).json({ success: true, accessToken: session.accessToken, refreshToken: session.refreshToken, user: safe });
+        }
+        // No tokens yet, still pending
+        return res.status(200).json({ success: true, pending: true });
+    } catch (err) {
+        console.error('pollVerificationSession err', err);
+        return res.status(500).json({ success: false, message: 'Server error' });
     }
 }

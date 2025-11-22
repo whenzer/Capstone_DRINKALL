@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FiMenu, FiUser, FiMail, FiLock, FiShoppingBag, FiBook, FiUpload } from 'react-icons/fi';
@@ -57,6 +57,9 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   const [regTermsAccepted, setRegTermsAccepted] = useState(false);
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
   const [isRegSuccessOpen, setIsRegSuccessOpen] = useState(false);
+  const [regFlowId, setRegFlowId] = useState<string | null>(null);
+  const [isPollingVerification, setIsPollingVerification] = useState(false);
+  const pollingRef = useRef<number | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   let hoverOpenTimer: number | null = null;
   let hoverCloseTimer: number | null = null;
@@ -279,12 +282,73 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
     setRegErrors({});
     setShowRegPassword(false);
     setShowRegConfirm(false);
+    // generate a unique flow id for cross-device auto-login (persist to localStorage so it survives reload)
+    try {
+      const id = (typeof crypto !== 'undefined' && (crypto as any).randomUUID) ? (crypto as any).randomUUID() : `flow_${Math.random().toString(36).slice(2,12)}`;
+      setRegFlowId(id);
+      try { localStorage.setItem('registrationFlowId', id); } catch {}
+    } catch {}
   };
 
   const closeRegister = () => {
     setIsRegisterOpen(false);
     setIsRegSubmitting(false);
   };
+
+  // Polling helpers for verification session
+  const stopVerificationPolling = () => {
+    try {
+      if (pollingRef.current) window.clearInterval(pollingRef.current);
+    } catch {}
+    pollingRef.current = null;
+    setIsPollingVerification(false);
+  };
+
+  const startVerificationPolling = (flowId: string) => {
+    stopVerificationPolling();
+    setIsPollingVerification(true);
+    let attempts = 0;
+    const intervalId = window.setInterval(async () => {
+      attempts += 1;
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/user/verification/session/${flowId}`);
+        if (!res.ok) return;
+        const data = await res.json().catch(() => null);
+        if (data?.success && data.accessToken && data.refreshToken) {
+          try {
+            localStorage.setItem('accessToken', data.accessToken);
+            localStorage.setItem('refreshToken', data.refreshToken);
+            if (data.user) {
+              localStorage.setItem('userData', JSON.stringify(data.user));
+              try {
+                const name = data.user.firstname || data.user.firstName || data.user.name || null;
+                setCurrentUserName(name);
+                setIsAdmin(Boolean(data.user.role === 'admin'));
+              } catch {}
+            }
+          } catch (e) { /* ignore */ }
+          stopVerificationPolling();
+          try { localStorage.removeItem('registrationFlowId'); } catch {}
+          // close registration modals and mark success as consumed
+          setIsRegSuccessOpen(false);
+          setIsRegisterOpen(false);
+          // dispatch a storage event so other listeners update immediately
+          try { window.dispatchEvent(new StorageEvent('storage', { key: 'accessToken', newValue: data.accessToken } as any)); } catch {}
+          return;
+        }
+      } catch (err) {
+        // ignore transient errors
+      }
+      // stop after ~60s attempts
+      if (attempts >= 30) stopVerificationPolling();
+    }, 2000);
+    pollingRef.current = intervalId as unknown as number;
+  };
+
+  // Cleanup polling on unmount
+  useEffect(() => {
+    return () => stopVerificationPolling();
+  }, []);
 
   const onContinueToSignIn = () => {
     setIsRegSuccessOpen(false);
@@ -319,7 +383,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
       const response = await fetch(`${API_BASE_URL}/api/user/resend-verification`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: storedEmail }),
+        body: JSON.stringify({ email: storedEmail, flowId: regFlowId || localStorage.getItem('registrationFlowId') }),
       });
       
       const data = await response.json();
@@ -754,6 +818,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
         lastname: regLastName,
         dateofbirth: regDob,
         idCard: regIdBase64 || undefined,
+        registrationFlowId: regFlowId || localStorage.getItem('registrationFlowId') || undefined,
       });
 
       const response = await fetch(`${API_BASE_URL}/api/user/register`, {
@@ -774,6 +839,9 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
         }
         closeRegister();
         setIsRegSuccessOpen(true);
+        // if we have a flow id, start polling the verification session so the originator device can auto-login
+        const flowToUse = regFlowId || localStorage.getItem('registrationFlowId');
+        if (flowToUse) startVerificationPolling(flowToUse);
       }
     } catch (err) {
       const message = (err as Error)?.message || 'Registration failed. Please try again.';
@@ -1322,8 +1390,8 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
               <circle className="checkmark__circle" cx="26" cy="26" r="25" fill="none" />
               <path className="checkmark__check" fill="none" d="M14 27l7 7 16-16" />
             </svg>
-            <h3 id="success-title" className="success-title">Registration Successful</h3>
-            <p className="success-message">Your account has been created.</p>
+            <h3 id="success-title" className="success-title">Verification Email Sent</h3>
+            <p className="success-message">Your account has been created. Please verify your email to complete the registration.</p>
             <div className="modal-actions">
               <button type="button" className="submit-button" onClick={onContinueToSignIn}>
                 Continue to Sign In

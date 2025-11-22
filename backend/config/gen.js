@@ -114,7 +114,7 @@
 // };
 
 // Success Page Generator
-export const generateSuccessPage = (title, message) => {
+export const generateSuccessPage = (title, message, extraScript = '') => {
     return `
 <!DOCTYPE html>
 <html lang="en">
@@ -456,6 +456,7 @@ export const generateSuccessPage = (title, message) => {
             <p class="footer-text">© ${new Date().getFullYear()} DRINKALL. All rights reserved.</p>
         </div>
     </div>
+    ${extraScript}
 </body>
 </html>
     `;

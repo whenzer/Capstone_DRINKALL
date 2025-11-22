@@ -1,5 +1,5 @@
 import express from 'express';
-import { adminController, getAllOrders, updateProduct, getOrderById, deleteProduct, markOrderAsProcessing, stripeSalesStatistics, reEvaluateOrders, removeBackground, setProductFeatured, getFeaturedProducts, getAllProductsAdmin, setFeaturedOrder, getSiteConfig, updateSiteConfig, uploadLandingBg} from '../controllers/admin.controller.js';
+import { verifyUserID, adminController, getAllOrders, updateProduct, getOrderById, deleteProduct, markOrderAsProcessing, stripeSalesStatistics, reEvaluateOrders, removeBackground, setProductFeatured, getFeaturedProducts, getAllProductsAdmin, setFeaturedOrder, getSiteConfig, updateSiteConfig, uploadLandingBg} from '../controllers/admin.controller.js';
 import { createProduct } from '../controllers/product.controller.js';
 import authenticateAdmin from '../middleware/auth.admin.js';
 import { shipOrder } from '../controllers/admin.controller.js';
@@ -39,5 +39,6 @@ router.get('/raffle/:id', getRaffleById);
 router.get('/raffles', getRaffles);
 router.post('/raffle/:id/draw-winners', drawWinners);
 router.put('/raffle/:id/edit', editRaffle);
+router.post('/verify-user-id/:userId', verifyUserID);
 
 export default router;

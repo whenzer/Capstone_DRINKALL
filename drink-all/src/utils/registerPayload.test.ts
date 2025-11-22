@@ -42,4 +42,17 @@ describe('buildRegistrationPayload', () => {
 
     expect(payload.contact).toBe('+639171234567');
   })
+
+  it('includes registrationFlowId when provided', () => {
+    const payload = buildRegistrationPayload({
+      email: 'a@b.com',
+      password: 'password123',
+      firstname: 'John',
+      lastname: 'Doe',
+      dateofbirth: '1990-01-01',
+      registrationFlowId: 'flow-123-abc'
+    } as any);
+
+    expect(payload.registrationFlowId).toBe('flow-123-abc');
+  })
 })
