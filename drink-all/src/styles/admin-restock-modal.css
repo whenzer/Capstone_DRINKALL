@@ -1,0 +1,130 @@
+/* Pagination bar styles */
+.apm-pagination-bar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+  flex-wrap: wrap;
+}
+.apm-pagination-btn {
+  background: transparent;
+  border: 1.5px solid rgba(212, 175, 55, 0.18);
+  color: #6b7280;
+  font-weight: 600;
+  font-size: 0.95rem;
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.apm-pagination-btn.active {
+  background: linear-gradient(135deg, #d4af37, #e8c15f);
+  color: #1a1a1a;
+  border-color: #d4af37;
+  box-shadow: 0 2px 8px rgba(212,175,55,0.10);
+}
+.apm-pagination-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: #f3f4f6;
+  color: #9ca3af;
+  border-color: #e5e7eb;
+}
+@media (max-width: 600px) {
+  .apm-pagination-bar {
+    gap: 0.25rem;
+    margin-top: 0.75rem;
+  }
+  .apm-pagination-btn {
+    padding: 0.4rem 0.7rem;
+    font-size: 0.85rem;
+  }
+}
+
+/* Inherit luxury modal design from admin-product-modal.css */
+.apm-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.apm-history-item {
+  background: linear-gradient(135deg, #fff, #fafbfc);
+  border-radius: 14px;
+  border: 1px solid rgba(212, 175, 55, 0.10);
+  box-shadow: 0 2px 8px rgba(212,175,55,0.06);
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  transition: box-shadow 0.2s;
+}
+.apm-history-item:hover {
+  box-shadow: 0 4px 16px rgba(212,175,55,0.12);
+}
+.apm-history-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.apm-history-qty {
+  font-weight: 700;
+  color: #d4af37;
+  font-size: 1.05rem;
+}
+.apm-history-meta {
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+.apm-history-note {
+  font-size: 0.95rem;
+  color: #374151;
+  margin-top: 2px;
+}
+.apm-history-empty {
+  color: #9ca3af;
+  font-size: 0.95rem;
+  font-style: italic;
+  padding: 0.5rem 0;
+}
+
+/* Quantity input row */
+.apm-info-input[type="number"] {
+  text-align: center;
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* Load more container/button specific tweaks */
+.apm-load-more-container {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.5rem;
+}
+
+.apm-load-more-btn {
+  min-width: 140px;
+  padding: 0.6rem 1rem;
+  border-radius: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.apm-load-more-btn[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Responsive tweaks for history */
+@media (max-width: 768px) {
+  .apm-history-item {
+    padding: 0.75rem 1rem;
+    border-radius: 12px;
+  }
+  .apm-history-qty {
+    font-size: 1rem;
+  }
+}

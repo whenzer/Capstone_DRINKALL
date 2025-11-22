@@ -16,11 +16,12 @@ import {
   FiPlus, 
   FiEdit, 
   FiTrash2, 
-  FiEye, 
+  FiClipboard, 
   FiDownload,
   FiInfo
 } from 'react-icons/fi';
 import ProductModal from './ProductModal';
+import RestockModal from './RestockModal';
 import ConfirmModal from './ConfirmModal';
 
 // Removed inline primitive ProductModal implementation in favor of the new reusable admin modal
@@ -102,6 +103,9 @@ const AdminProducts: React.FC = () => {
   }
 
   useEffect(() => { load(); }, [params.id]);
+
+  // Restock modal state
+  const [restockFor, setRestockFor] = useState<any | null>(null);
 
   useEffect(() => {
     if ((location.state as any)?.openProductId && products.length) {
@@ -368,11 +372,11 @@ const AdminProducts: React.FC = () => {
                     </button>
                     <button 
                       className="btn-small" 
-                      onClick={() => window.open(p.image || '#', '_blank')}
+                      onClick={() => setRestockFor(p)}
                       style={{ background: 'var(--gray-100)', color: 'var(--gray-700)', border: '1px solid var(--gray-200)' }}
                     >
-                      <FiEye />
-                      View
+                      <FiClipboard />
+                      Restock
                     </button>
                     <button 
                       className="btn-danger" 
@@ -450,11 +454,11 @@ const AdminProducts: React.FC = () => {
               </button>
               <button 
                 className="btn-small" 
-                onClick={() => window.open(p.image || '#', '_blank')}
+                onClick={() => setRestockFor(p)}
                 style={{ background: 'var(--gray-100)', color: 'var(--gray-700)', border: '1px solid var(--gray-200)' }}
               >
-                <FiEye />
-                View
+                <FiClipboard />
+                Restock
               </button>
               <button 
                 className="btn-danger" 
@@ -521,6 +525,14 @@ const AdminProducts: React.FC = () => {
             }
             if (closeModal !== false) setEditing(null);
           }}
+        />
+      )}
+
+      {restockFor && (
+        <RestockModal
+          product={restockFor}
+          onClose={() => setRestockFor(null)}
+          onRestocked={async () => { setRestockFor(null); await load(); }}
         />
       )}
 

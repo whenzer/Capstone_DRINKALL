@@ -5,6 +5,8 @@ import '../styles/admin-dashboard.css';
 import '../styles/admin-dashboard-mobile.css';
 import { useNavigate } from 'react-router-dom';
 import SalesChart from './SalesChart';
+import RestockModal from './RestockModal';
+import AdminOrderModal from './AdminOrderModal';
 import { formatDatePHShort, formatTimePH } from '../utils/formatDatePH';
 import { 
   MdDashboard, 
@@ -12,6 +14,7 @@ import {
   MdShoppingCart, 
   MdAttachMoney,
   MdFilterList,
+  MdPeople,
   MdWarning,
   MdBarChart,
   MdInventory,
@@ -50,6 +53,7 @@ const AdminDashboard: React.FC = () => {
   const [stats, setStats] = useState<StatResp | null>(null);
   const [orders, setOrders] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
+  const [recentOrders, setRecentOrders] = useState<any[]>([]);
   const [showStockExpanded, setShowStockExpanded] = useState(false);
   const [stockThreshold, setStockThreshold] = useState<number>(() => {
     try { const s = localStorage.getItem('admin_stock_threshold'); return s ? Number(s) : 5; } catch { return 5; }
@@ -63,6 +67,10 @@ const AdminDashboard: React.FC = () => {
   const [txSearchScope, setTxSearchScope] = useState<'card'|'cod'|'both'>('card');
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [infoModal, setInfoModal] = useState<{ title: string; content: string } | null>(null);
+  // Admin Order Modal state
+  const [modalOrderId, setModalOrderId] = useState<string | null>(null);
+  // Restock modal state for stock alerts
+  const [restockFor, setRestockFor] = useState<any | null>(null);
 
   hasLoadedOnce;
   const load = async () => {
@@ -215,6 +223,69 @@ const AdminDashboard: React.FC = () => {
     return alerts.slice(0,8);
   }, [products, stockThreshold]);
 
+  // Orders counts grouped by status for dashboard summary
+  const orderStatusCounts = useMemo(() => {
+    const map: Record<string, number> = {};
+    const defaultStatuses = ['Pending','Processing','Paid','Payment Failed','Shipped','Out For Delivery','In Transit','Delivered','Cancelled'];
+    // initialize
+    defaultStatuses.forEach(s => map[s] = 0);
+    orders.forEach(o => {
+      const key = (o.status || 'Pending') as string;
+      // normalize case to match keys exactly if possible
+      const found = defaultStatuses.find(s => String(s).toLowerCase() === String(key).toLowerCase());
+      const k = found || key;
+      map[k] = (map[k] || 0) + 1;
+    });
+    // total count under key 'All'
+    map['All'] = orders.length;
+    return map;
+  }, [orders]);
+
+  // Additional KPI values
+  const avgOrderValue = useMemo(() => {
+    const total = (stats?.totalSales || 0) + (codTotal || 0);
+    const ordersCount = (stats?.totalOrders || 0) + (codOrdersCount || 0);
+    return ordersCount > 0 ? (total / ordersCount) : 0;
+  }, [stats, codTotal, codOrdersCount]);
+
+  const pendingOrdersCount = useMemo(() => orders.filter(o => String((o.status || '')).toLowerCase() === 'pending').length, [orders]);
+
+  // New customers in selected period (approx): users whose earliest order is >= startDate
+  const newCustomersCount = useMemo(() => {
+    try {
+      const byUser: Record<string, string> = {};
+      orders.forEach(o => {
+        const uid = (o.user && (o.user._id || o.user.id)) || o.user || o._id;
+        const when = o.createdAt || o.updatedAt || o.lastUpdate || o.created_at || null;
+        if (!uid) return;
+        if (!byUser[uid] || new Date(when) < new Date(byUser[uid])) byUser[uid] = when;
+      });
+      const sd = new Date(startDate);
+      return Object.values(byUser).filter(d => d && new Date(d) >= sd).length;
+    } catch { return 0; }
+  }, [orders, startDate]);
+
+  // Top customers by spend (aggregate ordered totalAmount within date range)
+  const topCustomers = useMemo(() => {
+    const map: Record<string, { name: string; email: string; total: number; count: number }> = {};
+    orders.forEach(o => {
+      const uid = (o.user && (o.user._id || o.user.id)) || o.user || o._id || 'guest';
+      const name = o.user?.firstname + ' ' + (o.user?.lastname || '') || o.user?.name || o.user?.firstname || 'Guest';
+      const email = o.user?.email || '';
+      const amount = Number(o.totalAmount) || 0;
+      if (!map[uid]) map[uid] = { name, email, total: 0, count: 0 };
+      map[uid].total += amount;
+      map[uid].count += 1;
+    });
+    return Object.values(map).sort((a,b) => b.total - a.total).slice(0,5);
+  }, [orders]);
+
+  useEffect(() => {
+    // set the latest orders to show for recent orders panel
+    const sorted = [...orders].sort((a,b) => new Date(String(b.createdAt || b.updatedAt || 0)).getTime() - new Date(String(a.createdAt || a.updatedAt || 0)).getTime());
+    setRecentOrders(sorted.slice(0,5));
+  }, [orders]);
+
   const formatPrice = (v: any) => {
     const n = Number(v) || 0; try { return n.toLocaleString('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 2 }); } catch { return `₱${n.toFixed(2)}`; }
   };
@@ -364,7 +435,7 @@ const AdminDashboard: React.FC = () => {
   const renderMetadata = (m: any) => {
     if (!m) return '\u2014';
     // clickable links to admin pages
-    if (m.orderId) return <button className="linkish" onClick={() => navigate(`/admin/orders/${m.orderId}`)}>{`Order ID: ${m.orderId}`}</button>;
+    if (m.orderId) return <button className="linkish" onClick={() => setModalOrderId(String(m.orderId))}>{`Order ID: ${m.orderId}`}</button>;
     if (m.productId) return <button className="linkish" onClick={() => navigate(`/admin/products/${m.productId}`)}>{`Product ID: ${m.productId}`}</button>;
     const keys = Object.keys(m || {});
     if (keys.length === 0) return '\u2014';
@@ -1015,7 +1086,7 @@ const AdminDashboard: React.FC = () => {
               <div className="flex-table-row">
                 {/* Order ID */}
                 <div className="flex-table-cell order-id" style={{ width: `${codColumnWidths['order-id'] || columns[0].defaultWidth}px` }}>
-                  <button className="order-link" onClick={() => navigate(`/admin/orders/${c.id}`)}>
+                  <button className="order-link" onClick={() => setModalOrderId(String(c.id))}>
                     {c.id}
                   </button>
                 </div>
@@ -1222,7 +1293,7 @@ const AdminDashboard: React.FC = () => {
 
           {/* KPI Cards Section */}
           <div className="kpi-section">
-            <div className="kpi-grid">
+              <div className="kpi-grid">
               <div className="kpi-card primary">
                 <div className="kpi-icon">
                   <MdAttachMoney />
@@ -1247,7 +1318,7 @@ const AdminDashboard: React.FC = () => {
                 </div>
               </div>
               
-              <div className="kpi-card success">
+              <div className="kpi-card info">
                 <div className="kpi-icon">
                   <MdTrendingUp />
                 </div>
@@ -1302,12 +1373,15 @@ const AdminDashboard: React.FC = () => {
                   <div className="kpi-note">Delivered orders only</div>
                 </div>
               </div>
+              
             </div>
           </div>
+
 
           {/* Main Content Grid */}
           <div className="main-content-grid">
             {/* Sales Chart Section */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
             <div className="chart-section">
               <div className="section-header">
                 <div className="section-title">
@@ -1343,9 +1417,99 @@ const AdminDashboard: React.FC = () => {
                 )}
               </div>
             </div>
+                          {/* Top Customers */}
+              <div className="panel-card">
+                <div className="panel-header">
+                  <div className="panel-title">
+                    <FiUser className="panel-icon" />
+                    <h4>Top Customers</h4>
+                  </div>
+                </div>
+                <div className="panel-content">
+                  {topCustomers.length === 0 ? (
+                    <div className="empty-state small">
+                      <FiUser className="empty-icon" />
+                      <p>No data</p>
+                    </div>
+                  ) : (
+                    <div className="customer-list">
+                      {topCustomers.map((c, idx) => (
+                        <div key={idx} className="customer-item">
+                          <div className="customer-main">
+                            <div className="customer-name">{c.name || 'Guest'}</div>
+                            <div className="customer-email muted">{c.email}</div>
+                          </div>
+                          <div className="customer-meta">
+                            <div className="customer-total">{formatPrice(c.total)}</div>
+                            <div className="customer-count muted">{c.count} orders</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+                            {/* Recent Orders */}
+              <div className="panel-card">
+                <div className="panel-header">
+                  <div className="panel-title">
+                    <FiClock className="panel-icon" />
+                    <h4>Recent Orders</h4>
+                  </div>
+                </div>
+                <div className="panel-content">
+                  {recentOrders.length === 0 ? (
+                    <div className="empty-state small">
+                      <FiPackage className="empty-icon" />
+                      <p>No orders yet</p>
+                    </div>
+                  ) : (
+                    <div className="recent-orders-list">
+                      {recentOrders.map((o:any) => (
+                          <div key={o._id} className="recent-order-item">
+                            <div className="recent-order-main">
+                              <div className="recent-order-title">{`#${String(o._id).slice(-8).toUpperCase()} — ${o.user?.firstname ? `${o.user.firstname} ${o.user.lastname || ''}` : (o.user?.email || 'Guest')}`}</div>
+                              <div className="recent-order-sub muted">{formatPrice(o.totalAmount || o.netAmount || 0)}</div>
+                            </div>
+                            <div className="recent-order-meta">
+                              <div className="recent-order-status muted">{o.status}</div>
+                              <button className="linkish details-btn" onClick={() => setModalOrderId(String(o._id))}>Details</button>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
 
             {/* Side Panel */}
             <div className="side-panel">
+              {/* Orders Summary */}
+              <div className="panel-card orders-summary">
+                <div className="panel-header">
+                  <div className="panel-title">
+                    <MdReceipt className="panel-icon" />
+                    <h4>Orders Summary</h4>
+                  </div>
+                </div>
+                <div className="panel-content">
+                  <div className="orders-summary-list">
+                    {[ 'All', 'Pending', 'Paid', 'Processing', 'Payment Failed', 'Shipped', 'Out For Delivery', 'In Transit', 'Delivered', 'Cancelled' ].map((s) => (
+                      <div key={s} className="orders-summary-item">
+                        <div className="summary-item-left">
+                          <span className="summary-label">{s}</span>
+                        </div>
+                        <div className="summary-item-right">
+                          <button className="linkish small" onClick={() => navigate(`/admin/orders${s !== 'All' ? `?status=${encodeURIComponent(s)}` : ''}`)} title={`View ${s} orders`}>
+                            {orderStatusCounts[s] || 0}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
               {/* Top Products */}
               <div className="panel-card">
                 <div className="panel-header">
@@ -1432,7 +1596,7 @@ const AdminDashboard: React.FC = () => {
                           <div key={idx} className="stock-item">
                             <button 
                               className="stock-link" 
-                              onClick={() => navigate(`/admin/products`, { state: { openProductId: s._id } })}
+                              onClick={() => setRestockFor(s)}
                             >
                               {s.name}
                             </button>
@@ -1464,8 +1628,53 @@ const AdminDashboard: React.FC = () => {
                   )}
                 </div>
               </div>
+
             </div>
           </div>
+                    {/* <div className="kpi-section">
+              <div className="kpi-grid">
+              
+              
+              <div className="kpi-card secondary">
+                <div className="kpi-icon">
+                  <FiDollarSign />
+                </div>
+                <div className="kpi-content">
+                  <div className="kpi-title">Avg Order Value</div>
+                  <div className="kpi-value" title={formatPrice(avgOrderValue)}>{formatPrice(avgOrderValue)}</div>
+                  <div className="kpi-subtitle">
+                    <span className="kpi-label">Average order for selected period</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="kpi-card neutral">
+                <div className="kpi-icon">
+                  <MdShoppingCart />
+                </div>
+                <div className="kpi-content">
+                  <div className="kpi-title">Pending Orders</div>
+                  <div className="kpi-value adash-clickable" onClick={() => navigate('/admin/orders?status=Pending')} title="View pending orders">{pendingOrdersCount}</div>
+                  <div className="kpi-subtitle">
+                    <span className="kpi-label">Orders awaiting action</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="kpi-card people">
+                <div className="kpi-icon">
+                  <MdPeople />
+                </div>
+                <div className="kpi-content">
+                  <div className="kpi-title">New Customers</div>
+                  <div className="kpi-value">{newCustomersCount}</div>
+                  <div className="kpi-subtitle">
+                    <span className="kpi-label">First orders in selected period</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div> */}
 
           {/* Controls Section (moved above transactions) */}
           <div className="dashboard-controls">
@@ -1819,6 +2028,22 @@ const AdminDashboard: React.FC = () => {
           title={infoModal.title}
           content={infoModal.content}
           onClose={() => setInfoModal(null)}
+        />
+      )}
+
+      {/* Admin Order Modal - opens instead of navigating to /admin/orders/:id */}
+      {modalOrderId && (
+        <AdminOrderModal
+          orderId={modalOrderId}
+          onClose={() => setModalOrderId(null)}
+          onUpdated={async () => { setModalOrderId(null); await load(); }}
+        />
+      )}
+      {restockFor && (
+        <RestockModal
+          product={restockFor}
+          onClose={() => setRestockFor(null)}
+          onRestocked={async () => { setRestockFor(null); await load(); }}
         />
       )}
     </div>

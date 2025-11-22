@@ -1,6 +1,7 @@
 import Order from '../models/order.model.js';
 import User from '../models/user.model.js';
 import Product from '../models/product.model.js';
+import RestockHistory from '../models/restock.model.js';
 import Collection from '../models/collection.model.js';
 import {AfterShip} from 'aftership';
 import dotenv from 'dotenv';
@@ -820,6 +821,101 @@ export const verifyUserID = async (req, res) => {
   }
   catch (err) {
     console.error('verifyUserID error', err);
+    return res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+};
+
+/**
+ * Restock product by adding quantity, record the restock history entry
+ * POST /api/admin/product/:id/restock
+ * body: { quantity: number, source?: string, note?: string, metadata?: object }
+ */
+export const restockProduct = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { quantity, source, note, metadata } = req.body || {};
+    if (typeof quantity !== 'number' || Number.isNaN(quantity) || quantity === 0) {
+      return res.status(400).json({ success: false, message: 'quantity must be a non-zero number' });
+    }
+    const product = await Product.findById(id);
+    if (!product) return res.status(404).json({ success: false, message: 'Product not found' });
+
+    const prev = typeof product.stock === 'number' ? product.stock : 0;
+    const newStock = prev + Number(quantity);
+    if (newStock < 0) return res.status(400).json({ success: false, message: 'Resulting stock cannot be negative' });
+
+    product.stock = newStock;
+    await product.save();
+
+    const entry = new RestockHistory({
+      productId: product._id,
+      adminId: req.user ? req.user._id : null,
+      quantity: Number(quantity),
+      previousStock: prev,
+      newStock: newStock,
+      source: source || null,
+      note: note || '',
+      metadata: (metadata && typeof metadata === 'object') ? metadata : undefined,
+    });
+    await entry.save();
+
+    return res.status(200).json({ success: true, message: 'Product restocked', product, restock: entry });
+  } catch (err) {
+    console.error('restockProduct error', err);
+    return res.status(500).json({ success: false, message: 'Internal server error', error: (err && err.message) || String(err) });
+  }
+};
+
+/**
+ * GET /api/admin/product/:id/restock-history
+ * Query: page, limit
+ */
+export const getProductRestockHistory = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const page = Math.max(1, parseInt(String(req.query.page || '1'), 10));
+    const limit = Math.min(200, Math.max(1, parseInt(String(req.query.limit || '20'), 10)));
+
+    const filter = { productId: id };
+    const total = await RestockHistory.countDocuments(filter);
+    const items = await RestockHistory.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .populate('adminId', 'firstname lastname email')
+      .lean();
+
+    return res.status(200).json({ success: true, total, page, limit, items });
+  } catch (err) {
+    console.error('getProductRestockHistory error', err);
+    return res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+};
+
+/**
+ * GET /api/admin/restock-history
+ * Global restock history listing with optional filters: productId, adminId
+ */
+export const getRestockHistory = async (req, res) => {
+  try {
+    const page = Math.max(1, parseInt(String(req.query.page || '1'), 10));
+    const limit = Math.min(200, Math.max(1, parseInt(String(req.query.limit || '20'), 10)));
+    const filter = {};
+    if (req.query.productId) filter.productId = req.query.productId;
+    if (req.query.adminId) filter.adminId = req.query.adminId;
+
+    const total = await RestockHistory.countDocuments(filter);
+    const items = await RestockHistory.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .populate('productId', 'name price')
+      .populate('adminId', 'firstname lastname email')
+      .lean();
+
+    return res.status(200).json({ success: true, total, page, limit, items });
+  } catch (err) {
+    console.error('getRestockHistory error', err);
     return res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };

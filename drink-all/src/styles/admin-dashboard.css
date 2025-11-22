@@ -31,6 +31,13 @@
   --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* Orders Summary Panel */
+.orders-summary .orders-summary-list { display:flex; flex-direction:column; gap:8px; }
+.orders-summary .orders-summary-item { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px dashed var(--gray-100); }
+.orders-summary .orders-summary-item:last-child { border-bottom:0; }
+.orders-summary .summary-label { color:var(--gray-700); font-weight:600; font-size:0.9rem; }
+.orders-summary .summary-item-right .linkish.small { font-size:0.9rem; padding:4px 8px; border-radius:6px; }
+
 /* Base Dashboard Layout */
 .admin-dashboard {
   min-height: 100vh;
@@ -364,8 +371,8 @@
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
   width: 100%;
 }
 
@@ -428,6 +435,70 @@
   background: var(--success-light);
   color: var(--success-color);
 }
+
+.kpi-card.info .kpi-icon { background: linear-gradient(135deg, #eaf6ff, #dbeefe); color: #0b69a3; }
+.kpi-card.secondary .kpi-icon { background: linear-gradient(135deg, #fff7ed, #ffedd5); color: var(--warning-color); }
+.kpi-card.neutral .kpi-icon { background: linear-gradient(135deg, #f3f4f6, #eef2ff); color: var(--gray-700); }
+.kpi-card.people .kpi-icon { background: linear-gradient(135deg, #f0fdf4, #dcfce7); color: var(--success-color); }
+
+/* Recent orders / Top customers list styles */
+.recent-orders-list, .customer-list { display:flex; flex-direction:column; gap:8px; }
+.recent-order-item, .customer-list > div { border-bottom: 1px dashed var(--gray-100); padding-bottom: 8px; }
+.recent-order-item:last-child, .customer-list > div:last-child { border-bottom: none; }
+
+.orders-summary .summary-item-right .linkish.small { background: var(--gray-50); border: 1px solid var(--gray-200); padding: 4px 8px; }
+
+/* Muted helper */
+.muted { color: var(--gray-500); font-size: 0.85rem; }
+
+/* KPI visual refinement */
+.kpi-card {
+  position: relative;
+  overflow: visible;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.6), rgba(255,255,255,0.35));
+  backdrop-filter: blur(6px) saturate(120%);
+  border: 1px solid rgba(255,255,255,0.35);
+  box-shadow: 0 8px 30px rgba(2,6,23,0.12), inset 0 -2px 6px rgba(255,255,255,0.45);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+.kpi-card:hover { transform: translateY(-6px); box-shadow: 0 18px 50px rgba(2,6,23,0.18); border-color: rgba(212,175,55,0.12); }
+.kpi-card .kpi-icon { width: 52px; height: 52px; border-radius: 12px; display:flex; align-items:center; justify-content:center; box-shadow: 0 6px 18px rgba(212,175,55,0.08); }
+.kpi-card.primary .kpi-icon { background: linear-gradient(135deg,#ffefc7,#f8e6b3); color:#7a4d1a; }
+.kpi-card.info .kpi-icon { box-shadow: 0 6px 18px rgba(11,105,163,0.06); }
+.kpi-card.secondary .kpi-icon { box-shadow: 0 6px 18px rgba(217,119,6,0.06); }
+.kpi-card.people .kpi-icon { box-shadow: 0 6px 18px rgba(5,150,105,0.06); }
+.kpi-card .kpi-value { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; }
+
+/* panel-card glass effect */
+.panel-card { border-radius: 14px; background: linear-gradient(180deg, rgba(255,255,255,0.56), rgba(255,255,255,0.3)); border: 1px solid rgba(255,255,255,0.5); box-shadow: 0 12px 36px rgba(2,6,23,0.12); backdrop-filter: blur(8px); }
+
+/* Orders summary — small luxe touches */
+.orders-summary .orders-summary-item { padding: 10px 0; display:flex; align-items:center; justify-content:space-between; }
+.orders-summary .summary-label { font-weight:700; letter-spacing:0.2px; }
+.orders-summary .orders-summary-item .linkish.small { color: var(--primary-color); border: none; background: linear-gradient(135deg, rgba(212,175,55,0.12), rgba(212,175,55,0.06)); transition: all 150ms ease; }
+.orders-summary .orders-summary-item .linkish.small:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(212,175,55,0.12); }
+
+/* Recent orders */
+.recent-orders-list { display:flex; flex-direction:column; gap:10px; }
+.recent-order-item { display:flex; justify-content:space-between; align-items:center; padding:10px; border-radius:10px; background: linear-gradient(180deg, rgba(255,255,255,0.4), rgba(255,255,255,0.18)); border: 1px solid rgba(255,255,255,0.45); transition: transform 150ms ease, box-shadow 150ms ease; }
+.recent-order-item:hover { transform: translateY(-4px); box-shadow: 0 14px 32px rgba(2,6,23,0.12); }
+.recent-order-main { min-width: 0; }
+.recent-order-title { font-weight: 700; font-size: 0.95rem; color: var(--gray-900); }
+.recent-order-sub { font-size: 0.9rem; color: var(--gray-500); }
+.recent-order-meta { text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+.details-btn { border-radius: 8px; padding: 6px 10px; background: linear-gradient(90deg,#fff7ec,#fff3d9); border: 1px solid rgba(212,175,55,0.2); color: #4a3b21; font-weight:600; }
+.details-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(212,175,55,0.08); }
+
+/* customers */
+.customer-list { display:flex; flex-direction:column; gap:10px; }
+.customer-item { display:flex; justify-content:space-between; align-items:center; padding:10px; border-radius:10px; background: linear-gradient(180deg, rgba(255,255,255,0.38), rgba(255,255,255,0.12)); border: 1px solid rgba(255,255,255,0.45); transition: transform 150ms ease, box-shadow 150ms ease; }
+.customer-item:hover { transform: translateY(-4px); box-shadow: 0 10px 26px rgba(0,0,0,0.08); }
+.customer-name { font-weight:700; }
+.customer-email { color: var(--gray-500); font-size: 0.9rem; }
+.customer-meta { text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+.customer-total { font-weight:700; }
+.customer-count { color: var(--gray-500); font-size:0.85rem; }
 
 .kpi-card.warning .kpi-icon {
   background: var(--warning-light);
@@ -673,7 +744,7 @@
 /* Main Content Grid */
 .main-content-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: 1.7fr 1fr;
   gap: 1.5rem;
   margin: 1.5rem 2rem;
   width: calc(100% - 4rem);
@@ -754,7 +825,7 @@
 }
 
 .chart-container {
-  min-height: 300px;
+  min-height: 320px;
   display: flex;
   align-items: center;
   justify-content: center;

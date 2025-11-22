@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import AdminOrderModal from './AdminOrderModal';
 import ShipModal from './ShipModal';
@@ -145,6 +146,7 @@ const AdminOrders: React.FC = () => {
     })();
   }, []);
 
+  const location = useLocation();
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [dateSort, setDateSort] = useState<'desc'|'asc'>('desc');
@@ -158,6 +160,21 @@ const AdminOrders: React.FC = () => {
     orders.forEach((o) => { if (o.status) s.add(o.status); });
     return ['All', ...Array.from(s)];
   }, [orders]);
+
+  // If a `status` query parameter is present, apply it as the status filter
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(location.search);
+      const statusParam = params.get('status');
+      if (statusParam) {
+        // Use decoded status, default to 'All' when empty
+        setStatusFilter(statusParam || 'All');
+        setPage(1);
+      }
+    } catch (err) {
+      // ignore
+    }
+  }, [location.search]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
