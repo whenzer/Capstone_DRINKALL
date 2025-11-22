@@ -103,6 +103,9 @@ export const checkout = async (req, res) => {
         if (!user.idcard) {
             return res.status(400).json({ success: false, message: "Please upload a valid ID in your profile to proceed with the order." });
         }
+        if (!user.idVerified) {
+            return res.status(400).json({ success: false, message: "Your ID is pending verification. Please wait until your ID is verified to proceed with the order." });
+        }
 
         for (const selected of req.body.selectedItems) {
             const cartItem = user.cart.find(ci => ci._id.toString() === selected.cartId);
