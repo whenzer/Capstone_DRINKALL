@@ -54,7 +54,28 @@ export const userRegister = async (req, res) => {
             return res.status(400).json({ success: false, message: "User already exists" });
         }
 
+        // Require ID during registration
+        const idCard = user.idCard || user.idcard || req.body.idCard;
+        if (!idCard) {
+            return res.status(400).json({ success: false, message: "ID card is required for registration" });
+        }
+
         // Hash password
+        // Upload ID Card to Cloudinary and record the secure URL
+        try {
+            const uploadResult = await cloudinary.uploader.upload(idCard, {
+                folder: 'drinkall/idcards',
+                use_filename: true,
+                unique_filename: false,
+                resource_type: 'image'
+            });
+            user.idcard = uploadResult.secure_url;
+            user.idVerified = false;
+        } catch (err) {
+            console.error('Error uploading ID during registration:', err?.message || err);
+            return res.status(500).json({ success: false, message: 'Failed to upload ID. Please try again.' });
+        }
+
         const hashedPassword = await bcrypt.hash(user.password, 10);
         user.password = hashedPassword;
 

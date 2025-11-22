@@ -44,6 +44,11 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   const [regDob, setRegDob] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
+  const [regIdFile, setRegIdFile] = useState<File | null>(null);
+  const [regIdBase64, setRegIdBase64] = useState<string | null>(null);
+  const [regIdPreview, setRegIdPreview] = useState<string | null>(null);
+  const [regIdError, setRegIdError] = useState<string | null>(null);
+  const [isRegDragOver, setIsRegDragOver] = useState(false);
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [showRegConfirm, setShowRegConfirm] = useState(false);
   const [regErrors, setRegErrors] = useState<{ email?: string; contact?: string; firstName?: string; lastName?: string; dob?: string; password?: string; confirmPassword?: string; terms?: string; form?: string }>({});
@@ -668,8 +673,70 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
 
     if (!regTermsAccepted) newErrors.terms = 'You must accept the Terms & Conditions to register.';
 
+    // Require ID upload during registration
+    if (!regIdBase64) newErrors.form = 'Valid ID is required to register. Please upload a valid image.';
+
     setRegErrors(newErrors);
     return Object.keys(newErrors).length === 0;
+  };
+
+  const onRegIdChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setRegIdError(null);
+    const file = e.target.files?.[0] ?? null;
+    setRegIdFile(file);
+    setRegIdBase64(null);
+    setRegIdPreview(null);
+
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setRegIdError('Please upload an image file for your ID.');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setRegIdError('ID file must be smaller than 5MB.');
+      return;
+    }
+
+    // Convert to base64 for inclusion in registration payload
+    const reader = new FileReader();
+    reader.onload = () => {
+      const base64 = reader.result as string;
+      setRegIdBase64(base64);
+      setRegIdPreview(base64);
+    };
+    reader.onerror = () => setRegIdError('Failed to read ID file. Please try again.');
+    reader.readAsDataURL(file);
+  };
+
+  const onRegIdDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsRegDragOver(false);
+    const file = (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) || null;
+    if (!file) return;
+    // emulate the same path as onRegIdChange
+    const fakeEvent = { target: { files: [file] } } as unknown as React.ChangeEvent<HTMLInputElement>;
+    onRegIdChange(fakeEvent);
+  };
+
+  const onRegDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsRegDragOver(true);
+  };
+
+  const onRegDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsRegDragOver(false);
+  };
+
+  const removeRegId = () => {
+    setRegIdFile(null);
+    setRegIdBase64(null);
+    setRegIdPreview(null);
+    setRegIdError(null);
+    // Reset native input value if present
+    try { const el = document.getElementById('reg-id') as HTMLInputElement; if (el) el.value = ''; } catch {}
   };
 
   const onRegisterSubmit = async (e: React.FormEvent) => {
@@ -685,6 +752,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
         middlename: regMiddleName || undefined,
         lastname: regLastName,
         dateofbirth: regDob,
+        idCard: regIdBase64 || undefined,
       });
 
       const response = await fetch(`${API_BASE_URL}/api/user/register`, {
@@ -830,7 +898,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
                         <span className="user-menu-icon">
                           <FiUpload size={16} />
                         </span>
-                        <span>{isUploadingId ? 'Uploading...' : 'Upload ID'}</span>
+                        <span>{isUploadingId ? 'Uploading...' : 'Re-Upload ID'}</span>
                       </button>
                       {isAdmin && (
                         <a className="menu-item" role="menuitem" href="/admin">
@@ -1409,6 +1477,45 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
                 </button>
               </div>
               {regErrors.confirmPassword && (<div id="reg-confirm-error" className="error-text">{regErrors.confirmPassword}</div>)}
+            </div>
+
+            {/* ID upload (required) */}
+            <div className="form-group">
+              <label htmlFor="reg-id">Upload Valid ID (1 to 3 business days to verify)</label>
+              <div
+                className={`id-dropzone ${isRegDragOver ? 'drag-over' : ''} ${regIdError ? 'has-error' : ''}`}
+                onDragOver={onRegDragOver}
+                onDragLeave={onRegDragLeave}
+                onDrop={onRegIdDrop}
+                onClick={() => { const el = document.getElementById('reg-id') as HTMLInputElement; el?.click(); }}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const el = document.getElementById('reg-id') as HTMLInputElement; el?.click(); } }}
+                aria-describedby={regIdError ? 'reg-id-error' : undefined}
+              >
+                {!regIdPreview ? (
+                  <div className="id-dropzone-inner">
+                    <div className="id-drop-icon"><FiUpload size={28} /></div>
+                    <div className="id-drop-text">
+                      <strong>Drag & drop your valid ID</strong>
+                      <div className="id-drop-sub">or click to browse — JPG, PNG &lt; 5MB</div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="id-preview">
+                    <img src={regIdPreview} alt="Uploaded ID preview" className="id-preview-image" />
+                    <div className="id-preview-actions">
+                      <button type="button" className="button-ghost" onClick={() => { const el = document.getElementById('reg-id') as HTMLInputElement; el?.click(); }} aria-label="Replace ID">Replace</button>
+                      <button type="button" className="button-danger" onClick={removeRegId} aria-label="Remove ID">Remove</button>
+                    </div>
+                  </div>
+                )}
+
+                {/* invisible native file input used for accessibility and selection */}
+                <input id="reg-id" type="file" accept="image/*" onChange={onRegIdChange} style={{ display: 'none' }} />
+              </div>
+
+              {regIdError && (<div id="reg-id-error" className="error-text">{regIdError}</div>)}
             </div>
 
             {/* Terms & Conditions Acceptance */}

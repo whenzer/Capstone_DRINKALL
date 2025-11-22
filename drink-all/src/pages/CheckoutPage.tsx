@@ -1157,7 +1157,7 @@ const CheckoutPage: React.FC = () => {
                             disabled={isUploadingId}
                           >
                             <FiUpload size={16} />
-                            <span>{isUploadingId ? 'Uploading...' : 'Upload ID'}</span>
+                            <span>{isUploadingId ? 'Uploading...' : 'Re-Upload ID'}</span>
                           </button>
                         )}
                       </div>

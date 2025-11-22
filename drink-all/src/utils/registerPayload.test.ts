@@ -17,6 +17,19 @@ describe('buildRegistrationPayload', () => {
     expect(payload.middlename).toBeUndefined();
   })
 
+  it('includes idCard when provided', () => {
+    const payload = buildRegistrationPayload({
+      email: 'a@b.com',
+      password: 'password123',
+      firstname: 'John',
+      lastname: 'Doe',
+      dateofbirth: '1990-01-01',
+      idCard: 'data:image/png;base64,AAAA'
+    } as any);
+
+    expect(payload.idCard).toBe('data:image/png;base64,AAAA');
+  })
+
   it('uses provided contact when present', () => {
     const payload = buildRegistrationPayload({
       email: 'a@b.com',

@@ -6,6 +6,8 @@ interface RegistrationArgs {
   middlename?: string | undefined;
   lastname: string;
   dateofbirth: string;
+  /** Optional Base64-encoded ID image string (data URL) */
+  idCard?: string | null;
 }
 
 export function buildRegistrationPayload(args: RegistrationArgs) {
@@ -17,6 +19,7 @@ export function buildRegistrationPayload(args: RegistrationArgs) {
     middlename: args.middlename || undefined,
     lastname: args.lastname,
     dateofbirth: args.dateofbirth,
+    ...(args.idCard ? { idCard: args.idCard } : {}),
   } as const;
 }
 
