@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
-import { FiUser, FiMenu } from 'react-icons/fi';
+import { FiUser, FiMenu, FiUserCheck } from 'react-icons/fi';
 import { IoIosArrowBack, IoIosClose } from 'react-icons/io';
 import { MdDashboard } from 'react-icons/md';
 import { FaTicketAlt } from 'react-icons/fa';
@@ -222,6 +222,12 @@ const GlobalHeaderAdmin: React.FC<GlobalHeaderAdminProps> = ({ user, onMenuToggl
       to: '/admin/raffles',
       icon: <FaTicketAlt size={18} />,
       label: 'Raffles',
+      end: false
+    }
+    ,{
+      to: '/admin/id-verifications',
+      icon: <FiUserCheck size={18} />,
+      label: 'ID Verifications',
       end: false
     }
   ];

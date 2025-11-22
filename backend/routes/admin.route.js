@@ -1,5 +1,5 @@
 import express from 'express';
-import { verifyUserID, adminController, getAllOrders, updateProduct, getOrderById, deleteProduct, markOrderAsProcessing, stripeSalesStatistics, reEvaluateOrders, removeBackground, setProductFeatured, getFeaturedProducts, getAllProductsAdmin, setFeaturedOrder, getSiteConfig, updateSiteConfig, uploadLandingBg, restockProduct, getProductRestockHistory, getRestockHistory } from '../controllers/admin.controller.js';
+import { getUsersForVerification, verifyUserID, rejectUserID, adminController, getAllOrders, updateProduct, getOrderById, deleteProduct, markOrderAsProcessing, stripeSalesStatistics, reEvaluateOrders, removeBackground, setProductFeatured, getFeaturedProducts, getAllProductsAdmin, setFeaturedOrder, getSiteConfig, updateSiteConfig, uploadLandingBg, restockProduct, getProductRestockHistory, getRestockHistory } from '../controllers/admin.controller.js';
 import { createProduct } from '../controllers/product.controller.js';
 import authenticateAdmin from '../middleware/auth.admin.js';
 import { shipOrder } from '../controllers/admin.controller.js';
@@ -21,6 +21,8 @@ router.post('/order/:id/ship', shipOrder);
 router.post('/product/:id/restock', restockProduct);
 router.get('/product/:id/restock-history', getProductRestockHistory);
 router.get('/restock-history', getRestockHistory);
+// list users awaiting ID verification (uploaded idcard but not verified)
+router.get('/users/id-verifications', getUsersForVerification);
 router.get('/orders', getAllOrders);
 router.get('/order/:id', getOrderById);
 router.post('/order/:id/process', markOrderAsProcessing);
@@ -44,5 +46,6 @@ router.get('/raffles', getRaffles);
 router.post('/raffle/:id/draw-winners', drawWinners);
 router.put('/raffle/:id/edit', editRaffle);
 router.post('/verify-user-id/:userId', verifyUserID);
+router.post('/reject-user-id/:userId', rejectUserID);
 
 export default router;

@@ -1106,7 +1106,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
                 </a>
                 <button className="mobile-menu-item" onClick={() => { triggerFileInput(); setNavOpen(false); }} disabled={isUploadingId}>
                   <FiUpload size={16} />
-                  <span>{isUploadingId ? 'Uploading...' : 'Upload ID'}</span>
+                  <span>{isUploadingId ? 'Uploading...' : 'Re-Upload ID'}</span>
                 </button>
                 {isAdmin && (
                   <a className="mobile-menu-item" href="/admin" onClick={() => setNavOpen(false)}>

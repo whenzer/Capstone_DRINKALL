@@ -1,5 +1,6 @@
 import Order from '../models/order.model.js';
 import User from '../models/user.model.js';
+import AdminAudit from '../models/adminAudit.model.js';
 import Product from '../models/product.model.js';
 import RestockHistory from '../models/restock.model.js';
 import Collection from '../models/collection.model.js';
@@ -816,7 +817,31 @@ export const verifyUserID = async (req, res) => {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
     user.idVerified = true;
+    // clear any previous rejection marks
+    user.idRejected = false;
+    user.idRejectedReason = '';
+    user.idRejectedAt = undefined;
     await user.save();
+
+    // Create audit log
+    try {
+      await AdminAudit.create({ adminId: req.user?._id || null, userId: user._id, action: 'verify_user_id', payload: { userEmail: user.email } });
+    } catch (e) {
+      console.warn('Failed to write audit entry for verifyUserID', e?.message || e);
+    }
+
+    // Send notification email to user
+    try {
+      await transporter.sendMail({
+        from: "DRINKALL - Account Verification <no-reply@drinkall.vercel.app>",
+        to: user.email,
+        subject: 'Your ID has been verified ✅',
+        html: `<p>Hi —</p><p>Your uploaded ID has been reviewed and verified by our team. You can now proceed with purchases requiring ID verification.</p><p>— DrinkALL</p>`
+      });
+    } catch (e) {
+      console.warn('Failed to send id verification email', e?.message || e);
+    }
+
     return res.status(200).json({ success: true, user });
   }
   catch (err) {
@@ -916,6 +941,88 @@ export const getRestockHistory = async (req, res) => {
     return res.status(200).json({ success: true, total, page, limit, items });
   } catch (err) {
     console.error('getRestockHistory error', err);
+    return res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+};
+
+/**
+ * GET /api/admin/users/id-verifications
+ * List users who uploaded an ID card but are not yet verified
+ * Query params: page, limit, q (search by name/email/contact)
+ */
+export const getUsersForVerification = async (req, res) => {
+  try {
+    const page = Math.max(1, parseInt(String(req.query.page || '1'), 10));
+    const limit = Math.min(200, Math.max(1, parseInt(String(req.query.limit || '20'), 10)));
+    const q = (req.query.q || '').toString().trim();
+
+    const filter = { idcard: { $exists: true, $ne: null }, idVerified: false, idRejected: false };
+    if (q.length) {
+      const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      filter.$or = [
+        { email: re },
+        { firstname: re },
+        { lastname: re },
+        { contact: re }
+      ];
+    }
+
+    const total = await User.countDocuments(filter);
+    const items = await User.find(filter)
+      .select('firstname middlename lastname email contact idcard idVerified createdAt')
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean();
+
+    return res.status(200).json({ success: true, total, page, limit, items });
+  } catch (err) {
+    console.error('getUsersForVerification error', err);
+    return res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+};
+
+export const rejectUserID = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { reason = '', clearId = false } = req.body || {};
+    const user = await User.findById(userId).select('_id email firstname middlename lastname idcard idVerified idRejected');
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    user.idVerified = false;
+    user.idRejected = true;
+    user.idRejectedReason = String(reason || '');
+    user.idRejectedAt = new Date();
+    if (clearId) user.idcard = null;
+    await user.save();
+
+    // audit
+    try {
+      await AdminAudit.create({ adminId: req.user?._id || null, userId: user._id, action: 'reject_user_id', reason: String(reason || ''), payload: { clearedId: !!clearId } });
+    } catch (e) {
+      console.warn('Failed to write audit entry for rejectUserID', e?.message || e);
+    }
+
+    // notify user
+    try {
+      const fullName = `${user.firstname || ''} ${user.middlename || ''} ${user.lastname || ''}`.trim();
+      await transporter.sendMail({
+        from: "DRINKALL - ID Verification <no-reply@drinkall.vercel.app>",
+        to: user.email,
+        subject: 'Your uploaded ID was not accepted',
+        html: `<p>Hi ${fullName || ''},</p>
+               <p>We reviewed your uploaded ID and were unable to verify it. ${reason ? `<strong>Reason:</strong> ${String(reason)}` : ''}</p>
+               <p>Please upload a clearer copy of a government-issued ID (photo of full card) and try again. You can re-upload via your profile page.</p>
+               <p>If you need help, reply to this email.</p>
+               <p>— DrinkALL</p>`
+      });
+    } catch (e) {
+      console.warn('Failed to send id rejection email', e?.message || e);
+    }
+
+    return res.status(200).json({ success: true, user });
+  } catch (err) {
+    console.error('rejectUserID error', err);
     return res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };

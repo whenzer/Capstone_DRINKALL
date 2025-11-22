@@ -34,6 +34,7 @@ export const uploadIDCard = async (req, res) => {
 
         user.idcard = uploadResult.secure_url;
         user.idVerified = false; // Reset verification status on new upload
+        user.idRejected = false;
         await user.save();
         res.status(200).json({ success: true, message: "ID Card uploaded successfully", data: user.idcard });
     } catch (error) {

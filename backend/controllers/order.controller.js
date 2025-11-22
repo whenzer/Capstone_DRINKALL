@@ -98,7 +98,7 @@ function calculateShippingFee(totalWeightInGrams, region) {
 
 export const checkout = async (req, res) => {
     try {
-    const user = await User.findById(req.user._id, 'cart age orders idcard').populate('cart.item', 'name price measurement image meta.category');
+    const user = await User.findById(req.user._id, 'cart age orders idcard idVerified').populate('cart.item', 'name price measurement image meta.category');
         // check stock availability
         if (!user.idcard) {
             return res.status(400).json({ success: false, message: "Please upload a valid ID in your profile to proceed with the order." });

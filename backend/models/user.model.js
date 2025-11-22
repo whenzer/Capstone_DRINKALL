@@ -32,6 +32,17 @@ const userSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
+    idRejected: {
+        type: Boolean,
+        default: false
+    },
+    idRejectedReason: {
+        type: String,
+        default: ''
+    },
+    idRejectedAt: {
+        type: Date
+    },
     contact: {
         type: String,
         required: true

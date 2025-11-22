@@ -9,6 +9,7 @@ import AdminProducts from './AdminProducts';
 import AdminCollections from './AdminCollections';
 import AdminRaffles from './AdminRaffles';
 import AdminLanding from './AdminLanding';
+import AdminIdVerification from './AdminIdVerification';
 import '../styles/admin.css';
 import './GlobalHeaderAdmin.css';
 
@@ -50,6 +51,7 @@ const AdminLayout: React.FC = () => {
                 <Route path="collections" element={<AdminCollections />} />
                 <Route path="collections/:id" element={<AdminCollections />} />
                 <Route path="raffles" element={<AdminRaffles />} />
+                <Route path="id-verifications" element={<AdminIdVerification />} />
                 <Route path="landing" element={<AdminLanding />} />
               </Routes>
             </main>
