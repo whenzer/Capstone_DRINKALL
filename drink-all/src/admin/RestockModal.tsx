@@ -22,9 +22,9 @@ const RestockModal: React.FC<Props> = ({ product, onClose, onRestocked }) => {
     setHistory([]);
     setPage(1);
     setTotal(null);
+    setLimit(20);
     fetchHistory({ pageToLoad: 1, append: false });
   }, [product?._id, limit]);
- setLimit();
   const fetchHistory = async (opts?: { pageToLoad?: number; append?: boolean }) => {
     const pageToLoad = opts?.pageToLoad || 1;
     const append = Boolean(opts?.append);
