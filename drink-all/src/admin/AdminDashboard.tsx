@@ -14,7 +14,6 @@ import {
   MdShoppingCart, 
   MdAttachMoney,
   MdFilterList,
-  MdPeople,
   MdWarning,
   MdBarChart,
   MdInventory,
@@ -241,29 +240,29 @@ const AdminDashboard: React.FC = () => {
     return map;
   }, [orders]);
 
-  // Additional KPI values
-  const avgOrderValue = useMemo(() => {
-    const total = (stats?.totalSales || 0) + (codTotal || 0);
-    const ordersCount = (stats?.totalOrders || 0) + (codOrdersCount || 0);
-    return ordersCount > 0 ? (total / ordersCount) : 0;
-  }, [stats, codTotal, codOrdersCount]);
+  // // Additional KPI values
+  // const avgOrderValue = useMemo(() => {
+  //   const total = (stats?.totalSales || 0) + (codTotal || 0);
+  //   const ordersCount = (stats?.totalOrders || 0) + (codOrdersCount || 0);
+  //   return ordersCount > 0 ? (total / ordersCount) : 0;
+  // }, [stats, codTotal, codOrdersCount]);
 
-  const pendingOrdersCount = useMemo(() => orders.filter(o => String((o.status || '')).toLowerCase() === 'pending').length, [orders]);
+  // const pendingOrdersCount = useMemo(() => orders.filter(o => String((o.status || '')).toLowerCase() === 'pending').length, [orders]);
 
   // New customers in selected period (approx): users whose earliest order is >= startDate
-  const newCustomersCount = useMemo(() => {
-    try {
-      const byUser: Record<string, string> = {};
-      orders.forEach(o => {
-        const uid = (o.user && (o.user._id || o.user.id)) || o.user || o._id;
-        const when = o.createdAt || o.updatedAt || o.lastUpdate || o.created_at || null;
-        if (!uid) return;
-        if (!byUser[uid] || new Date(when) < new Date(byUser[uid])) byUser[uid] = when;
-      });
-      const sd = new Date(startDate);
-      return Object.values(byUser).filter(d => d && new Date(d) >= sd).length;
-    } catch { return 0; }
-  }, [orders, startDate]);
+  // const newCustomersCount = useMemo(() => {
+  //   try {
+  //     const byUser: Record<string, string> = {};
+  //     orders.forEach(o => {
+  //       const uid = (o.user && (o.user._id || o.user.id)) || o.user || o._id;
+  //       const when = o.createdAt || o.updatedAt || o.lastUpdate || o.created_at || null;
+  //       if (!uid) return;
+  //       if (!byUser[uid] || new Date(when) < new Date(byUser[uid])) byUser[uid] = when;
+  //     });
+  //     const sd = new Date(startDate);
+  //     return Object.values(byUser).filter(d => d && new Date(d) >= sd).length;
+  //   } catch { return 0; }
+  // }, [orders, startDate]);
 
   // Top customers by spend (aggregate ordered totalAmount within date range)
   const topCustomers = useMemo(() => {
