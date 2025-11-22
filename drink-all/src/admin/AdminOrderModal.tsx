@@ -30,7 +30,29 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
   // Copy feedback state
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
+  // Helper function to format shipping address (handles both old string and new object formats)
+  const formatShippingAddress = (address: any): string => {
+    if (!address) return '';
+    if (typeof address === 'string') return address;
+    // New object format
+    const parts = [
+      address.street,
+      address.city,
+      address.province,
+      address.zipcode,
+      address.country
+    ].filter(Boolean);
+    return parts.join(', ');
+  };
+
   useEffect(() => { load(); }, [orderId]);
+
+  // prefer user profile shipping address when available (legacy top-level address may exist)
+  const getProfileAddress = (u: any) => {
+    if (!u) return '';
+    if (Array.isArray(u.shippingAddresses) && u.shippingAddresses.length) return formatShippingAddress(u.shippingAddresses[0]);
+    return u.address || '';
+  };
 
   const load = async () => {
     setLoading(true); setError(null);
@@ -306,28 +328,6 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
                         </div>
                       </div>
 
-                      <div className="aom-info-item aom-info-item-full">
-                        <label className="aom-info-label">Customer Address</label>
-                        <div className="aom-info-value-container">
-                          <div 
-                            className="aom-info-value aom-info-value-multiline aom-clickable" 
-                            title={order.user?.address}
-                            onClick={() => setInfoModal({ 
-                              title: 'Customer Address', 
-                              content: order.user?.address || 'Not provided' 
-                            })}
-                          >
-                            {order.user?.address || '—'}
-                          </div>
-                          <button 
-                            className="aom-copy-btn-inline"
-                            onClick={() => copyToClipboard(order.user?.address || '', 'customerAddress')}
-                          >
-                            {copiedField === 'customerAddress' ? <FiCheck size={14} /> : <FiCopy size={14} />}
-                          </button>
-                        </div>
-                      </div>
-
                       {order.user?.idcard && (
                         <div className="aom-info-item aom-info-item-full">
                           <label className="aom-info-label">ID Card</label>
@@ -376,17 +376,17 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
                         <div className="aom-info-value-container">
                           <div 
                             className="aom-info-value aom-info-value-multiline aom-clickable" 
-                            title={order.shippingAddress}
+                            title={formatShippingAddress(order.shippingAddress)}
                             onClick={() => setInfoModal({ 
                               title: 'Shipping Address', 
-                              content: order.shippingAddress || 'Not provided' 
+                              content: formatShippingAddress(order.shippingAddress) || 'Not provided' 
                             })}
                           >
-                            {order.shippingAddress || '—'}
+                            {formatShippingAddress(order.shippingAddress) || '—'}
                           </div>
                           <button 
                             className="aom-copy-btn-inline"
-                            onClick={() => copyToClipboard(order.shippingAddress || '', 'shippingAddress')}
+                            onClick={() => copyToClipboard(formatShippingAddress(order.shippingAddress) || '', 'shippingAddress')}
                           >
                             {copiedField === 'shippingAddress' ? <FiCheck size={14} /> : <FiCopy size={14} />}
                           </button>

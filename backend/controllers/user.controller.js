@@ -41,7 +41,10 @@ export const uploadIDCard = async (req, res) => {
 }
 
 export const userRegister = async (req, res) => {
-    const user = req.body;
+    // Only accept and sanitize the registration fields we want to store at signup.
+    // We intentionally ignore any `address` field here — shipping addresses are saved separately via the shipping-address endpoints.
+    const user = { ...req.body };
+    if (user.address !== undefined) delete user.address;
     
     try {
         const existingUser = await User.find({ email: user.email });
@@ -282,5 +285,94 @@ export const resetPassword = async (req, res) => {
     } catch (error) {
         console.error("Error in Reset Password: ", error.message);
         res.status(500).json({ success: false, message: error.message });
+    }
+}
+
+// Shipping addresses management for authenticated users
+export const getShippingAddresses = async (req, res) => {
+    try {
+        const user = await User.findById(req.user._id, 'shippingAddresses');
+        if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+        res.status(200).json({ success: true, shippingAddresses: user.shippingAddresses || [] });
+    } catch (err) {
+        console.error('Error fetching shipping addresses:', err);
+        res.status(500).json({ success: false, message: 'Internal server error' });
+    }
+}
+
+export const addShippingAddress = async (req, res) => {
+    try {
+        const body = req.body;
+        const required = ['street','city','province','zipcode'];
+        for (const r of required) if (!body[r]) return res.status(400).json({ success: false, message: `${r} is required` });
+
+        const user = await User.findById(req.user._id);
+        if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+        const addr = {
+            label: (body.label && String(body.label).trim()) || `${body.city} ${body.province}`,
+            street: body.street,
+            city: body.city,
+            province: body.province,
+            region: body.region || 'Luzon',
+            zipcode: body.zipcode,
+            country: body.country || 'Philippines',
+            latitude: body.latitude,
+            longitude: body.longitude
+        };
+
+        user.shippingAddresses = user.shippingAddresses || [];
+        user.shippingAddresses.push(addr);
+        await user.save();
+
+        res.status(201).json({ success: true, shippingAddress: user.shippingAddresses[user.shippingAddresses.length - 1] });
+    } catch (err) {
+        console.error('Error adding shipping address:', err);
+        res.status(500).json({ success: false, message: 'Internal server error' });
+    }
+}
+
+export const updateShippingAddress = async (req, res) => {
+    try {
+        const { addressId } = req.params;
+        const body = req.body;
+        if (!addressId) return res.status(400).json({ success: false, message: 'addressId is required' });
+
+        const user = await User.findById(req.user._id);
+        if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+        const addr = user.shippingAddresses.id(addressId);
+        if (!addr) return res.status(404).json({ success: false, message: 'Address not found' });
+
+        // update fields
+        ['label','street','city','province','region','zipcode','country','latitude','longitude'].forEach(k => {
+            if (body[k] !== undefined) addr[k] = body[k];
+        });
+        await user.save();
+        res.status(200).json({ success: true, shippingAddress: addr });
+    } catch (err) {
+        console.error('Error updating shipping address:', err);
+        res.status(500).json({ success: false, message: 'Internal server error' });
+    }
+}
+
+export const deleteShippingAddress = async (req, res) => {
+    try {
+        const { addressId } = req.params;
+        if (!addressId) return res.status(400).json({ success: false, message: 'addressId is required' });
+
+        const user = await User.findById(req.user._id);
+        if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+        const addr = user.shippingAddresses.id(addressId);
+        if (!addr) return res.status(404).json({ success: false, message: 'Address not found' });
+
+        addr.remove();
+        await user.save();
+
+        res.status(200).json({ success: true, message: 'Address removed' });
+    } catch (err) {
+        console.error('Error deleting shipping address:', err);
+        res.status(500).json({ success: false, message: 'Internal server error' });
     }
 }

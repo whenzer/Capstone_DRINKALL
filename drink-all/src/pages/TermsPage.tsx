@@ -91,7 +91,7 @@ const TermsPage: React.FC = () => {
               <li>Full legal name (first, middle, last)</li>
               <li>Valid email address</li>
               <li>Contact phone number</li>
-              <li>Complete delivery address</li>
+              <li>Delivery address (you can add or save shipping addresses during checkout)</li>
               <li>Date of birth</li>
               <li>Valid government-issued ID (for alcohol purchases)</li>
             </ul>
@@ -295,7 +295,7 @@ const TermsPage: React.FC = () => {
             </p>
             <h4>Data We Collect:</h4>
             <ul>
-              <li>Personal identification information (name, email, phone, address, date of birth)</li>
+              <li>Personal identification information (name, email, phone, date of birth). Delivery addresses are collected during checkout or via saved shipping addresses.</li>
               <li>Government-issued ID for age verification</li>
               <li>Order and payment information</li>
               <li>Delivery tracking and communication records</li>

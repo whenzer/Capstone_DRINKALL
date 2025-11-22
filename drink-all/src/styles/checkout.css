@@ -342,6 +342,56 @@
   box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.1);
 }
 
+/* Autocomplete dropdown for address suggestions */
+.autocomplete-list {
+  position: absolute;
+  z-index: 90;
+  left: 0;
+  right: 0;
+  margin-top: 8px;
+  background: linear-gradient(180deg, #ffffff, #fbfdff);
+  border: 1px solid rgba(11,18,32,0.06);
+  border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(2,6,23,0.12);
+  overflow: hidden;
+  max-height: 320px;
+  display: flex;
+  flex-direction: column;
+}
+
+.autocomplete-item {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(11,18,32,0.03);
+  transition: background 0.12s ease, transform 0.08s ease;
+}
+
+.autocomplete-item:last-child { border-bottom: none; }
+
+.autocomplete-item:hover,
+.autocomplete-item.active {
+  background: linear-gradient(90deg, rgba(212,175,55,0.05), rgba(255,255,255,0.9));
+  transform: translateX(3px);
+}
+
+.autocomplete-primary {
+  font-size: 0.95rem;
+  color: var(--text-dark);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.autocomplete-meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+
 .textarea {
   resize: vertical;
   min-height: 80px;
@@ -352,6 +402,83 @@
   gap: 16px;
   flex-wrap: wrap;
 }
+
+/* Segmented control (used for address mode) */
+.segmented-control {
+  display: inline-flex;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(11,18,32,0.03), rgba(11,18,32,0.02));
+  padding: 6px;
+  gap: 6px;
+  border: 1px solid rgba(11,18,32,0.05);
+  align-items: center;
+}
+
+.segmented-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 8px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  color: var(--text-mid);
+  font-weight: 700;
+  transition: var(--transition);
+}
+
+.segmented-btn:hover {
+  transform: translateY(-2px);
+}
+
+.segmented-btn:focus-visible {
+  outline: 2px solid rgba(212,175,55,0.35);
+  outline-offset: 2px;
+}
+
+.segmented-btn.active {
+  background: linear-gradient(135deg, rgba(212,175,55,0.14), rgba(212,175,55,0.06));
+  color: var(--primary-color);
+  box-shadow: 0 6px 18px rgba(212,175,55,0.12);
+}
+
+/* Switch toggle for saving address */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.switch-control {
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(11,18,32,0.06), rgba(11,18,32,0.04));
+  border: 1px solid var(--border-color);
+  position: relative;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.switch-control .knob {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+  top: 3px;
+  left: 3px;
+  box-shadow: 0 2px 8px rgba(2,6,23,0.12);
+  transition: var(--transition);
+}
+
+.switch-control.on {
+  background: linear-gradient(90deg, var(--accent), var(--accent-light));
+  border-color: rgba(212,175,55,0.3);
+}
+
+.switch-control.on .knob { left: 25px; }
+
+.switch-label { font-weight: 600; color: var(--text-dark); }
 
 .radio-option {
   display: inline-flex;
@@ -413,6 +540,78 @@
 .form-error {
   color: var(--error-color);
   font-size: 0.9rem;
+}
+
+/* Saved addresses list (polished card style) */
+.saved-addresses-list {
+  margin: 6px 0 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.saved-address-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: linear-gradient(135deg, #ffffff, #fbfcfd);
+  transition: var(--transition);
+  cursor: pointer;
+}
+
+.saved-address-row:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(2,6,23,0.08), 0 2px 8px rgba(212,175,55,0.06);
+  border-color: rgba(212,175,55,0.2);
+}
+
+.saved-address-row:focus-within {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 28px rgba(212,175,55,0.14);
+  border-color: var(--accent);
+}
+
+.saved-address-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.saved-address-line { color: var(--text-muted); font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Visual indicator for selected saved address */
+.saved-address-row.selected {
+  border-color: var(--accent);
+  box-shadow: 0 10px 30px rgba(212,175,55,0.16);
+  background: linear-gradient(90deg, rgba(212,175,55,0.05), rgba(255,255,255,0.8));
+}
+
+.saved-address-row input[type="radio"] {
+  /* visually hidden but still focusable & accessible */
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+}
+
+.saved-address-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: rgba(11,18,32,0.04); color: var(--text-mid); font-weight: 600; font-size: 0.85rem; }
+
+.muted { color: var(--text-muted); font-style: italic; }
+
+.checkbox-inline { display: flex; gap: 10px; align-items: center; font-weight: 600; color: var(--text-dark); }
+.checkbox-inline input[type="checkbox"] { width: 18px; height: 18px; border-radius: 6px; border: 1px solid var(--border-color); background: #fff; box-shadow: 0 1px 3px rgba(2,6,23,0.06); }
+
+@media (max-width: 640px) {
+  .saved-addresses-list { grid-auto-flow: row; }
+  .saved-address-row { padding: 10px; }
+  .saved-address-label strong { font-size: 0.95rem; }
+  .segmented-control { width: 100%; justify-content: stretch; }
+  .segmented-btn { flex: 1 1 auto; text-align: center; }
 }
 
 /* ========================================

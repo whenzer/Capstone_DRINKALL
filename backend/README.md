@@ -216,6 +216,18 @@ backend/
     ├── blog.route.js         # /api/blog/* (blog management)
     ├── protected.route.js    # /protected/* (authenticated users)
     └── landing.route.js      # /landing/* (public homepage data)
+
+  ### Legacy address migration
+
+  The system previously stored a single freeform `address` string on the `User` model at account creation. The app now uses a structured `shippingAddresses` array (objects with street/city/province/zipcode/country/lat/lon) and no longer accepts or stores a top-level `address` field during registration.
+
+  A migration helper script is provided to migrate legacy top-level addresses into `shippingAddresses` for existing users who don't already have saved addresses:
+
+  - File: `backend/scripts/migrate_legacy_addresses.js`
+  - Usage (DRY-RUN): `node scripts/migrate_legacy_addresses.js`
+  - Usage (commit): `node scripts/migrate_legacy_addresses.js --commit`
+
+  Always back up your database before running the migration with `--commit`.
 ```
 
 ### Application Flow
@@ -255,7 +267,7 @@ backend/
 
 | Method | Endpoint | Body | Description |
 |--------|----------|------|-------------|
-| POST | `/register` | `{ firstname, lastname, email, password, contact, address, dateofbirth }` | Create account + send verification email |
+| POST | `/register` | `{ firstname, lastname, email, password, contact, dateofbirth }` | Create account + send verification email (delivery addresses are added during checkout) |
 | POST | `/login` | `{ email, password }` | Login (returns access + refresh tokens) |
 | POST | `/token` | `{ refreshToken }` | Refresh access token |
 | DELETE | `/logout` | `{ token }` | Delete refresh token |
@@ -385,7 +397,7 @@ backend/
 ## 📊 Data Models
 
 - User
-  - firstname, middlename?, lastname, email (unique), password (bcrypt), verified, contact, address, dateofbirth, role: 'user'|'admin', age (derived pre-save)
+  - firstname, middlename?, lastname, email (unique), password (bcrypt), verified, contact, dateofbirth, role: 'user'|'admin', age (derived pre-save)
   - cart: [{ item: ProductId, quantity }]
   - orders: [OrderId]
 - Product
@@ -435,7 +447,7 @@ Base URL: https://backend-lively-resonance-7984.fly.dev
 Base path: `/api/user`
 
 - POST `/register`
-  - Body: `{ firstname, middlename?, lastname, email, password, contact, address, dateofbirth, role? }`
+  - Body: `{ firstname, middlename?, lastname, email, password, contact, dateofbirth, role? }` (delivery addresses are added via shipping-address endpoints)
   - Creates user, sends verification email; returns created user (without password)
 - POST `/login`
   - Body: `{ email, password }`

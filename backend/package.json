@@ -19,7 +19,7 @@
     "@aftership/tracking-sdk": "^14.0.0",
     "aftership": "^8.1.0",
     "agenda": "^5.0.0",
-    "axios": "^1.12.2",
+    "axios": "^1.13.2",
     "bcrypt": "^6.0.0",
     "cloudinary": "^2.7.0",
     "cors": "^2.8.5",
@@ -27,8 +27,10 @@
     "express": "^5.1.0",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.18.2",
+    "node-geocoder": "^4.4.1",
     "nodemailer": "^7.0.9",
     "rollup": "^4.52.5",
+    "shippo": "^2.15.0",
     "stripe": "^19.1.0",
     "zxcvbn": "^4.4.2"
   }

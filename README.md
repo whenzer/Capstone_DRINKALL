@@ -463,7 +463,7 @@ node server.js
 ### 1. Authentication System
 
 **Registration Flow:**
-1. User submits registration form with personal details, DOB, address
+1. User submits registration form with personal details and DOB (delivery addresses are added during checkout)
 2. Server validates age >= 18, hashes password with bcrypt (10 salt rounds)
 3. User document created with `verified: false`
 4. Verification token generated (JWT with 24h expiry)
@@ -825,7 +825,7 @@ node server.js
 
 | Method | Endpoint | Auth | Body | Description |
 |--------|----------|------|------|-------------|
-| POST | `/register` | - | `{ email, password, firstname, lastname, middlename?, contact, address, dateofbirth }` | Create account |
+| POST | `/register` | - | `{ email, password, firstname, lastname, middlename?, contact, dateofbirth }` | Create account (delivery addresses are collected during checkout) |
 
 Notes:
 - `contact`: International phone number in E.164 format (e.g., "+639123456789")

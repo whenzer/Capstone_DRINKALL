@@ -75,7 +75,7 @@ export const shipOrder = async (req, res) => {
 export const getAllOrders = async (req, res) => {
     try {
     const orders = await Order.find()
-      .populate('user', 'firstname middlename lastname email contact address age idcard')
+      .populate('user', 'firstname middlename lastname email contact address age idcard idVerified')
       .populate('items.productId', 'name price measurement image meta.category');
         res.status(200).json({ success: true, orders });
     } catch (error) {
@@ -88,7 +88,7 @@ export const getOrderById = async (req, res) => {
     const { id } = req.params;
     try {
     const order = await Order.findById(id)
-      .populate('user', 'firstname middlename lastname email contact address age idcard')
+      .populate('user', 'firstname middlename lastname email contact address age idcard idVerified')
       .populate('items.productId', 'name price measurement image meta.category');
         if (!order) {
             return res.status(404).json({ success: false, message: "Order not found" });
@@ -804,5 +804,22 @@ export const uploadLandingBg = async (req, res) => {
   } catch (err) {
     console.error('uploadLandingBg error', err);
     return res.status(500).json({ success: false, message: 'Failed to upload image' });
+  }
+};
+
+export const verifyUserID = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const user = await User.findById(userId).select('_id email idVerified');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+    user.idVerified = true;
+    await user.save();
+    return res.status(200).json({ success: true, user });
+  }
+  catch (err) {
+    console.error('verifyUserID error', err);
+    return res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };

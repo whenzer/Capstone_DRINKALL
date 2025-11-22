@@ -15,6 +15,13 @@ const AdminOrderDetail: React.FC = () => {
 
   const formatPrice = (v: any) => { const n = Number(v) || 0; try { return n.toLocaleString('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 2 }); } catch { return `₱${n.toFixed(2)}`; } };
 
+  const formatShippingAddress = (address: any): string => {
+    if (!address) return '';
+    if (typeof address === 'string') return address;
+    const parts = [address.street, address.city, address.province, address.zipcode, address.country].filter(Boolean);
+    return parts.join(', ');
+  };
+
   const load = async () => {
     if (!id) return;
     setLoading(true);
@@ -109,7 +116,9 @@ const AdminOrderDetail: React.FC = () => {
               <p><strong>Payment:</strong> {order.paymentMethod || 'Unknown'}</p>
               <p><strong>Customer:</strong> {order.user?.firstname || ''} {order.user?.lastname || ''}</p>
               <div className="muted" style={{ marginTop: 8 }}>{order.user?.email} · {order.user?.contact} · Age: {order.user?.age} </div>
-              <div style={{ marginTop: 8 }}><strong>Address:</strong> {order.user?.address || '—'}</div>
+              <div style={{ marginTop: 8 }}>
+                <strong>Address:</strong> {formatShippingAddress(order.shippingAddress) || (order.user?.shippingAddresses && order.user.shippingAddresses.length ? formatShippingAddress(order.user.shippingAddresses[0]) : order.user?.address) || '—'}
+              </div>
               <div style={{ marginTop: 12 }}>
                 <strong>Shipping</strong>
                 <div className="muted">Courier: {order.slug || '—'} · Tracking: {order.shippingTrackingNumber || '—'}</div>

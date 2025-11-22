@@ -11,6 +11,7 @@ import { useCart } from '../utils/cartContext';
 import { BiHide, BiShow } from 'react-icons/bi';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
+import buildRegistrationPayload from '../utils/registerPayload';
 import zxcvbn from 'zxcvbn';
 import logo from '../assets/images/Drink-all-Yellow.png';
 import yellowLogo from '../assets/images/Drink-all-Yellow.png';
@@ -37,7 +38,6 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
   const [regEmail, setRegEmail] = useState('');
   const [regContact, setRegContact] = useState<string | undefined>('');
-  const [regAddress, setRegAddress] = useState('');
   const [regFirstName, setRegFirstName] = useState('');
   const [regMiddleName, setRegMiddleName] = useState('');
   const [regLastName, setRegLastName] = useState('');
@@ -46,7 +46,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [showRegConfirm, setShowRegConfirm] = useState(false);
-  const [regErrors, setRegErrors] = useState<{ email?: string; contact?: string; address?: string; firstName?: string; lastName?: string; dob?: string; password?: string; confirmPassword?: string; terms?: string; form?: string }>({});
+  const [regErrors, setRegErrors] = useState<{ email?: string; contact?: string; firstName?: string; lastName?: string; dob?: string; password?: string; confirmPassword?: string; terms?: string; form?: string }>({});
   const [isRegSubmitting, setIsRegSubmitting] = useState(false);
   const [regStrength, setRegStrength] = useState<'weak' | 'medium' | 'strong' | null>(null);
   const [regTermsAccepted, setRegTermsAccepted] = useState(false);
@@ -636,7 +636,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
   };
 
   const validateRegister = () => {
-    const newErrors: { email?: string; contact?: string; address?: string; firstName?: string; lastName?: string; dob?: string; password?: string; confirmPassword?: string; terms?: string } = {};
+    const newErrors: { email?: string; contact?: string; firstName?: string; lastName?: string; dob?: string; password?: string; confirmPassword?: string; terms?: string } = {};
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!regEmail.trim()) newErrors.email = 'Email is required.';
@@ -647,7 +647,6 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
 
     if (!regFirstName.trim()) newErrors.firstName = 'First name is required.';
     if (!regLastName.trim()) newErrors.lastName = 'Last name is required.';
-    if (!regAddress.trim()) newErrors.address = 'Address is required.';
 
     if (!regDob) newErrors.dob = 'Date of birth is required.';
     else {
@@ -678,16 +677,15 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
     if (!validateRegister()) return;
     setIsRegSubmitting(true);
     try {
-      const payload = {
+      const payload = buildRegistrationPayload({
         email: regEmail,
         password: regPassword,
         contact: regContact || '',
-        address: regAddress,
         firstname: regFirstName,
         middlename: regMiddleName || undefined,
         lastname: regLastName,
         dateofbirth: regDob,
-      };
+      });
 
       const response = await fetch(`${API_BASE_URL}/api/user/register`, {
         method: 'POST',
@@ -1351,12 +1349,7 @@ const GlobalHeader: React.FC<GlobalHeaderProps> = ({ onMenuToggle }) => {
             </div>
 
             <div className="form-group">
-              <label htmlFor="reg-address">Address</label>
-              <input id="reg-address" type="text" placeholder="Street, City, Country" value={regAddress}
-                onChange={(e) => setRegAddress(e.target.value)}
-                className={`input ${regErrors.address ? 'input-error' : ''}`}
-                aria-invalid={!!regErrors.address} aria-describedby={regErrors.address ? 'reg-address-error' : undefined} required />
-              {regErrors.address && (<div id="reg-address-error" className="error-text">{regErrors.address}</div>)}
+              {/* Address removed from registration — shipping addresses are managed separately in Checkout */}
             </div>
 
             <div className="form-group">

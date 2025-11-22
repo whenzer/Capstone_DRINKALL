@@ -31,6 +31,11 @@ const orderSchema = new mongoose.Schema({
         required: true,
         min: 0
     },
+    totalWeight: {
+        type: Number,
+        required: true,
+        min: 0
+    },
     status: {
         type: String,
         enum: ['Pending', 'Processing', 'Paid', 'Payment Failed', 'Shipped','Out For Delivery', 'In Transit', 'Delivered', 'Cancelled'],
@@ -40,8 +45,14 @@ const orderSchema = new mongoose.Schema({
         type: String,
     },
     shippingAddress: {
-        type: String,
-        required: true
+        street: { type: String, required: true },
+        city: { type: String, required: true },
+        province: { type: String, required: true },
+        region: { type: String, enum: ['Luzon', 'Visayas', 'Mindanao'], required: true },
+        zipcode: { type: String, required: true },
+        country: { type: String, default: 'Philippines' },
+        latitude: { type: Number },
+        longitude: { type: Number }
     },
     shippingFee: {
         type: Number,

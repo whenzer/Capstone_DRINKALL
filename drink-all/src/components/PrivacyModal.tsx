@@ -271,7 +271,8 @@ const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) => {
 
                   <h4>7.2 Right to Rectification</h4>
                   <p>
-                    You can update your personal information (name, email, contact, address) through your account settings. 
+                    You can update your personal information (name, email, contact) through your account settings. Delivery addresses
+                    are managed separately and can be added/updated during checkout or using saved shipping addresses.
                     For information you cannot update yourself, contact us at drinkallwineandliquor@gmail.com.
                   </p>
 

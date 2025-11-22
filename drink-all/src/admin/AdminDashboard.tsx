@@ -102,6 +102,15 @@ const AdminDashboard: React.FC = () => {
     } finally { setLoading(false); }
   };
 
+  // Address helpers - prefer structured shippingAddresses if available, fall back to legacy top-level address
+  const formatShippingAddress = (address: any): string => {
+    if (!address) return '';
+    if (typeof address === 'string') return address;
+    const parts = [address.street, address.city, address.province, address.zipcode, address.country].filter(Boolean);
+    return parts.join(', ');
+  };
+
+
   useEffect(() => { load(); }, []);
 
   // compute COD delivered totals and merge into chartData
@@ -582,10 +591,6 @@ const AdminDashboard: React.FC = () => {
                 </span>
               </div>
               <div className="detail-item-mobile">
-                <span className="detail-label-mobile">Address</span>
-                <span className="detail-value-mobile">{user.address || '—'}</span>
-              </div>
-              <div className="detail-item-mobile">
                 <span className="detail-label-mobile">Age</span>
                 <span className="detail-value-mobile">{user.age ?? '—'}</span>
               </div>
@@ -738,10 +743,6 @@ const AdminDashboard: React.FC = () => {
                 <span className="detail-value-mobile" style={{ fontSize: '0.75rem', wordBreak: 'break-all' }}>
                   {c.customer || '—'}
                 </span>
-              </div>
-              <div className="detail-item-mobile">
-                <span className="detail-label-mobile">Address</span>
-                <span className="detail-value-mobile">{user.address || '—'}</span>
               </div>
               <div className="detail-item-mobile">
                 <span className="detail-label-mobile">Age</span>
@@ -954,10 +955,6 @@ const AdminDashboard: React.FC = () => {
                               <span className="field-label">Customer ID:</span>
                               <span className="field-value">{resolveCustomerId(t) || '—'}</span>
                             </div>
-                            <div className="user-field full-width">
-                              <span className="field-label">Address:</span>
-                              <span className="field-value">{user.address || '—'}</span>
-                            </div>
                             <div className="user-field">
                               <span className="field-label">Age:</span>
                               <span className="field-value">{user.age ?? '—'}</span>
@@ -1127,10 +1124,6 @@ const AdminDashboard: React.FC = () => {
                             <div className="user-field">
                               <span className="field-label">Customer ID:</span>
                               <span className="field-value">{c.customer || '—'}</span>
-                            </div>
-                            <div className="user-field full-width">
-                              <span className="field-label">Address:</span>
-                              <span className="field-value">{user.address || '—'}</span>
                             </div>
                             <div className="user-field">
                               <span className="field-label">Age:</span>

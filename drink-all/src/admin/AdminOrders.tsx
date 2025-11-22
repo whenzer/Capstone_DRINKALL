@@ -36,7 +36,16 @@ interface OrderItem {
   status?: string;
   createdAt?: string;
   totalAmount?: number;
-  shippingAddress?: string;
+  shippingAddress?: string | {
+    street: string;
+    city: string;
+    province: string;
+    region: string;
+    zipcode: string;
+    country: string;
+    latitude?: number;
+    longitude?: number;
+  };
   shippingFee?: number;
   shippingTrackingNumber?: string;
   paymentMethod?: string;
@@ -83,6 +92,21 @@ const AdminOrders: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [startDate, setStartDate] = useState<string>(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0,10));
   const [endDate, setEndDate] = useState<string>(() => new Date().toISOString().slice(0,10));
+
+  // Helper function to format shipping address (handles both old string and new object formats)
+  const formatShippingAddress = (address: OrderItem['shippingAddress']): string => {
+    if (!address) return '';
+    if (typeof address === 'string') return address;
+    // New object format
+    const parts = [
+      address.street,
+      address.city,
+      address.province,
+      address.zipcode,
+      address.country
+    ].filter(Boolean);
+    return parts.join(', ');
+  };
 
   // KPIs
   const ordersInRange = useMemo(() => {
@@ -427,7 +451,7 @@ const AdminOrders: React.FC = () => {
                 customerName: o.user ? `${o.user.firstname || ''} ${o.user.lastname || ''}`.trim() : '',
                 customerEmail: o.user?.email || '',
                 customerContact: o.user?.contact || '',
-                shippingAddress: o.shippingAddress || o.user?.address || '',
+                shippingAddress: formatShippingAddress(o.shippingAddress) || o.user?.address || '',
                 method: o.paymentMethod || ''
               };
             });

@@ -17,17 +17,28 @@ import '../styles/checkout.css';
 type Region = 'Luzon' | 'Visayas' | 'Mindanao';
 type PaymentMethod = 'Card' | 'Cash on Delivery';
 
+interface ShippingAddress {
+  street: string;
+  city: string;
+  province: string;
+  region: Region;
+  zipcode: string;
+  country: string;
+  latitude?: number;
+  longitude?: number;
+}
+
 interface CheckoutRequest {
   selectedItems: string[];
   region: Region;
-  shippingAddress: string;
+  shippingAddress: ShippingAddress;
   paymentMethod: PaymentMethod;
 }
 
 interface CheckoutBackendPayload {
   selectedItems: { cartId: string }[];
   region: Region;
-  shippingAddress: string;
+  shippingAddress: ShippingAddress;
   paymentMethod: PaymentMethod;
 }
 
@@ -41,11 +52,62 @@ interface CheckoutResponse {
 const STRIPE_PUBLIC_KEY = 'pk_test_51SI2g12KlHUrxPhAOi3G0DVoHfU55KMVlxVFTnlxwiflZMZIrXaVz2NCX5kuxPLNY24ORs3dHc1OOEl0vcl4LJLG00tyyI8T91';
 const stripePromise = loadStripe(STRIPE_PUBLIC_KEY);
 
-const SHIPPING_RATES: Record<Region, number> = {
-  Luzon: 100,
-  Visayas: 200,
-  Mindanao: 250,
+// J&T Express shipping rates from Manila (NCR) based on weight in kg and destination region
+const shippingRates: Record<Region, { max: number; fee: number }[]> = {
+  Luzon: [
+    { max: 0.5, fee: 85 },
+    { max: 1, fee: 115 },
+    { max: 3, fee: 155 },
+    { max: 4, fee: 200 },
+    { max: 5, fee: 220 },
+    { max: 6, fee: 255 },
+    { max: 7, fee: 295 },
+    { max: 8, fee: 335 },
+    { max: 9, fee: 375 },
+    { max: 10, fee: 415 }
+  ],
+  Visayas: [
+    { max: 0.5, fee: 95 },
+    { max: 1, fee: 165 },
+    { max: 3, fee: 190 },
+    { max: 4, fee: 280 },
+    { max: 5, fee: 320 },
+    { max: 6, fee: 375 },
+    { max: 7, fee: 435 },
+    { max: 8, fee: 495 },
+    { max: 9, fee: 555 },
+    { max: 10, fee: 615 }
+  ],
+  Mindanao: [
+    { max: 0.5, fee: 100 },
+    { max: 1, fee: 180 },
+    { max: 3, fee: 200 },
+    { max: 4, fee: 300 },
+    { max: 5, fee: 370 },
+    { max: 6, fee: 435 },
+    { max: 7, fee: 505 },
+    { max: 8, fee: 575 },
+    { max: 9, fee: 645 },
+    { max: 10, fee: 715 }
+  ]
 };
+
+function calculateShippingFee(totalWeightInGrams: number, region: Region): number {
+  const totalWeightKg = totalWeightInGrams / 1000;
+  const rates = shippingRates[region];
+  if (!rates) return 0;
+  for (const tier of rates) {
+    if (totalWeightKg <= tier.max) {
+      return tier.fee;
+    }
+  }
+  // Extrapolate for over 10kg
+  const lastTier = rates[rates.length - 1];
+  const secondLastTier = rates[rates.length - 2];
+  const perKgRate = lastTier.fee - secondLastTier.fee;
+  const excessKg = totalWeightKg - lastTier.max;
+  return lastTier.fee + (excessKg * perKgRate);
+}
 
 function getCartItemId(ci: BackendCartItem): string {
   const p = typeof ci.item === 'object' ? (ci.item as Product) : undefined;
@@ -117,8 +179,20 @@ const CheckoutPage: React.FC = () => {
   const [selectedCartIds, setSelectedCartIds] = useState<string[]>([]);
   const [region, setRegion] = useState<Region>('Luzon');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Card');
-  const [shippingAddress, setShippingAddress] = useState<string>('');
+  const [shippingAddress, setShippingAddress] = useState<ShippingAddress>({
+    street: '',
+    city: '',
+    province: '',
+    region: 'Luzon',
+    zipcode: '',
+    country: 'Philippines'
+  });
   const [formErrors, setFormErrors] = useState<{ address?: string; items?: string; region?: string } | null>(null);
+  const [savedAddresses, setSavedAddresses] = useState<(ShippingAddress & { _id?: string; label?: string })[]>([]);
+  const [selectedSavedAddressId, setSelectedSavedAddressId] = useState<string | null>(null);
+  const [addressMode, setAddressMode] = useState<'select' | 'manual'>(() => 'manual');
+  const [saveThisAddress, setSaveThisAddress] = useState(false);
+  const [addressLabel, setAddressLabel] = useState<string>('');
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [orderId, setOrderId] = useState<string | null>(null);
   const [existingOrderItems, setExistingOrderItems] = useState<{ name: string; quantity: number; price: number; image?: string }[] | null>(null);
@@ -135,6 +209,13 @@ const CheckoutPage: React.FC = () => {
   const [uploadIdError, setUploadIdError] = useState<string | null>(null);
   const [uploadSuccess, setUploadSuccess] = useState(false);
   const [showIdUploadModal, setShowIdUploadModal] = useState(false);
+
+  const [addressValidating, setAddressValidating] = useState(false);
+  // Autocomplete states
+  const [autoQuery, setAutoQuery] = useState('');
+  const [suggestions, setSuggestions] = useState<any[]>([]);
+  const [activeSuggestion, setActiveSuggestion] = useState<number>(-1);
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
   const isAuthenticated = !!localStorage.getItem('accessToken');
   const navigate = useNavigate();
@@ -201,6 +282,41 @@ const CheckoutPage: React.FC = () => {
     } catch {}
   }, []);
 
+  // Load saved shipping addresses for authenticated users
+  useEffect(() => {
+    (async () => {
+      if (!isAuthenticated) return;
+      try {
+        const res = await fetchWithRefresh(`${API_BASE_URL}/protected/user/shipping-addresses`, {
+          method: 'GET',
+          headers: { Accept: 'application/json' }
+        });
+        const data = await res.json().catch(() => ({ success: false }));
+        if (res.ok && data.success) {
+          const list = Array.isArray(data.shippingAddresses) ? data.shippingAddresses : [];
+          setSavedAddresses(list);
+          // If user has saved addresses, pre-select "choose saved address" and pick the first saved address
+          if (list.length) {
+            setAddressMode('select');
+            const first = list[0];
+            setSelectedSavedAddressId(String(first._id));
+            setRegion(((first as any).region as Region) || region);
+            setShippingAddress({
+              street: first.street || '',
+              city: first.city || '',
+              province: first.province || '',
+              region: (first as any).region || region,
+              zipcode: first.zipcode || '',
+              country: first.country || 'Philippines'
+            });
+          }
+        }
+      } catch (err) {
+        console.warn('Failed to fetch saved addresses:', err);
+      }
+    })();
+  }, [isAuthenticated]);
+
   const selectedItems = useMemo(() => {
     return items.filter((ci) => {
       const p = typeof ci.item === 'object' ? (ci.item as Product) : undefined;
@@ -217,13 +333,189 @@ const CheckoutPage: React.FC = () => {
     }, 0);
   }, [selectedItems]);
 
-  const shippingFee = SHIPPING_RATES[region];
-  const grandTotal = selectedSubtotal + shippingFee;
+  const totalWeight = useMemo(() => {
+    return selectedItems.reduce((sum, ci) => {
+      const p = ci.item as Product;
+      const measurement = p.measurement;
+      if (!measurement || typeof measurement === 'string') return sum;
+      const unit = measurement.unit.toLowerCase();
+      const num = measurement.num;
+      let weightInGrams = 0;
+      if (unit.endsWith('ml') || unit === 'milliliter' || unit === 'milliliters') {
+        weightInGrams = num * 1;
+      } else if (unit.endsWith('l') || unit === 'liter' || unit === 'liters') {
+        weightInGrams = num * 1000;
+      } else if (unit.endsWith('cl') || unit === 'centiliter' || unit === 'centiliters') {
+        weightInGrams = num * 10;
+      } else if (unit === 'oz' || unit === 'fl oz') {
+        weightInGrams = num * 29.5735;
+      }
+      return sum + weightInGrams * ci.quantity;
+    }, 0);
+  }, [selectedItems]);
+
+  const shippingFee = useMemo(() => calculateShippingFee(totalWeight, region), [totalWeight, region]);
+  const grandTotal = useMemo(() => selectedSubtotal + shippingFee, [selectedSubtotal, shippingFee]);
+
+  const formatShippingString = (addr: ShippingAddress) => {
+    if (!addr) return '';
+    return `${addr.street}${addr.city ? ', ' + addr.city : ''}${addr.province ? ', ' + addr.province : ''}${addr.zipcode ? ' ' + addr.zipcode : ''}`;
+  };
+
+  const validateAddress = async (): Promise<boolean> => {
+    // If we already have coordinates from a selected suggestion, accept it immediately
+    if (shippingAddress.latitude && shippingAddress.longitude) return true;
+
+    // Build a set of fallback queries, from most specific => least specific
+    const parts = {
+      street: shippingAddress.street?.trim(),
+      city: shippingAddress.city?.trim(),
+      province: shippingAddress.province?.trim(),
+      zipcode: shippingAddress.zipcode?.trim(),
+      country: shippingAddress.country?.trim() || 'Philippines'
+    };
+
+    const variants: string[] = [];
+    const join = (arr: (string | undefined)[]) => arr.filter(Boolean).join(', ');
+
+    // full (street, city, province, zipcode)
+    variants.push(join([parts.street, parts.city, parts.province, parts.zipcode, parts.country]));
+    // without zipcode
+    variants.push(join([parts.street, parts.city, parts.province, parts.country]));
+    // street + city + country
+    variants.push(join([parts.street, parts.city, parts.country]));
+    // street + city
+    variants.push(join([parts.street, parts.city]));
+    // city + province + country
+    variants.push(join([parts.city, parts.province, parts.country]));
+    // city + country
+    variants.push(join([parts.city, parts.country]));
+    // province + country
+    variants.push(join([parts.province, parts.country]));
+
+    // Ensure unique and non-empty queries
+    const queries = Array.from(new Set(variants)).filter(Boolean);
+
+    for (const q of queries) {
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=1&addressdetails=1`;
+        const resp = await fetch(url, { headers: { 'Accept-Language': 'en' } });
+        const arr = await resp.json().catch(() => []);
+        if (Array.isArray(arr) && arr.length > 0) return true;
+      } catch (err) {
+        // If a network error happens, continue to next variant
+        console.warn('Address validation search failed for', q, err);
+      }
+    }
+
+    return false;
+  };
+
+  // lightweight province->region copy to match backend behaviour
+  const provinceToRegion: Record<string, Region> = {
+    'Metro Manila': 'Luzon', 'NCR': 'Luzon', 'Manila': 'Luzon', 'Quezon City': 'Luzon', 'Makati': 'Luzon', 'Pasig': 'Luzon', 'Taguig': 'Luzon', 'Parañaque': 'Luzon', 'Las Piñas': 'Luzon', 'Muntinlupa': 'Luzon', 'Marikina': 'Luzon', 'Pasay': 'Luzon', 'Valenzuela': 'Luzon', 'Caloocan': 'Luzon', 'Malabon': 'Luzon', 'Navotas': 'Luzon', 'San Juan': 'Luzon',
+    'Abra': 'Luzon', 'Apayao': 'Luzon', 'Baguio': 'Luzon', 'Benguet': 'Luzon', 'Ifugao': 'Luzon', 'Kalinga': 'Luzon', 'Mountain Province': 'Luzon',
+    'Ilocos Norte': 'Luzon', 'Ilocos Sur': 'Luzon', 'La Union': 'Luzon', 'Pangasinan': 'Luzon',
+    'Batanes': 'Luzon', 'Cagayan': 'Luzon', 'Isabela': 'Luzon', 'Nueva Vizcaya': 'Luzon', 'Quirino': 'Luzon',
+    'Aurora': 'Luzon', 'Bataan': 'Luzon', 'Bulacan': 'Luzon', 'Nueva Ecija': 'Luzon', 'Pampanga': 'Luzon', 'Tarlac': 'Luzon', 'Zambales': 'Luzon',
+    'Batangas': 'Luzon', 'Cavite': 'Luzon', 'Laguna': 'Luzon', 'Quezon': 'Luzon', 'Rizal': 'Luzon',
+    'Albay': 'Luzon', 'Camarines Norte': 'Luzon', 'Camarines Sur': 'Luzon', 'Catanduanes': 'Luzon', 'Masbate': 'Luzon', 'Sorsogon': 'Luzon',
+    'Marinduque': 'Luzon', 'Occidental Mindoro': 'Luzon', 'Oriental Mindoro': 'Luzon', 'Palawan': 'Luzon', 'Romblon': 'Luzon',
+    'Aklan': 'Visayas', 'Antique': 'Visayas', 'Capiz': 'Visayas', 'Guimaras': 'Visayas', 'Iloilo': 'Visayas', 'Negros Occidental': 'Visayas',
+    'Bohol': 'Visayas', 'Cebu': 'Visayas', 'Negros Oriental': 'Visayas', 'Siquijor': 'Visayas',
+    'Biliran': 'Visayas', 'Eastern Samar': 'Visayas', 'Leyte': 'Visayas', 'Northern Samar': 'Visayas', 'Samar': 'Visayas', 'Southern Leyte': 'Visayas',
+    'Zamboanga del Norte': 'Mindanao', 'Zamboanga del Sur': 'Mindanao', 'Zamboanga Sibugay': 'Mindanao', 'City of Isabela': 'Mindanao',
+    'Bukidnon': 'Mindanao', 'Camiguin': 'Mindanao', 'Lanao del Norte': 'Mindanao', 'Misamis Occidental': 'Mindanao', 'Misamis Oriental': 'Mindanao',
+    'Davao de Oro': 'Mindanao', 'Davao del Norte': 'Mindanao', 'Davao del Sur': 'Mindanao', 'Davao Occidental': 'Mindanao', 'Davao Oriental': 'Mindanao', 'Davao City': 'Mindanao',
+    'North Cotabato': 'Mindanao', 'Sarangani': 'Mindanao', 'South Cotabato': 'Mindanao', 'Sultan Kudarat': 'Mindanao', 'Cotabato City': 'Mindanao',
+    'Agusan del Norte': 'Mindanao', 'Agusan del Sur': 'Mindanao', 'Dinagat Islands': 'Mindanao', 'Surigao del Norte': 'Mindanao', 'Surigao del Sur': 'Mindanao', 'Butuan City': 'Mindanao',
+    'Basilan': 'Mindanao', 'Lanao del Sur': 'Mindanao', 'Maguindanao': 'Mindanao', 'Sulu': 'Mindanao', 'Tawi-Tawi': 'Mindanao'
+  };
+
+  // Autocomplete: debounce + Nominatim lookup
+  useEffect(() => {
+    if (!autoQuery || addressMode !== 'manual') {
+      setSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const q = encodeURIComponent(autoQuery);
+        const url = `https://nominatim.openstreetmap.org/search?q=${q}&format=json&addressdetails=1&limit=6`;
+        const res = await fetch(url, { signal: controller.signal, headers: { 'Accept-Language': 'en' } });
+        const arr = await res.json().catch(() => []);
+        if (Array.isArray(arr)) {
+          setSuggestions(arr);
+          setActiveSuggestion(-1);
+          setShowSuggestions(true);
+        }
+      } catch (err) {
+        if ((err as any)?.name !== 'AbortError') {
+          console.warn('Autocomplete fetch failed', err);
+        }
+      }
+    }, 300);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [autoQuery, addressMode]);
+
+  const applySuggestion = (s: any) => {
+    if (!s) return;
+    // extract useful address parts
+    const addr = s.address || {};
+    const streetParts = [];
+    if (addr.house_number) streetParts.push(addr.house_number);
+    if (addr.road) streetParts.push(addr.road);
+    const streetVal = streetParts.join(' ').trim();
+    // collect finer-grain parts that belong to "street/area" (barangay, neighbourhood, suburb, quarter, block, building)
+    const extraParts: string[] = [];
+    if (addr.barangay && !streetParts.includes(addr.barangay)) extraParts.push(addr.barangay);
+    if (addr.neighbourhood && !streetParts.includes(addr.neighbourhood)) extraParts.push(addr.neighbourhood);
+    if (addr.suburb && !streetParts.includes(addr.suburb)) extraParts.push(addr.suburb);
+    if (addr.quarter && !streetParts.includes(addr.quarter)) extraParts.push(addr.quarter);
+    if (addr.block && !streetParts.includes(addr.block)) extraParts.push(addr.block);
+    if (addr.building && !streetParts.includes(addr.building)) extraParts.push(addr.building);
+    if (addr.house && !streetParts.includes(addr.house)) extraParts.push(addr.house);
+    if (addr.village && !streetParts.includes(addr.village)) extraParts.push(addr.village);
+    if (addr.city_district && !streetParts.includes(addr.city_district)) extraParts.push(addr.city_district);
+    // Join parts but ensure we do NOT include city, province, postcode or country in the street field
+    const extra = extraParts.filter(Boolean).join(', ');
+    // prefer more granular place components if available but avoid using display_name
+    const fallbackStreet = addr.neighbourhood || addr.suburb || addr.building || addr.house || addr.village || addr.city_district || '';
+
+    const city = addr.city || addr.town || addr.village || addr.hamlet || addr.county || '';
+    const province = addr.state || addr.region || '';
+    const zipcode = addr.postcode || '';
+    const country = addr.country || 'Philippines';
+
+    // Build a street field only from house_number/road + fine-grain parts (no city/state/postcode/country)
+    const finalStreet = [streetVal, extra].filter(Boolean).join(', ') || (fallbackStreet || '');
+
+    setShippingAddress({
+      street: finalStreet,
+      city,
+      province,
+      region: provinceToRegion[province] || (province.includes('Visayas') ? 'Visayas' : province.includes('Mindanao') ? 'Mindanao' : 'Luzon'),
+      zipcode,
+      country,
+      latitude: s?.lat ? Number(s.lat) : undefined,
+      longitude: s?.lon ? Number(s.lon) : undefined,
+    });
+    setRegion((provinceToRegion[province] || (province.includes('Visayas') ? 'Visayas' : province.includes('Mindanao') ? 'Mindanao' : 'Luzon')) as Region);
+    setShowSuggestions(false);
+    setSuggestions([]);
+    setAutoQuery('');
+  };
 
   const validate = (): boolean => {
     const errs: { address?: string; items?: string; region?: string } = {};
     if (!selectedItems.length) errs.items = 'Please select items in your cart before checkout.';
-    if (!shippingAddress.trim()) errs.address = 'Shipping address is required.';
+    if (addressMode === 'select') {
+      if (!selectedSavedAddressId) errs.address = 'Please choose a saved address or enter a new one.';
+    } else {
+      if (!shippingAddress.street.trim() || !shippingAddress.city.trim() || !shippingAddress.province.trim() || !shippingAddress.zipcode.trim()) errs.address = 'All shipping address fields are required.';
+    }
     if (!region) errs.region = 'Region is required.';
     setFormErrors(Object.keys(errs).length ? errs : null);
     return Object.keys(errs).length === 0;
@@ -402,14 +694,34 @@ const CheckoutPage: React.FC = () => {
       setSubmitError('Please sign in to proceed with checkout.');
       return;
     }
+
+    // Validate address based on mode
+    if (addressMode === 'manual') {
+      setAddressValidating(true);
+      const isAddressValid = await validateAddress();
+      setAddressValidating(false);
+      if (!isAddressValid) {
+        setFormErrors({ address: 'Invalid shipping address. Please check and try again.' });
+        return;
+      }
+    } else {
+      // select mode — ensure user chose an address
+      if (!selectedSavedAddressId) {
+        setFormErrors({ address: 'Please choose a saved address or switch to enter a new one.' });
+        return;
+      }
+    }
+
     if (!validate()) return;
 
     const reqBody = buildRequest();
-    const payload: CheckoutBackendPayload = {
+    const payload: CheckoutBackendPayload & { saveAddress?: boolean; addressLabel?: string } = {
       selectedItems: selectedItems.map((ci) => ({ cartId: ci._id! })),
       region: reqBody.region,
       shippingAddress: reqBody.shippingAddress,
       paymentMethod: reqBody.paymentMethod,
+      saveAddress: addressMode === 'manual' ? saveThisAddress : false,
+      addressLabel: addressLabel || undefined,
     };
 
     setIsSubmitting(true);
@@ -428,8 +740,19 @@ const CheckoutPage: React.FC = () => {
         if (!data.clientSecret) throw new Error('Missing client secret for card payment.');
         setClientSecret(data.clientSecret);
         setSubmitSuccess('Order created. Please complete payment below.');
+        // locally reflect saved address immediately (backend also tries to persist)
+        if (saveThisAddress) {
+          setSavedAddresses((prev) => ([...prev, { ...shippingAddress, label: addressLabel || `${shippingAddress.city} ${shippingAddress.province}` }]));
+          setSaveThisAddress(false);
+          setAddressLabel('');
+        }
       } else {
         setSubmitSuccess('Order placed successfully. You selected Cash on Delivery.');
+        if (saveThisAddress) {
+          setSavedAddresses((prev) => ([...prev, { ...shippingAddress, label: addressLabel || `${shippingAddress.city} ${shippingAddress.province}` }]));
+          setSaveThisAddress(false);
+          setAddressLabel('');
+        }
         try {
           const paidAmount = existingOrderMode ? (existingTotalAmount ?? 0) : grandTotal;
           const payload = { orderId: data.orderId || orderId, amount: paidAmount, message: 'Order placed (COD)' };
@@ -594,31 +917,201 @@ const CheckoutPage: React.FC = () => {
                   <fieldset className="form-section">
                     <legend className="section-legend">Shipping Details</legend>
                     <div className="form-group">
-                      <label htmlFor="region">Region</label>
-                      <select
-                        id="region"
-                        className="input"
-                        value={region}
-                        onChange={(e) => setRegion(e.target.value as Region)}
-                      >
-                        <option value="Luzon">Luzon</option>
-                        <option value="Visayas">Visayas</option>
-                        <option value="Mindanao">Mindanao</option>
-                      </select>
-                      {formErrors?.region && <div className="form-error" role="alert">{formErrors.region}</div>}
+                      <label className="visually-hidden">Address Mode</label>
+                      <div className="segmented-control" role="radiogroup" aria-label="Address Mode" style={{ marginBottom: 8 }}>
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={addressMode === 'manual'}
+                          className={`segmented-btn ${addressMode === 'manual' ? 'active' : ''}`}
+                          onClick={() => { setAddressMode('manual'); setSelectedSavedAddressId(null); }}
+                        >
+                          Enter address
+                        </button>
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={addressMode === 'select'}
+                          className={`segmented-btn ${addressMode === 'select' ? 'active' : ''}`}
+                          onClick={() => { if (savedAddresses.length) setAddressMode('select'); }}
+                          disabled={!savedAddresses.length}
+                        >
+                          Choose saved address
+                        </button>
+                      </div>
+
+                      {addressMode === 'select' ? (
+                        <div className="saved-addresses-list">
+                          {savedAddresses.length ? (
+                            savedAddresses.map((a) => (
+                              <label key={a._id} className={`saved-address-row ${selectedSavedAddressId === String(a._id) ? 'selected' : ''}`} role="option" aria-selected={selectedSavedAddressId === String(a._id)}>
+                                <input
+                                  type="radio"
+                                  name="savedAddr"
+                                  value={String(a._id)}
+                                  checked={selectedSavedAddressId === String(a._id)}
+                                  aria-checked={selectedSavedAddressId === String(a._id)}
+                                  onChange={() => {
+                                    setAddressMode('select');
+                                    setSelectedSavedAddressId(String(a._id));
+                                    setRegion(((a as any).region as Region) || region);
+                                    setShippingAddress({
+                                      street: a.street || '',
+                                      city: a.city || '',
+                                      province: a.province || '',
+                                      region: (a as any).region || region,
+                                      zipcode: a.zipcode || '',
+                                      country: a.country || 'Philippines'
+                                    });
+                                  }}
+                                />
+                                    <div className="saved-address-label">
+                                      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                                        <span className="saved-address-badge">{a.label || `${a.city} ${a.province}`}</span>
+                                        <strong style={{ fontSize: '0.95rem', color: 'var(--text-dark)' }}>{/* readable short title */}
+                                          {`${a.city}${a.province ? ', ' + a.province : ''}`}
+                                        </strong>
+                                      </div>
+                                      <div className="saved-address-line">{`${a.street}, ${a.city}, ${a.province} ${a.zipcode}`}</div>
+                                    </div>
+                                  </label>
+                            ))
+                          ) : (
+                            <div className="muted">No saved addresses</div>
+                          )}
+                        </div>
+                      ) : (
+                          <div style={{ position: 'relative' }}>
+                          <label htmlFor="street">Street Address</label>
+                          <input
+                            id="street"
+                            type="text"
+                            className="input"
+                            placeholder="Start typing address — try 'Malate, Manila'"
+                            value={autoQuery || shippingAddress.street}
+                            onChange={(e) => {
+                              setAutoQuery(e.target.value);
+                              setShippingAddress({ ...shippingAddress, street: e.target.value });
+                            }}
+                            onKeyDown={(e) => {
+                              if (!showSuggestions) return;
+                              if (e.key === 'ArrowDown') { e.preventDefault(); setActiveSuggestion((i) => Math.min(i + 1, suggestions.length - 1)); }
+                              else if (e.key === 'ArrowUp') { e.preventDefault(); setActiveSuggestion((i) => Math.max(i - 1, 0)); }
+                              else if (e.key === 'Enter') {
+                                e.preventDefault();
+                                if (activeSuggestion >= 0) applySuggestion(suggestions[activeSuggestion]);
+                                else if (suggestions.length > 0) applySuggestion(suggestions[0]);
+                              } else if (e.key === 'Escape') { setShowSuggestions(false); setSuggestions([]); }
+                            }}
+                          />
+
+                          {showSuggestions && suggestions.length > 0 && (
+                            <div className="autocomplete-list" role="listbox" aria-label="Address suggestions">
+                              {suggestions.map((s, idx) => (
+                                <div
+                                  key={s?.place_id || idx}
+                                  className={`autocomplete-item ${idx === activeSuggestion ? 'active' : ''}`}
+                                  onMouseDown={(ev) => { ev.preventDefault(); applySuggestion(s); }}
+                                  onMouseEnter={() => setActiveSuggestion(idx)}
+                                  role="option"
+                                  aria-selected={idx === activeSuggestion}
+                                >
+                                  <div className="autocomplete-primary">{s.display_name}</div>
+                                  <div className="autocomplete-meta">{s.type}</div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
-                    <div className="form-group">
-                      <label htmlFor="shippingAddress">Shipping Address</label>
-                      <textarea
-                        id="shippingAddress"
-                        className="input textarea"
-                        placeholder="Street, City, Province, ZIP"
-                        value={shippingAddress}
-                        onChange={(e) => setShippingAddress(e.target.value)}
-                        rows={3}
-                      />
-                      {formErrors?.address && <div className="form-error" role="alert">{formErrors.address}</div>}
-                    </div>
+                    {/* hide these fields when selecting a saved address to keep the UI concise */}
+                    {addressMode === 'manual' && (
+                      <>
+                        <div className="form-group">
+                          <label htmlFor="city">City</label>
+                          <input
+                            id="city"
+                            type="text"
+                            className="input"
+                            placeholder="Manila"
+                            value={shippingAddress.city}
+                            onChange={(e) => setShippingAddress({ ...shippingAddress, city: e.target.value })}
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label htmlFor="province">Province</label>
+                          <input
+                            id="province"
+                            type="text"
+                            className="input"
+                            placeholder="Metro Manila"
+                            value={shippingAddress.province}
+                            onChange={(e) => setShippingAddress({ ...shippingAddress, province: e.target.value })}
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label htmlFor="region">Region</label>
+                          <select
+                            id="region"
+                            className="input"
+                            value={region}
+                            onChange={(e) => {
+                              setRegion(e.target.value as Region);
+                              setShippingAddress({ ...shippingAddress, region: e.target.value as Region });
+                            }}
+                          >
+                            <option value="Luzon">Luzon</option>
+                            <option value="Visayas">Visayas</option>
+                            <option value="Mindanao">Mindanao</option>
+                          </select>
+                          {formErrors?.region && <div className="form-error" role="alert">{formErrors.region}</div>}
+                        </div>
+                        <div className="form-group">
+                          <label htmlFor="zipcode">ZIP Code</label>
+                          <input
+                            id="zipcode"
+                            type="text"
+                            className="input"
+                            placeholder="1000"
+                            value={shippingAddress.zipcode}
+                            onChange={(e) => setShippingAddress({ ...shippingAddress, zipcode: e.target.value })}
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label htmlFor="country">Country</label>
+                          <input
+                            id="country"
+                            type="text"
+                            className="input"
+                            value={shippingAddress.country}
+                            onChange={(e) => setShippingAddress({ ...shippingAddress, country: e.target.value })}
+                            disabled={true}
+                          />
+                        </div>
+                      </>
+                    )}
+                    {addressMode === 'manual' && (
+                        <div className="form-group inline" style={{ alignItems: 'center', justifyContent: 'space-between' }}>
+                        <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                          <div aria-label="Save address" className={`switch-control ${saveThisAddress ? 'on' : ''}`} role="switch" aria-checked={saveThisAddress} tabIndex={0} onClick={() => setSaveThisAddress((v) => !v)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSaveThisAddress((v) => !v); }}>
+                            <div className="knob" />
+                          </div>
+                          <div className="switch-label">Save this address for future</div>
+                        </div>
+                        {saveThisAddress && (
+                          <input
+                            type="text"
+                            className="input"
+                            placeholder="Label (e.g. Home, Office)"
+                            value={addressLabel}
+                            onChange={(e) => setAddressLabel(e.target.value)}
+                            style={{ marginTop: 8 }}
+                          />
+                        )}
+                      </div>
+                    )}
+                    {formErrors?.address && <div className="form-error" role="alert">{formErrors.address}</div>}
                   </fieldset>
 
                   <fieldset className="form-section" aria-labelledby="payment-method-legend">
@@ -680,11 +1173,11 @@ const CheckoutPage: React.FC = () => {
                   <button
                     type="submit"
                     className="checkout-submit-button"
-                    disabled={isSubmitting}
-                    aria-busy={isSubmitting}
-                    aria-disabled={isSubmitting}
+                    disabled={isSubmitting || addressValidating}
+                    aria-busy={isSubmitting || addressValidating}
+                    aria-disabled={isSubmitting || addressValidating}
                   >
-                    {isSubmitting ? 'Submitting…' : paymentMethod === 'Card' ? 'Continue to Payment' : 'Place Order'}
+                    {addressValidating ? 'Validating Address…' : isSubmitting ? 'Submitting…' : paymentMethod === 'Card' ? 'Continue to Payment' : 'Place Order'}
                   </button>
                 </form>
 
@@ -708,6 +1201,12 @@ const CheckoutPage: React.FC = () => {
                   <span>Shipping ({region})</span>
                   <span className="summary-amount">₱{shippingFee.toFixed(2)}</span>
                 </div>
+                {shippingAddress?.street && (
+                  <div className="summary-row">
+                    <span>Ship to</span>
+                    <span style={{ textAlign: 'right', maxWidth: 220, display: 'inline-block', color: 'var(--text-mid)', fontSize: '.95rem' }}>{formatShippingString(shippingAddress)}</span>
+                  </div>
+                )}
                 <div className="summary-row total">
                   <span>Total</span>
                   <span className="summary-amount">₱{grandTotal.toFixed(2)}</span>

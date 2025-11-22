@@ -101,7 +101,7 @@ const FAQModal: React.FC<FAQModalProps> = ({ isOpen, onClose }) => {
     },
     {
       question: "How do I create an account?",
-      answer: "Click the 'Sign Up' button in the header and fill in your details: name, email, password, date of birth, contact number, and address. You'll need to upload a government-issued ID for age verification. After submitting, check your email for a verification link (valid for 24 hours). Once verified, you can start shopping immediately!"
+      answer: "Click the 'Sign Up' button in the header and fill in your details: name, email, password, date of birth and contact number. You'll need to upload a government-issued ID for age verification. Delivery addresses are added during checkout. After submitting, check your email for a verification link (valid for 24 hours). Once verified, you can start shopping immediately!"
     },
     {
       question: "I forgot my password. How do I reset it?",

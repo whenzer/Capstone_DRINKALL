@@ -119,8 +119,8 @@ const TermsModal: React.FC<TermsModalProps> = ({
                   <ul>
                     <li>
                       <strong>Account Creation:</strong> To make purchases, you must create an account by providing accurate, 
-                      current, and complete information including your full name, email address, contact number, delivery address, 
-                      and date of birth.
+                      current, and complete information including your full name, email address, contact number, and date of birth.
+                      Delivery addresses can be added and managed during checkout using saved shipping addresses.
                     </li>
                     <li>
                       <strong>Email Verification:</strong> Upon registration, you will receive a verification email. You must 

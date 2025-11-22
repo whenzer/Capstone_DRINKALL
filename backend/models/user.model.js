@@ -28,13 +28,17 @@ const userSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
+    idVerified: {
+        type: Boolean,
+        default: false
+    },
     contact: {
         type: String,
         required: true
     },
     address: {
         type: String,
-        required: true
+        required: false
     },
     dateofbirth: {
         type: Date,
@@ -63,7 +67,14 @@ const userSchema = new mongoose.Schema({
     },
     shippingAddresses: [{
         label: { type: String, required: true },
-        address: { type: String, required: true }
+        street: { type: String, required: true },
+        city: { type: String, required: true },
+        province: { type: String, required: true },
+        region: { type: String, enum: ['Luzon', 'Visayas', 'Mindanao'], required: true },
+        zipcode: { type: String, required: true },
+        country: { type: String, default: 'Philippines' },
+        latitude: { type: Number },
+        longitude: { type: Number }
     }]
 }, { timestamps: true });
 

@@ -5,16 +5,98 @@ import stripe from 'stripe';
 import {AfterShip} from 'aftership';
 import dotenv from 'dotenv';
 import Raffle from '../models/raffle.model.js';
+import nodeGeocoder from 'node-geocoder';
 dotenv.config();
 const stripeClient = new stripe(process.env.STRIPE_API_KEY);
 const afterShip = new AfterShip(process.env.AFTERSHIP_API_KEY);
 
+// Geocoder setup
+const geocoder = nodeGeocoder({
+    provider: 'openstreetmap'
+});
+
+// Province to region mapping
+const provinceToRegion = {
+    // Luzon
+    'Metro Manila': 'Luzon', 'NCR': 'Luzon', 'Manila': 'Luzon', 'Quezon City': 'Luzon', 'Makati': 'Luzon', 'Pasig': 'Luzon', 'Taguig': 'Luzon', 'Parañaque': 'Luzon', 'Las Piñas': 'Luzon', 'Muntinlupa': 'Luzon', 'Marikina': 'Luzon', 'Pasay': 'Luzon', 'Valenzuela': 'Luzon', 'Caloocan': 'Luzon', 'Malabon': 'Luzon', 'Navotas': 'Luzon', 'San Juan': 'Luzon',
+    'Abra': 'Luzon', 'Apayao': 'Luzon', 'Baguio': 'Luzon', 'Benguet': 'Luzon', 'Ifugao': 'Luzon', 'Kalinga': 'Luzon', 'Mountain Province': 'Luzon',
+    'Ilocos Norte': 'Luzon', 'Ilocos Sur': 'Luzon', 'La Union': 'Luzon', 'Pangasinan': 'Luzon',
+    'Batanes': 'Luzon', 'Cagayan': 'Luzon', 'Isabela': 'Luzon', 'Nueva Vizcaya': 'Luzon', 'Quirino': 'Luzon',
+    'Aurora': 'Luzon', 'Bataan': 'Luzon', 'Bulacan': 'Luzon', 'Nueva Ecija': 'Luzon', 'Pampanga': 'Luzon', 'Tarlac': 'Luzon', 'Zambales': 'Luzon',
+    'Batangas': 'Luzon', 'Cavite': 'Luzon', 'Laguna': 'Luzon', 'Quezon': 'Luzon', 'Rizal': 'Luzon',
+    'Albay': 'Luzon', 'Camarines Norte': 'Luzon', 'Camarines Sur': 'Luzon', 'Catanduanes': 'Luzon', 'Masbate': 'Luzon', 'Sorsogon': 'Luzon',
+    'Marinduque': 'Luzon', 'Occidental Mindoro': 'Luzon', 'Oriental Mindoro': 'Luzon', 'Palawan': 'Luzon', 'Romblon': 'Luzon',
+    // Visayas
+    'Aklan': 'Visayas', 'Antique': 'Visayas', 'Capiz': 'Visayas', 'Guimaras': 'Visayas', 'Iloilo': 'Visayas', 'Negros Occidental': 'Visayas',
+    'Bohol': 'Visayas', 'Cebu': 'Visayas', 'Negros Oriental': 'Visayas', 'Siquijor': 'Visayas',
+    'Biliran': 'Visayas', 'Eastern Samar': 'Visayas', 'Leyte': 'Visayas', 'Northern Samar': 'Visayas', 'Samar': 'Visayas', 'Southern Leyte': 'Visayas',
+    // Mindanao
+    'Zamboanga del Norte': 'Mindanao', 'Zamboanga del Sur': 'Mindanao', 'Zamboanga Sibugay': 'Mindanao', 'City of Isabela': 'Mindanao',
+    'Bukidnon': 'Mindanao', 'Camiguin': 'Mindanao', 'Lanao del Norte': 'Mindanao', 'Misamis Occidental': 'Mindanao', 'Misamis Oriental': 'Mindanao',
+    'Davao de Oro': 'Mindanao', 'Davao del Norte': 'Mindanao', 'Davao del Sur': 'Mindanao', 'Davao Occidental': 'Mindanao', 'Davao Oriental': 'Mindanao', 'Davao City': 'Mindanao',
+    'North Cotabato': 'Mindanao', 'Sarangani': 'Mindanao', 'South Cotabato': 'Mindanao', 'Sultan Kudarat': 'Mindanao', 'Cotabato City': 'Mindanao',
+    'Agusan del Norte': 'Mindanao', 'Agusan del Sur': 'Mindanao', 'Dinagat Islands': 'Mindanao', 'Surigao del Norte': 'Mindanao', 'Surigao del Sur': 'Mindanao', 'Butuan City': 'Mindanao',
+    'Basilan': 'Mindanao', 'Lanao del Sur': 'Mindanao', 'Maguindanao': 'Mindanao', 'Sulu': 'Mindanao', 'Tawi-Tawi': 'Mindanao'
+};
+
+// J&T Express shipping rates from Manila (NCR) based on weight in kg and destination region
+const shippingRates = {
+    Luzon: [
+        { max: 0.5, fee: 85 },
+        { max: 1, fee: 115 },
+        { max: 3, fee: 155 },
+        { max: 4, fee: 200 },
+        { max: 5, fee: 220 },
+        { max: 6, fee: 255 },
+        { max: 7, fee: 295 },
+        { max: 8, fee: 335 },
+        { max: 9, fee: 375 },
+        { max: 10, fee: 415 }
+    ],
+    Visayas: [
+        { max: 0.5, fee: 95 },
+        { max: 1, fee: 165 },
+        { max: 3, fee: 190 },
+        { max: 4, fee: 280 },
+        { max: 5, fee: 320 },
+        { max: 6, fee: 375 },
+        { max: 7, fee: 435 },
+        { max: 8, fee: 495 },
+        { max: 9, fee: 555 },
+        { max: 10, fee: 615 }
+    ],
+    Mindanao: [
+        { max: 0.5, fee: 100 },
+        { max: 1, fee: 180 },
+        { max: 3, fee: 200 },
+        { max: 4, fee: 300 },
+        { max: 5, fee: 370 },
+        { max: 6, fee: 435 },
+        { max: 7, fee: 505 },
+        { max: 8, fee: 575 },
+        { max: 9, fee: 645 },
+        { max: 10, fee: 715 }
+    ]
+};
+
+function calculateShippingFee(totalWeightInGrams, region) {
+    const totalWeightKg = totalWeightInGrams / 1000;
+    const rates = shippingRates[region];
+    if (!rates) return 0; // invalid region
+    for (const tier of rates) {
+        if (totalWeightKg <= tier.max) {
+            return tier.fee;
+        }
+    }
+    // For over 10kg, extrapolate using the per kg rate from the last tier (9-10kg)
+    const lastTier = rates[rates.length - 1];
+    const secondLastTier = rates[rates.length - 2];
+    const perKgRate = lastTier.fee - secondLastTier.fee; // difference for 1kg
+    const excessKg = totalWeightKg - lastTier.max;
+    return lastTier.fee + (excessKg * perKgRate);
+}
+
 export const checkout = async (req, res) => {
-    const shippingFee = {
-        Luzon: 100,
-        Visayas: 200,
-        Mindanao: 250
-    };
     try {
     const user = await User.findById(req.user._id, 'cart age orders idcard').populate('cart.item', 'name price measurement image meta.category');
         // check stock availability
@@ -35,6 +117,25 @@ export const checkout = async (req, res) => {
                 return res.status(400).json({ success: false, message: `Insufficient stock for product ${product.name}` });
             }
         }
+        let totalWeight = 0;
+        // calculate total weight based on the cart.item.measurement.unit ( Valid units are: ml, milliliter, milliliters, l, liter, liters, cl, centiliter, centiliters, oz, fl oz)
+        for (const selected of req.body.selectedItems) {
+            const cartItem = user.cart.find(ci => ci._id.toString() === selected.cartId);
+            const measurement = cartItem.item.measurement.unit.toLowerCase();
+            const measurementValue = cartItem.item.measurement.num;
+            let weightInGrams = 0;
+            if (measurement.endsWith('ml') || measurement.endsWith('milliliter') || measurement.endsWith('milliliters')) {
+                weightInGrams = parseFloat(measurementValue) * 1; // 1 ml = 1 g
+            } else if (measurement.endsWith('l') || measurement.endsWith('liter') || measurement.endsWith('liters')) {
+                weightInGrams = parseFloat(measurementValue) * 1000; // 1 l = 1000 g
+            } else if (measurement.endsWith('cl') || measurement.endsWith('centiliter') || measurement.endsWith('centiliters')) {
+                weightInGrams = parseFloat(measurementValue) * 10; // 1 cl = 10 g
+            } else if (measurement.endsWith('oz') || measurement.endsWith('fl oz')) {
+                weightInGrams = parseFloat(measurementValue) * 29.5735; // 1 oz = 29.5735 g
+            }
+            totalWeight += weightInGrams * cartItem.quantity;
+        }
+
         // age verification for alcohol products
         const userDetails = await User.findById(req.user._id, 'age');
         const hasAlcohol = user.cart.some(cartItem => {
@@ -50,7 +151,7 @@ export const checkout = async (req, res) => {
         if (!user) {
             return res.status(404).json({ success: false, message: "User not found" });
         }
-        if (!shippingFee[userRegion]){
+        if (!shippingRates[userRegion]){
             return res.status(400).json({ success: false, message: "Invalid shipping region" });
         }
         if (!user.cart || user.cart.length === 0) {
@@ -69,12 +170,76 @@ export const checkout = async (req, res) => {
         let totalAmount = selectedCartItems.reduce((acc, cartItem) => {
             return acc + (cartItem.item.price * cartItem.quantity);
         }, 0);
-        totalAmount += shippingFee[userRegion];
+        const shippingFeeAmount = calculateShippingFee(totalWeight, userRegion);
+        totalAmount += shippingFeeAmount;
         // if total amount is more than 999999 and payment method is card
         console.log("Total Amount: ", totalAmount);
         if (totalAmount > 999999 && req.body.paymentMethod === 'Card') {
             return res.status(400).json({ success: false, message: "For orders above ₱999,999, please choose Cash on Delivery as your payment method." });
         }
+
+        // Geocode shipping address for validation and coordinates
+        let shippingAddress = { ...req.body.shippingAddress };
+        try {
+            const fullAddress = `${shippingAddress.street}, ${shippingAddress.city}, ${shippingAddress.province}, ${shippingAddress.zipcode}, Philippines`;
+            const geoResults = await geocoder.geocode(fullAddress);
+            if (geoResults && geoResults.length > 0) {
+                const geo = geoResults[0];
+                shippingAddress.latitude = geo.latitude;
+                shippingAddress.longitude = geo.longitude;
+                // Optionally validate or update city/province if needed
+                if (!shippingAddress.region) {
+                    shippingAddress.region = provinceToRegion[shippingAddress.province] || userRegion;
+                }
+            } else {
+                // If geocoding fails, still proceed but log
+                console.warn('Geocoding failed for address:', fullAddress);
+            }
+        } catch (geoError) {
+            console.warn('Geocoding error:', geoError.message);
+            // Proceed without geocoding
+        }
+
+        // Optionally persist shipping address into user's saved addresses
+        // if the frontend requested it via req.body.saveAddress.
+        try {
+            const saveAddress = !!req.body.saveAddress;
+            const addressLabel = typeof req.body.addressLabel === 'string' && req.body.addressLabel.trim().length ? req.body.addressLabel.trim() : null;
+            if (saveAddress) {
+                // Load fresh user to modify shippingAddresses
+                const userForSave = await User.findById(req.user._id);
+                if (userForSave) {
+                    // Compare normalized address uniqueness via street/city/province/zipcode
+                    const exists = (userForSave.shippingAddresses || []).some(sa => {
+                        return String(sa.street || '').trim().toLowerCase() === String(shippingAddress.street || '').trim().toLowerCase()
+                            && String(sa.city || '').trim().toLowerCase() === String(shippingAddress.city || '').trim().toLowerCase()
+                            && String(sa.province || '').trim().toLowerCase() === String(shippingAddress.province || '').trim().toLowerCase()
+                            && String(sa.zipcode || '').trim().toLowerCase() === String(shippingAddress.zipcode || '').trim().toLowerCase();
+                    });
+                    if (!exists) {
+                        // push new address
+                        const addr = {
+                            label: addressLabel || `${shippingAddress.city || ''} ${shippingAddress.province || ''}`.trim() || 'Saved address',
+                            street: shippingAddress.street || '',
+                            city: shippingAddress.city || '',
+                            province: shippingAddress.province || '',
+                            region: shippingAddress.region || req.body.region || 'Luzon',
+                            zipcode: shippingAddress.zipcode || '',
+                            country: shippingAddress.country || 'Philippines',
+                            latitude: shippingAddress.latitude,
+                            longitude: shippingAddress.longitude
+                        };
+                        userForSave.shippingAddresses = userForSave.shippingAddresses || [];
+                        userForSave.shippingAddresses.push(addr);
+                        await userForSave.save();
+                    }
+                }
+            }
+        } catch (saveErr) {
+            console.warn('Failed to persist shipping address to user profile:', saveErr?.message || saveErr);
+            // don't fail checkout on this
+        }
+
         let orderPayload = {
             user: req.user._id,
             items: selectedCartItems.map(cartItem => ({
@@ -82,12 +247,13 @@ export const checkout = async (req, res) => {
                 quantity: cartItem.quantity,
                 price: cartItem.item.price,
             })),
-            shippingFee: shippingFee[userRegion],
-            totalAmount: 0,
-            shippingAddress: req.body.shippingAddress,
+            shippingFee: shippingFeeAmount,
+            totalAmount: totalAmount,
+            shippingAddress: shippingAddress,
             deliveryDate: req.body.deliveryDate || null,
             shippingTrackingNumber: req.body.shippingTrackingNumber || null,
-            paymentMethod: req.body.paymentMethod || 'Card'
+            paymentMethod: req.body.paymentMethod || 'Card',
+            totalWeight
         };
         const order = new Order(orderPayload);
         
