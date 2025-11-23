@@ -62,7 +62,7 @@ const RaffleModal: React.FC<Props> = ({ open, raffle, orders, loading, message, 
             </div>
           ) : (
             <div className="mg-claim-orders-list">
-              {orders.filter(order => order.status !== 'Cancelled' && order.status !== 'Pending' && order.status !== 'Paid').map((order) => (
+              {orders.filter(order => order.status !== 'Cancelled' && order.status !== 'Pending' && order.status !== 'Paid' && new Date(order.createdAt) >= new Date(raffle.createdAt)).map((order) => (
                 <motion.div
                   className="mg-claim-order-card"
                   key={order._id}

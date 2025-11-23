@@ -1466,7 +1466,7 @@ export const generateRaffleWinnerEmailTemplate = (fullName, ticket, raffleTitle,
                 <div class="divider"></div>
                 
                 <div class="notice-box">
-                    <p class="notice-text">Wait for us to distribute the prizes within 1-3 business days.</p>
+                    <p class="notice-text">Instructions: We will contact you shortly with details on how to claim your prize. Please keep an eye on your email or phone for further updates.</p>
                 </div>
             </div>
             
