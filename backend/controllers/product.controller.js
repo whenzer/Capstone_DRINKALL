@@ -83,9 +83,10 @@ export const createProduct = async (req, res) => {
 
 export const getAllProducts = async (req, res) => {
     try {
-        const products = await Product.find().populate('ratings.userId', 'firstname lastname');
-
+        const products = await Product.find().populate('ratings.userId', 'firstname lastname').populate('meta.collection', 'title').lean();
+        
         const sanitized = products.map(product => {
+            product.meta.collection = product.meta.collection ? product.meta.collection.title : null;
         product.ratings = product.ratings.map(r => {
             if (r.anonymous) {
             r.userId = null; // or delete r.userId;
@@ -105,7 +106,8 @@ export const getProductById = async (req, res) => {
     const { id } = req.params;
     try {
         // populate the ratings userId field with firstname and lastname
-        const product = await Product.findById(id).populate('ratings.userId', 'firstname lastname');
+        const product = await Product.findById(id).populate('ratings.userId', 'firstname lastname').populate('meta.collection', 'title').lean();
+        product.meta.collection = product.meta.collection ? product.meta.collection.title : null;
         product.ratings = product.ratings.map(r => {
             if (r.anonymous) {
                 r.userId = null; // or delete r.userId;

@@ -113,7 +113,10 @@ const mapSectionOut = (s) => {
 
 export const getLandingData = async (req, res) => {
     // Prefer explicitly featured products; if none, fallback to top-rated
-    const featured = await Product.find({ isFeatured: true }).sort({ featuredRank: 1, updatedAt: -1 }).populate('ratings.userId', 'firstname lastname');
+    const featured = await Product.find({ isFeatured: true }).sort({ featuredRank: 1, updatedAt: -1 }).populate('ratings.userId', 'firstname lastname').populate('meta.collection', 'title').lean();
+    featured.forEach(product => {
+        product.meta.collection = product.meta.collection ? product.meta.collection.title : null;
+    });
     const topProducts = (featured && featured.length > 0)
         ? featured
         : await Product.find().sort({ rating: -1 }).limit(5).populate('ratings.userId', 'firstname lastname');

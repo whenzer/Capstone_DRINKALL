@@ -21,10 +21,10 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OTE5OGQwM
 }
 
 ###
-GET http://localhost:10000/shop/products/691614118c2ddcf88c1ae79f
+GET http://localhost:10000/shop/products
 
 ###
-GET http://localhost:10000/landing/collections/6920688b060dee4f6558be44
+GET http://localhost:10000/landing/
 
 ###
 
