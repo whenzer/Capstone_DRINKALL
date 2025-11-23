@@ -260,8 +260,8 @@ interface Collection {
   };
 
   const getRating = (product: BackendProduct): { avg: number; count: number } => {
-    // Use the product's actual rating if available, otherwise default to 4.5
-    const rating = product.rating || 4.5;
+    // Use the product's actual rating if available, otherwise default to 0
+    const rating = product.rating || 0;
     // Use the actual number of ratings from the ratings array
     const count = product.ratings?.length || 0;
     return { avg: rating, count };
