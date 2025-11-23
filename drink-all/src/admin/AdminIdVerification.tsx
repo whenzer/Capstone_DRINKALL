@@ -24,6 +24,8 @@ const AdminIdVerification: React.FC = () => {
   const [rejectClearId, setRejectClearId] = useState(true);
 
   async function load() {
+    rejectReason;
+    rejectClearId;
     try {
       setLoading(true);
       const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/users/id-verifications?page=${page}&limit=${limit}&q=${encodeURIComponent(q)}`, { method: 'GET' });
