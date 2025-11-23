@@ -390,6 +390,42 @@
 /* ========================================
    REVIEW TEXTAREA SECTION
 ======================================== */
+.switch-control {
+  --w: 44px;
+  --h: 24px;
+  width: var(--w);
+  height: var(--h);
+  border-radius: 999px;
+  background: #f3f4f6;
+  display: inline-block;
+  position: relative;
+  cursor: pointer;
+  border: 1px solid rgba(2,6,23,0.04);
+  transition: all 0.25s ease;
+}
+
+.switch-control .knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: calc(var(--h) - 6px);
+  height: calc(var(--h) - 6px);
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgba(2,6,23,0.08);
+  transition: left 0.2s cubic-bezier(0.2, 0.9, 0.2, 1), box-shadow 0.2s ease;
+}
+
+.switch-control.on {
+  background: linear-gradient(135deg, #d4af37, #e8c15f);
+  border-color: rgba(212,175,55,0.18);
+}
+
+.switch-control.on .knob {
+  left: calc(var(--w) - var(--h) + 3px);
+  box-shadow: 0 6px 18px rgba(212,175,55,0.22);
+}
+
 .rating-ultra-review-section {
   margin-bottom: 24px;
 }

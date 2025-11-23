@@ -92,7 +92,8 @@ const productSchema = new mongoose.Schema({
         rating: { 
             star: { type: Number, min: 0, max: 5, required: true },
             review: { type: String }
-        }
+        },
+        anonymous: { type: Boolean, default: false }
     }]
 }, { timestamps: true });
 

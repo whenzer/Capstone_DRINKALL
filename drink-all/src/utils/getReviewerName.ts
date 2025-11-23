@@ -1,6 +1,9 @@
 export default function getReviewerName(rv: any): string {
   if (!rv) return '';
 
+  // If the review was posted anonymously, return the anonymous label
+  if (rv.anonymous) return 'Anonymous User';
+
   // First, if the review object itself contains a display name or reviewerName, prefer it
   const topLevelNameCandidates = [
     rv.reviewerName,

@@ -84,7 +84,18 @@ export const createProduct = async (req, res) => {
 export const getAllProducts = async (req, res) => {
     try {
         const products = await Product.find().populate('ratings.userId', 'firstname lastname');
-        res.status(200).json({ success: true, data: products });
+
+        const sanitized = products.map(product => {
+        product.ratings = product.ratings.map(r => {
+            if (r.anonymous) {
+            r.userId = null; // or delete r.userId;
+            }
+            return r;
+        });
+        return product;
+        });
+        
+        res.status(200).json({ success: true, data: sanitized });
     } catch (error) {
         res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
     }
@@ -94,13 +105,18 @@ export const getProductById = async (req, res) => {
     const { id } = req.params;
     try {
         // populate the ratings userId field with firstname and lastname
-        const product = await Product
-            .findById(id)
-            .populate('ratings.userId', 'firstname lastname');
+        const product = await Product.findById(id).populate('ratings.userId', 'firstname lastname');
+        product.ratings = product.ratings.map(r => {
+            if (r.anonymous) {
+                r.userId = null; // or delete r.userId;
+            }
+            return r;
+        });
+        const sanitized = product;
         if (!product) {
             return res.status(404).json({ success: false, message: "Product not found" });
         }
-        res.status(200).json({ success: true, data: product });
+        res.status(200).json({ success: true, data: sanitized  });
     }
     catch (error) {
         res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
@@ -119,7 +135,7 @@ export const getProductsByCategory = async (req, res) => {
 
 export const rateProduct = async (req, res) => {
     const { productId } = req.params; // product id
-    const { orderId, star, review } = req.body; // from request body
+    const { orderId, star, review, anonymous } = req.body; // from request body
     if (!orderId || !star) {
         return res.status(400).json({ success: false, message: "Order ID and star rating are required" });
     }
@@ -148,7 +164,12 @@ export const rateProduct = async (req, res) => {
         if (alreadyRated) {
             return res.status(400).json({ success: false, message: "You have already rated this product for the given order" });
         }
-        product.ratings.push({ orderId, userId: req.user._id, rating: { star, review } });
+        if (anonymous) {
+            // push rating with anonymous flag
+            product.ratings.push({ orderId, userId: req.user._id, rating: { star, review }, anonymous: true });
+        } else {
+            product.ratings.push({ orderId, userId: req.user._id, rating: { star, review }, anonymous: false });
+        }
         await product.save();
         order.items = order.items.map(item => {
             if (item.productId.toString() === productId) {

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
+import buildRatingPayload from '../utils/buildRatingPayload';
 import '../styles/rating-ultra.css';
 
 interface Props {
@@ -16,6 +17,7 @@ const RatingModal: React.FC<Props> = ({ open, onClose, productId, orderId, onSub
   const [review, setReview] = useState<string>('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [anonymous, setAnonymous] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showSuccess, setShowSuccess] = useState(false);
 
@@ -74,7 +76,7 @@ const RatingModal: React.FC<Props> = ({ open, onClose, productId, orderId, onSub
       const res = await fetchWithRefresh(`${API_BASE_URL}/protected/product/${productId}/rate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ orderId, star, review: fullReview }),
+        body: JSON.stringify(buildRatingPayload({ orderId, star, review: fullReview, anonymous } as any)),
       });
       let body: any = {};
       try { body = await res.json(); } catch (e) { body = {}; }
@@ -182,6 +184,26 @@ const RatingModal: React.FC<Props> = ({ open, onClose, productId, orderId, onSub
                     {review.length} / {maxChars}
                   </span>
                 </div>
+              </div>
+            </div>
+
+            {/* Anonymous toggle */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
+              <div
+                aria-label="Anonymous review"
+                className={`switch-control ${anonymous ? 'on' : ''}`}
+                role="switch"
+                aria-checked={anonymous}
+                tabIndex={0}
+                onClick={() => !submitting && setAnonymous(v => !v)}
+                onKeyDown={(e) => { if (!submitting && (e.key === 'Enter' || e.key === ' ')) { setAnonymous(v => !v); e.preventDefault(); } }}
+                style={{ display: 'inline-flex', alignItems: 'center' }}
+              >
+                <div className="knob" />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                <div style={{ fontWeight: 700, color: '#1a1a1a' }}>Anonymous review</div>
+                <div style={{ fontSize: '0.86rem', color: '#6b7280' }}>Hide your name from the public review</div>
               </div>
             </div>
 
