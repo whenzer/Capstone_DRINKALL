@@ -956,7 +956,7 @@ export const getUsersForVerification = async (req, res) => {
     const limit = Math.min(200, Math.max(1, parseInt(String(req.query.limit || '20'), 10)));
     const q = (req.query.q || '').toString().trim();
 
-    const filter = { idcard: { $exists: true, $ne: null }, idVerified: false, idRejected: false };
+    const filter = { idcard: { $exists: true, $ne: null }, $or: [{idVerified: {$ne: true}}, {idVerified: { $exists: false }}], $or: [{idRejected: {$ne: true}}, {idRejected: { $exists: false }}] };
     if (q.length) {
       const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
       filter.$or = [

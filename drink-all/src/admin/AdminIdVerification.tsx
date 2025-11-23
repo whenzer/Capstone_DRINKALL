@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import RejectReasonModal from './RejectReasonModal';
 import IdPreviewModal from './IdPreviewModal';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
-import { FiSearch, FiCheck, FiX } from 'react-icons/fi';
+import { FiSearch, FiCheck, FiX, FiRefreshCw } from 'react-icons/fi';
 
 import '../styles/admin.css';
 // reuse Products admin table and mobile responsiveness styles
@@ -108,7 +108,15 @@ const AdminIdVerification: React.FC = () => {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 220px', gap: 8, alignItems: 'center', marginBottom: 8 }}>
           <div style={{ fontSize: '0.9rem', color: 'var(--text-mid)' }}>Showing {items.length} of {total} pending</div>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-            <button className="adpr-btn-small" onClick={() => { setQ(''); setPage(1); }}>Clear</button>
+            <button
+              className="adpr-btn-small"
+              aria-label="Refresh list"
+              onClick={() => load()}
+              disabled={loading}
+            >
+              {loading ? <span className="button-spinner" style={{ marginRight: 8 }} /> : <FiRefreshCw />}
+              {loading ? 'Refreshing…' : 'Refresh'}
+            </button>
           </div>
         </div>
 
