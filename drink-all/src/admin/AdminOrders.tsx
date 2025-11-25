@@ -648,11 +648,11 @@ const AdminOrders: React.FC = () => {
                 </div>
               </div>
               <div className="ador-card-badges">
-                <div className={`ador-card-status-badge status-${(o.status || 'unknown').toLowerCase()}`}>
+                <div className={`ador-card-status-badge status-${String(o.status || 'unknown').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`}>
                   <div className="ador-status-dot"></div>
                   {o.status || 'Unknown'}
                 </div>
-                <div className={`ador-card-payment-badge payment-${((o as any).paymentMethod || 'unknown').toLowerCase()}`}>
+                <div className={`ador-card-payment-badge payment-${String(((o as any).paymentMethod || 'unknown')).toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`}>
                   {(o as any).paymentMethod || 'Unknown'}
                 </div>
               </div>

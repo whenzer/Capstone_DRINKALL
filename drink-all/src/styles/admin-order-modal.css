@@ -208,6 +208,14 @@
   -webkit-backdrop-filter: blur(8px);
 }
 
+/* Pickup status styles in modal */
+.aom-status-badge.status-for-pickup { background: rgba(249,115,22,0.12); color: #f97316; border-color: rgba(249,115,22,0.22); }
+.aom-status-badge.status-for-pickup .aom-status-dot { background: #f97316; }
+.aom-status-badge.status-ready-for-pickup { background: rgba(139,92,246,0.12); color: #8b5cf6; border-color: rgba(139,92,246,0.22); }
+.aom-status-badge.status-ready-for-pickup .aom-status-dot { background: #8b5cf6; }
+.aom-status-badge.status-picked-up { background: rgba(5,150,105,0.12); color: #059669; border-color: rgba(5,150,105,0.22); }
+.aom-status-badge.status-picked-up .aom-status-dot { background: #059669; }
+
 .aom-status-dot {
   width: 8px;
   height: 8px;
@@ -235,6 +243,9 @@
   color: rgba(255, 255, 255, 0.9);
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
+
+/* Pickup payment method */
+.aom-payment-badge.payment-pick-up { background: rgba(245,158,11,0.12); color: #b45309; border-color: rgba(245,158,11,0.16); }
 
 .aom-total-price {
   font-size: 1.5rem;

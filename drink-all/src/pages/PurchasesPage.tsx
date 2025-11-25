@@ -38,10 +38,10 @@ interface Order {
   createdAt: string;
 }
 
-type TabKey = 'All' | 'To Pay' | 'To Ship' | 'To Pickup' | 'To Receive' | 'Picked Up' | 'Completed' | 'Cancelled';
+type TabKey = 'All' | 'To Pay' | 'To Ship' | 'To Receive' | 'For Pickup' | 'Ready For Pickup'  | 'Picked Up' | 'Completed' | 'Cancelled';
 
 // Add To Pickup for orders that are awaiting in-store pickup and Picked Up for orders which were collected
-const tabs: TabKey[] = ['All', 'To Pay', 'To Ship', 'To Pickup', 'To Receive', 'Picked Up', 'Completed', 'Cancelled'];
+const tabs: TabKey[] = ['All', 'To Pay', 'To Ship', 'To Receive', 'For Pickup', 'Ready For Pickup', 'Picked Up', 'Completed', 'Cancelled'];
 
 function mapToTab(status: OrderStatus): TabKey {
   switch (status) {
@@ -55,8 +55,10 @@ function mapToTab(status: OrderStatus): TabKey {
     case 'Out For Delivery':
     case 'In Transit':
       return 'To Receive';
+    case 'For Pickup':
+      return 'For Pickup';
     case 'Ready For Pickup':
-      return 'To Pickup';
+      return 'Ready For Pickup';
     case 'Picked Up':
       return 'Picked Up';
     case 'Delivered':
@@ -712,7 +714,22 @@ const PurchasesPage: React.FC = () => {
                 </div>
               )}
 
-              {trackingLoading ? (
+              {activeOrder.paymentMethod === 'Pick Up' ? (
+                <div className="pickup-info">
+                  {activeOrder.status === 'For Pickup' && (
+                    <div className="pickup-message">Your order is queued for in-store pickup. We'll notify you when it's ready to collect.</div>
+                  )}
+                  {activeOrder.status === 'Ready For Pickup' && (
+                    <div className="pickup-message">Your order is ready for pickup — bring your Order ID to the store to collect your items.</div>
+                  )}
+                  {activeOrder.status === 'Picked Up' && (
+                    <div className="pickup-message">This order has been picked up.</div>
+                  )}
+                  <div style={{ marginTop: 8, fontSize: 13, color: '#6b7280' }}>
+                    Pickup location: <strong>DRINKALL Store</strong> — Unit 12 Millennium Commercial Center Emilio Aguinaldo Highway Palico 3, Imus, Philippines
+                  </div>
+                </div>
+              ) : trackingLoading ? (
                 <div className="tracking-loading">Loading tracking information…</div>
               ) : trackingError ? (
                 <div className="tracking-error" role="alert">{trackingError}</div>

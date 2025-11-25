@@ -913,8 +913,9 @@
 .ador-muted { color:var(--muted); font-size:0.9rem; }
 
 .ador-badge { padding:6px 8px; border-radius:999px; font-weight:600; font-size:12px; color:#fff; white-space:nowrap; }
-.ador-badge.payment-cash-on-delivery, .ador-badge.payment-cod { background: linear-gradient(90deg,#f97316,#f59e0b); }
+.ador-badge.payment-cash-on-delivery, .ador-badge.payment-cod, .ador-badge.payment-cash { background: linear-gradient(90deg,#f97316,#f59e0b); }
 .ador-badge.payment-card { background: linear-gradient(90deg,#06b6d4,#0ea5e9); }
+.ador-badge.payment-pick-up { background: linear-gradient(90deg,#f59e0b,#f97316); }
 .ador-badge.payment-default { background:#6b7280; }
 .ador-badge.status-pending { background: linear-gradient(90deg,#f97316,#f59e0b); }
 .ador-badge.status-paid { background: linear-gradient(90deg,#10b981,#059669); }
@@ -922,6 +923,9 @@
 .ador-badge.status-shipped { background: linear-gradient(90deg,#8b5cf6,#7c3aed); }
 .ador-badge.status-in-transit { background: linear-gradient(90deg,#f97316,#fb923c); }
 .ador-badge.status-delivered { background: linear-gradient(90deg,#22c55e,#16a34a); }
+.ador-badge.status-for-pickup { background: linear-gradient(90deg,#f97316,#fb923c); }
+.ador-badge.status-ready-for-pickup { background: linear-gradient(90deg,#8b5cf6,#7c3aed); }
+.ador-badge.status-picked-up { background: linear-gradient(90deg,#22c55e,#16a34a); }
 
 .ador-pill-toggle { padding:6px 10px; border:1px solid var(--gray-200); border-radius:999px; background:#fff; cursor:pointer; }
 .ador-pill-toggle:hover { background:#f8fafc; }

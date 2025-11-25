@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { FiX, FiPackage, FiUser, FiTruck, FiClock, FiChevronDown, FiChevronUp, FiCopy, FiCheck, FiInfo, FiPlay, FiPrinter } from 'react-icons/fi';
+import { canMarkReadyForPickup, canMarkPickedUp } from '../utils/adminOrderHelpers';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import ShipModal from './ShipModal';
 import ConfirmModal from './ConfirmModal';
@@ -13,6 +14,8 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
+  const [readyConfirm, setReadyConfirm] = useState(false);
+  const [pickedUpConfirm, setPickedUpConfirm] = useState(false);
   const [shipOpen, setShipOpen] = useState(false);
   const [processConfirm, setProcessConfirm] = useState(false);
   const [cancelConfirm, setCancelConfirm] = useState(false);
@@ -244,6 +247,60 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
     }
   };
 
+  const handleMarkReady = async () => {
+    if (!order) return;
+    const status = String(order.status || '').toLowerCase();
+    const payment = String(order.paymentMethod || '').toLowerCase();
+    if (!(status === 'for pickup' && (payment.includes('pick') || payment.includes('pickup')))) {
+      alert('Order cannot be marked ready for pickup at this time');
+      return;
+    }
+    setReadyConfirm(true);
+  };
+
+  const confirmMarkReady = async () => {
+    setReadyConfirm(false);
+    setProcessing(true);
+    try {
+      const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/order/${orderId}/ready-for-pickup`, { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.message || `Failed to mark ready (${res.status})`);
+      await load();
+      if (onUpdated) onUpdated();
+    } catch (err) {
+      console.error('Failed to mark ready for pickup:', err);
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const handleMarkPickedUp = async () => {
+    if (!order) return;
+    const status = String(order.status || '').toLowerCase();
+    const payment = String(order.paymentMethod || '').toLowerCase();
+    if (!(status === 'ready for pickup' && (payment.includes('pick') || payment.includes('pickup')))) {
+      alert('Order cannot be marked picked up at this time');
+      return;
+    }
+    setPickedUpConfirm(true);
+  };
+
+  const confirmMarkPickedUp = async () => {
+    setPickedUpConfirm(false);
+    setProcessing(true);
+    try {
+      const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/handle-pickup-order/${orderId}`, { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.message || `Failed to mark picked up (${res.status})`);
+      await load();
+      if (onUpdated) onUpdated();
+    } catch (err) {
+      console.error('Failed to mark picked up:', err);
+    } finally {
+      setProcessing(false);
+    }
+  };
+
   const toggleSection = (section: keyof typeof expandedSections) => {
     setExpandedSections(prev => ({ ...prev, [section]: !prev[section] }));
   };
@@ -263,6 +320,9 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
     if (s.includes('pending')) return '#f59e0b';
     if (s.includes('paid')) return '#10b981';
     if (s.includes('processing')) return '#3b82f6';
+    if (s.includes('for pickup')) return '#f97316';
+    if (s.includes('ready for pickup')) return '#8b5cf6';
+    if (s.includes('picked up')) return '#059669';
     if (s.includes('shipped')) return '#8b5cf6';
     if (s.includes('delivered')) return '#059669';
     if (s.includes('cancelled')) return '#ef4444';
@@ -305,13 +365,13 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
             <div className="aom-status-bar">
               <div className="aom-status-group">
                 <div 
-                  className="aom-status-badge" 
+                  className={`aom-status-badge status-${String(order.status || 'unknown').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`} 
                   style={{ backgroundColor: `${getStatusColor(order.status)}15`, color: getStatusColor(order.status) }}
                 >
                   <div className="aom-status-dot" style={{ backgroundColor: getStatusColor(order.status) }}></div>
                   {order.status}
                 </div>
-                <div className="aom-payment-badge">
+                <div className={`aom-payment-badge payment-${String(order.paymentMethod || 'unknown').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`}>
                   {order.paymentMethod}
                 </div>
               </div>
@@ -499,27 +559,49 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
                 {expandedSections.shipping && (
                   <div className="aom-section-content">
                     <div className="aom-info-grid">
-                      <div className="aom-info-item aom-info-item-full">
-                        <label className="aom-info-label">Shipping Address</label>
-                        <div className="aom-info-value-container">
-                          <div 
-                            className="aom-info-value aom-info-value-multiline aom-clickable" 
-                            title={formatShippingAddress(order.shippingAddress)}
-                            onClick={() => setInfoModal({ 
-                              title: 'Shipping Address', 
-                              content: formatShippingAddress(order.shippingAddress) || 'Not provided' 
-                            })}
-                          >
-                            {formatShippingAddress(order.shippingAddress) || '—'}
+                      {(() => {
+                        const pm = String(order.paymentMethod || '').toLowerCase();
+                        const isPickup = pm.includes('pick') || pm.includes('pickup');
+                        if (isPickup) {
+                          return (
+                            <div className="aom-info-item aom-info-item-full">
+                              <label className="aom-info-label">Pickup Details</label>
+                              <div className="aom-info-value-container">
+                                <div className="aom-info-value aom-clickable" title="In-store pick up">
+                                  In-store pickup — customer will collect from store.
+                                </div>
+                                <div style={{ fontSize: 12, color: '#6b7280', marginTop: 6 }}>
+                                  Store: DRINKALL Store — Unit 12 Millennium Commercial Center Emilio Aguinaldo Highway Palico 3, Imus, Philippines
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div className="aom-info-item aom-info-item-full">
+                            <label className="aom-info-label">Shipping Address</label>
+                            <div className="aom-info-value-container">
+                              <div 
+                                className="aom-info-value aom-info-value-multiline aom-clickable" 
+                                title={formatShippingAddress(order.shippingAddress)}
+                                onClick={() => setInfoModal({ 
+                                  title: 'Shipping Address', 
+                                  content: formatShippingAddress(order.shippingAddress) || 'Not provided' 
+                                })}
+                              >
+                                {formatShippingAddress(order.shippingAddress) || '—'}
+                              </div>
+                              <button 
+                                className="aom-copy-btn-inline"
+                                onClick={() => copyToClipboard(formatShippingAddress(order.shippingAddress) || '', 'shippingAddress')}
+                              >
+                                {copiedField === 'shippingAddress' ? <FiCheck size={14} /> : <FiCopy size={14} />}
+                              </button>
+                            </div>
                           </div>
-                          <button 
-                            className="aom-copy-btn-inline"
-                            onClick={() => copyToClipboard(formatShippingAddress(order.shippingAddress) || '', 'shippingAddress')}
-                          >
-                            {copiedField === 'shippingAddress' ? <FiCheck size={14} /> : <FiCopy size={14} />}
-                          </button>
-                        </div>
-                      </div>
+                        );
+                      })()}
 
                       <div className="aom-info-item">
                         <label className="aom-info-label">Shipping Fee</label>
@@ -796,6 +878,32 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
                 ) : null;
               })()}
 
+              {/* Mark as Ready - For pickup orders only */}
+              {(() => {
+                if (canMarkReadyForPickup(order?.status, order?.paymentMethod)) {
+                  return (
+                    <button className="aom-btn aom-btn-secondary" onClick={handleMarkReady} disabled={processing}>
+                      <FiCheck size={16} />
+                      Mark as Ready for Pickup
+                    </button>
+                  );
+                }
+                return null;
+              })()}
+
+              {/* Mark as Picked Up - show when Ready For Pickup + Pick Up payment method */}
+              {(() => {
+                if (canMarkPickedUp(order?.status, order?.paymentMethod)) {
+                  return (
+                    <button className="aom-btn aom-btn-primary" onClick={handleMarkPickedUp} disabled={processing}>
+                      <FiTruck size={16} />
+                      Mark as Picked Up
+                    </button>
+                  );
+                }
+                return null;
+              })()}
+
               {/* Ship Button - Show only when status is Processing */}
               {(() => {
                 const status = (order.status || '').toLowerCase();
@@ -872,6 +980,33 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
             cancelText="Keep Order"
             onConfirm={confirmCancel}
             onCancel={() => setCancelConfirm(false)}
+          />
+        )}
+        {/* Ready for Pickup Confirmation Modal */}
+        {readyConfirm && (
+          <ConfirmModal
+            isOpen={!!readyConfirm}
+            title="Mark as Ready for Pickup"
+            message="Mark this order as ready for pickup? This will notify the customer that their order is ready to collect."
+            icon={<FiCheck size={32} strokeWidth={2.5} />}
+            confirmText="Mark as Ready"
+            cancelText="Cancel"
+            onConfirm={confirmMarkReady}
+            onCancel={() => setReadyConfirm(false)}
+          />
+        )}
+
+        {/* Picked Up Confirmation Modal */}
+        {pickedUpConfirm && (
+          <ConfirmModal
+            isOpen={!!pickedUpConfirm}
+            title="Mark as Picked Up"
+            message="Mark this order as picked up? This confirms the customer has collected their items."
+            icon={<FiCheck size={32} strokeWidth={2.5} />}
+            confirmText="Mark Picked Up"
+            cancelText="Cancel"
+            onConfirm={confirmMarkPickedUp}
+            onCancel={() => setPickedUpConfirm(false)}
           />
         )}
       </div>

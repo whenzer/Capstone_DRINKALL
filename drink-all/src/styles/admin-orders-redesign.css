@@ -617,6 +617,28 @@
   background: #ef4444;
 }
 
+/* Pickup statuses */
+.status-for-pickup {
+  background: rgba(249, 115, 22, 0.12);
+  color: #f97316;
+  border-color: rgba(249, 115, 22, 0.22);
+}
+.status-for-pickup .ador-status-dot { background: #f97316; }
+
+.status-ready-for-pickup {
+  background: rgba(139, 92, 246, 0.12);
+  color: #8b5cf6;
+  border-color: rgba(139, 92, 246, 0.22);
+}
+.status-ready-for-pickup .ador-status-dot { background: #8b5cf6; }
+
+.status-picked-up {
+  background: rgba(5, 150, 105, 0.12);
+  color: #059669;
+  border-color: rgba(5, 150, 105, 0.22);
+}
+.status-picked-up .ador-status-dot { background: #059669; }
+
 .status-unknown {
   background: rgba(107, 114, 128, 0.15);
   color: #4b5563;
@@ -629,7 +651,8 @@
 
 /* Payment Badge Colors */
 .payment-cod,
-.payment-cash {
+.payment-cash,
+.payment-cash-on-delivery {
   background: rgba(34, 197, 94, 0.1);
   color: #16a34a;
   border-color: rgba(34, 197, 94, 0.2);
@@ -647,6 +670,13 @@
   background: rgba(107, 114, 128, 0.1);
   color: #6b7280;
   border-color: rgba(107, 114, 128, 0.2);
+}
+
+/* Payment method: Pick Up */
+.payment-pick-up {
+  background: rgba(245, 158, 11, 0.1);
+  color: #b45309;
+  border-color: rgba(245, 158, 11, 0.16);
 }
 
 /* ================================================

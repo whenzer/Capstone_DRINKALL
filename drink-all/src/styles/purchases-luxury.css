@@ -320,6 +320,9 @@
   background: linear-gradient(135deg, #dcfce7, #bbf7d0);
   color: #16a34a;
 }
+.status-For-Pickup,
+.status-Ready-For-Pickup { background: #fff7ed; color: #b45309; }
+.status-Picked-Up { background: #dcfce7; color: #059669; }
 
 .status-Paid {
   background: linear-gradient(135deg, #e9d5ff, #d8b4fe);
