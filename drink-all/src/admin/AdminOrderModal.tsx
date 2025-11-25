@@ -132,7 +132,7 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
           <div class="r-header">
             <div>
               <div class="r-brand">Drink‑All</div>
-              <div style="font-size:12px;color:#6b7280">www.drinkall.example • support@drinkall.example</div>
+              <div style="font-size:12px;color:#6b7280">drinkall.vercel.app • drinkallwineandliquor@gmail.com</div>
             </div>
             <div class="r-meta">
               <div>Receipt</div>
