@@ -127,7 +127,8 @@ export const markAsReadyForPickup = async (req, res) => {
                             <div class="content">
                                 <p>Dear ${fullName},</p>
                                 <p>We are excited to inform you that your order with Order ID: <strong>${order._id}</strong> is now ready for pickup at our store.</p>
-                                <p>Please visit our store at your earliest convenience to collect your order. Our store address is Unit 12 Millennium Commercial Center Emilio Aguinaldo Highway Palico 3, Imus, Philippines.</p>
+                                <p>Please visit our store at your earliest convenience to collect your order.</p>
+                                <p>Our store address is <strong>Unit 12 Millennium Commercial Center Emilio Aguinaldo Highway Palico 3, Imus, Philippines.</strong></p>
                                 <p>If you have any questions or need further assistance, please do not hesitate to contact our support team.</p>
                                 <p>Best regards,<br/>DRINKALL Team</p>
                                 </div>
