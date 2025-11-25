@@ -841,7 +841,7 @@ const AdminOrders: React.FC = () => {
               {/* Cancel Button - Show when status is Pending or Paid */}
               {(() => {
                 const status = (o.status || '').toLowerCase();
-                return (status === 'pending' || status === 'paid') ? (
+                return (status === 'pending' || status === 'paid' || status === 'for pickup') ? (
                   <button
                     className="ador-card-btn ador-card-btn-danger"
                     onClick={(e) => { e.stopPropagation(); setCancelConfirm({ orderId: o._id, orderData: o }); }}

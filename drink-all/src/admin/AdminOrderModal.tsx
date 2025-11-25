@@ -920,7 +920,7 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
               {/* Cancel Button - Show when status is Pending or Paid */}
               {(() => {
                 const status = (order.status || '').toLowerCase();
-                return (status === 'pending' || status === 'paid') ? (
+                return (status === 'pending' || status === 'paid' || status === 'for pickup') ? (
                   <button
                     className="aom-btn aom-btn-danger"
                     onClick={() => setCancelConfirm(true)}
