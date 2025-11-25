@@ -212,7 +212,7 @@ const PurchasesPage: React.FC = () => {
   }, [recentPayment]);
 
   const counts = useMemo(() => {
-    const c: Record<TabKey, number> = { All: orders.length, 'To Pay': 0, 'To Ship': 0, 'To Pickup': 0, 'To Receive': 0, 'Picked Up': 0, Completed: 0, Cancelled: 0 };
+    const c: Record<TabKey, number> = { All: orders.length, 'To Pay': 0, 'To Ship': 0,  'To Receive': 0, 'For Pickup': 0,'Ready For Pickup': 0, 'Picked Up': 0, Completed: 0, Cancelled: 0 };
     orders.forEach(o => { const t = mapToTab((o.status as OrderStatus) || 'Pending'); c[t] = (c[t] || 0) + 1; });
     return c;
   }, [orders]);
