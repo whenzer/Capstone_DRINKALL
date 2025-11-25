@@ -104,11 +104,44 @@ export const markAsReadyForPickup = async (req, res) => {
             const fullName = `${order.user.firstname} ${order.user.middlename} ${order.user.lastname}`;
             // Send ready for pickup email
             // Here you would send the email using your preferred email service
+            const emailContent = `<!DOCTYPE html>
+            <html>
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>Order Ready for Pickup Confirmation</title>
+                <style>
+                    body { font-family: Arial, sans-serif; background-color: #f4f4f4; margin: 0; padding: 0; }
+                    .container { max-width: 600px; margin: 20px auto; background-color: #ffffff; padding: 20px; border-radius: 8px; }
+                    .header { text-align: center; padding-bottom: 20px; }
+                    .header h1 { color: #333333; }
+                    .content { line-height: 1.6; color: #555555; }
+                    .footer { text-align: center; padding-top: 20px; font-size: 12px; color: #999999; }
+                    </style>
+                    </head>
+                    <body>
+                    <div class="container">
+                        <div class="header">
+                            <h1>Your Order is Ready for Pickup!</h1>
+                            </div>
+                            <div class="content">
+                                <p>Dear ${fullName},</p>
+                                <p>We are excited to inform you that your order with Order ID: <strong>${order._id}</strong> is now ready for pickup at our store.</p>
+                                <p>Please visit our store at your earliest convenience to collect your order. Our store address is Unit 12 Millennium Commercial Center Emilio Aguinaldo Highway Palico 3, Imus, Philippines.</p>
+                                <p>If you have any questions or need further assistance, please do not hesitate to contact our support team.</p>
+                                <p>Best regards,<br/>DRINKALL Team</p>
+                                </div>
+                                <div class="footer">
+                                    <p>&copy; ${new Date().getFullYear()} DRINKALL. All rights reserved.</p>
+                                    </div>
+                                    </div>
+                                    </body>
+                                    </html>`;
             await transporter.sendMail({
                 from: "DRINKALL - Order Ready for Pickup <no-reply@drinkall.vercel.app>",
                 to: order.user.email,
                 subject: 'Your Order is Ready for Pickup!',
-                html: `hello, your order ${order._id} is now ready for pickup. Please visit our store to collect your items. Thank you for choosing DRINKALL!`
+                html: emailContent
             });
             return res.status(200).json({ success: true, message: "Order marked as ready for pickup and confirmation email sent." });
         } else {
