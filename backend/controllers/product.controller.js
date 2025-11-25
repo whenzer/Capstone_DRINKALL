@@ -22,12 +22,14 @@ export const createProduct = async (req, res) => {
         if (!body.name || !body.description || !meta.category) {
             return res.status(400).json({ success: false, message: "name, description and meta.category are required" });
         }
+        // If a collection is provided, make sure it exists. We'll add the product
+        // to the collection after we create the product (newProduct is created later).
+        let collectionExists = null;
         if (meta.collection) {
-            const collectionExists = await Collection.findById(meta.collection);
+            collectionExists = await Collection.findById(meta.collection);
             if (!collectionExists) {
                 return res.status(400).json({ success: false, message: "Invalid collection ID" });
             }
-            await addItemToCollection(meta.collection, newProduct._id);
         }
 
         // Measurement: expects { num, unit }. If string provided, attempt to parse like "750ml" or "750 ml"
@@ -75,6 +77,15 @@ export const createProduct = async (req, res) => {
 
         const newProduct = new Product(doc);
         await newProduct.save();
+        // add to collection only after the product exists
+        if (meta.collection && collectionExists) {
+            try {
+                await addItemToCollection(meta.collection, newProduct._id);
+            } catch (err) {
+                // don't break product creation if collection add fails, but log
+                console.error('Failed to add product to collection', err);
+            }
+        }
         res.status(201).json({ success: true, message: "Product created successfully", product: newProduct });
     } catch (error) {
         res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
