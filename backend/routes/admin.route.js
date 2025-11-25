@@ -1,5 +1,5 @@
 import express from 'express';
-import { getUsersForVerification, verifyUserID, rejectUserID, adminController, getAllOrders, updateProduct, getOrderById, deleteProduct, markOrderAsProcessing, stripeSalesStatistics, reEvaluateOrders, removeBackground, setProductFeatured, getFeaturedProducts, getAllProductsAdmin, setFeaturedOrder, getSiteConfig, updateSiteConfig, uploadLandingBg, restockProduct, getProductRestockHistory, getRestockHistory } from '../controllers/admin.controller.js';
+import { markAsReadyForPickup, handlePickupOrder, getUsersForVerification, verifyUserID, rejectUserID, adminController, getAllOrders, updateProduct, getOrderById, deleteProduct, markOrderAsProcessing, stripeSalesStatistics, reEvaluateOrders, removeBackground, setProductFeatured, getFeaturedProducts, getAllProductsAdmin, setFeaturedOrder, getSiteConfig, updateSiteConfig, uploadLandingBg, restockProduct, getProductRestockHistory, getRestockHistory } from '../controllers/admin.controller.js';
 import { createProduct } from '../controllers/product.controller.js';
 import authenticateAdmin from '../middleware/auth.admin.js';
 import { shipOrder } from '../controllers/admin.controller.js';
@@ -15,8 +15,10 @@ router.use(authenticateAdmin);
 router.get('/', adminController);
 
 router.post('/createproduct', createProduct);
+router.post('/handle-pickup-order/:orderId', handlePickupOrder);
 router.delete('/product/:id', deleteProduct);
 router.post('/order/:id/ship', shipOrder);
+router.post('/order/:id/ready-for-pickup', markAsReadyForPickup);
 // product stock management
 router.post('/product/:id/restock', restockProduct);
 router.get('/product/:id/restock-history', getProductRestockHistory);

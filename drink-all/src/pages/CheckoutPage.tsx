@@ -15,7 +15,7 @@ import '../styles/checkout.css';
 
 // --- Types ---
 type Region = 'Luzon' | 'Visayas' | 'Mindanao';
-type PaymentMethod = 'Card' | 'Cash on Delivery';
+type PaymentMethod = 'Card' | 'Cash on Delivery' | 'Pick Up';
 
 interface ShippingAddress {
   street: string;
@@ -355,7 +355,8 @@ const CheckoutPage: React.FC = () => {
   }, [selectedItems]);
 
   const shippingFee = useMemo(() => calculateShippingFee(totalWeight, region), [totalWeight, region]);
-  const grandTotal = useMemo(() => selectedSubtotal + shippingFee, [selectedSubtotal, shippingFee]);
+  const effectiveShippingFee = paymentMethod === 'Pick Up' ? 0 : shippingFee;
+  const grandTotal = useMemo(() => selectedSubtotal + effectiveShippingFee, [selectedSubtotal, effectiveShippingFee]);
 
   const formatShippingString = (addr: ShippingAddress) => {
     if (!addr) return '';
@@ -511,12 +512,15 @@ const CheckoutPage: React.FC = () => {
   const validate = (): boolean => {
     const errs: { address?: string; items?: string; region?: string } = {};
     if (!selectedItems.length) errs.items = 'Please select items in your cart before checkout.';
-    if (addressMode === 'select') {
-      if (!selectedSavedAddressId) errs.address = 'Please choose a saved address or enter a new one.';
-    } else {
-      if (!shippingAddress.street.trim() || !shippingAddress.city.trim() || !shippingAddress.province.trim() || !shippingAddress.zipcode.trim()) errs.address = 'All shipping address fields are required.';
+    // Only validate address when not choosing Pick Up
+    if (paymentMethod !== 'Pick Up') {
+      if (addressMode === 'select') {
+        if (!selectedSavedAddressId) errs.address = 'Please choose a saved address or enter a new one.';
+      } else {
+        if (!shippingAddress.street.trim() || !shippingAddress.city.trim() || !shippingAddress.province.trim() || !shippingAddress.zipcode.trim()) errs.address = 'All shipping address fields are required.';
+      }
+      if (!region) errs.region = 'Region is required.';
     }
-    if (!region) errs.region = 'Region is required.';
     setFormErrors(Object.keys(errs).length ? errs : null);
     return Object.keys(errs).length === 0;
   };
@@ -726,11 +730,22 @@ const CheckoutPage: React.FC = () => {
 
     setIsSubmitting(true);
     try {
-      const res = await fetchWithRefresh(`${API_BASE_URL}/protected/checkout`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      let res;
+      if (paymentMethod === 'Pick Up') {
+        const pickupPayload = { selectedItems: selectedItems.map((ci) => ({ cartId: ci._id! })), paymentMethod: 'Pick Up' };
+        res = await fetchWithRefresh(`${API_BASE_URL}/protected/checkout-pickup`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(pickupPayload),
+        });
+      } else {
+        const resLocal = await fetchWithRefresh(`${API_BASE_URL}/protected/checkout`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        res = resLocal;
+      }
       const data: CheckoutResponse = await res.json().catch(() => ({ success: false }));
       if (!res.ok || !data.success) {
         throw new Error(data?.message || `Checkout failed (${res.status})`);
@@ -746,7 +761,7 @@ const CheckoutPage: React.FC = () => {
           setSaveThisAddress(false);
           setAddressLabel('');
         }
-      } else {
+      } else if (paymentMethod === 'Cash on Delivery') {
         setSubmitSuccess('Order placed successfully. You selected Cash on Delivery.');
         if (saveThisAddress) {
           setSavedAddresses((prev) => ([...prev, { ...shippingAddress, label: addressLabel || `${shippingAddress.city} ${shippingAddress.province}` }]));
@@ -758,8 +773,19 @@ const CheckoutPage: React.FC = () => {
           const payload = { orderId: data.orderId || orderId, amount: paidAmount, message: 'Order placed (COD)' };
           localStorage.setItem('recentPayment', JSON.stringify(payload));
         } catch {}
-  // Redirect to thank-you page so the user sees their order/receipt
-  navigate('/thank-you');
+        // Redirect to thank-you page so the user sees their order/receipt
+        navigate('/thank-you');
+      } else if (paymentMethod === 'Pick Up') {
+        // pickup returns created order ({ success: true, order }) — use either orderId or order._id
+        const returnedOrderId = data.orderId || (data as any).order?._id || orderId;
+        setOrderId(returnedOrderId || null);
+        setSubmitSuccess('Order placed successfully. You selected Pick Up.');
+        try {
+          const paidAmount = existingOrderMode ? (existingTotalAmount ?? 0) : grandTotal;
+          const payload = { orderId: returnedOrderId, amount: paidAmount, message: 'Order placed (Pick Up)' };
+          localStorage.setItem('recentPayment', JSON.stringify(payload));
+        } catch {}
+        navigate('/thank-you');
       }
     } catch (err) {
       setSubmitError((err as Error)?.message || 'Failed to process checkout');
@@ -914,6 +940,7 @@ const CheckoutPage: React.FC = () => {
 
                 <form className="checkout-form" onSubmit={submitCheckout} aria-describedby="checkout-help">
                   <div id="checkout-help" className="visually-hidden">All fields are required unless marked optional.</div>
+                  {paymentMethod !== 'Pick Up' && (
                   <fieldset className="form-section">
                     <legend className="section-legend">Shipping Details</legend>
                     <div className="form-group">
@@ -1113,6 +1140,7 @@ const CheckoutPage: React.FC = () => {
                     )}
                     {formErrors?.address && <div className="form-error" role="alert">{formErrors.address}</div>}
                   </fieldset>
+                  )}
 
                   <fieldset className="form-section" aria-labelledby="payment-method-legend">
                     <legend id="payment-method-legend" className="section-legend">Payment Method</legend>
@@ -1138,6 +1166,17 @@ const CheckoutPage: React.FC = () => {
                           aria-checked={paymentMethod === 'Cash on Delivery'}
                         />
                         <span>Cash on Delivery</span>
+                      </label>
+                      <label className="radio-option">
+                        <input
+                          type="radio"
+                          name="paymentMethod"
+                          value="Pick Up"
+                          checked={paymentMethod === 'Pick Up'}
+                          onChange={() => setPaymentMethod('Pick Up')}
+                          aria-checked={paymentMethod === 'Pick Up'}
+                        />
+                        <span>Pick Up (In-store)</span>
                       </label>
                     </div>
                   </fieldset>
@@ -1177,7 +1216,7 @@ const CheckoutPage: React.FC = () => {
                     aria-busy={isSubmitting || addressValidating}
                     aria-disabled={isSubmitting || addressValidating}
                   >
-                    {addressValidating ? 'Validating Address…' : isSubmitting ? 'Submitting…' : paymentMethod === 'Card' ? 'Continue to Payment' : 'Place Order'}
+                    {addressValidating ? 'Validating Address…' : isSubmitting ? 'Submitting…' : paymentMethod === 'Card' ? 'Continue to Payment' : paymentMethod === 'Pick Up' ? 'Confirm Pick Up' : 'Place Order'}
                   </button>
                 </form>
 
@@ -1198,10 +1237,19 @@ const CheckoutPage: React.FC = () => {
                   <span className="summary-amount">₱{selectedSubtotal.toFixed(2)}</span>
                 </div>
                 <div className="summary-row">
-                  <span>Shipping ({region})</span>
-                  <span className="summary-amount">₱{shippingFee.toFixed(2)}</span>
+                  {paymentMethod === 'Pick Up' ? (
+                    <>
+                      <span>Pick Up</span>
+                      <span className="summary-amount">₱0.00</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Shipping ({region})</span>
+                      <span className="summary-amount">₱{effectiveShippingFee.toFixed(2)}</span>
+                    </>
+                  )}
                 </div>
-                {shippingAddress?.street && (
+                {paymentMethod !== 'Pick Up' && shippingAddress?.street && (
                   <div className="summary-row">
                     <span>Ship to</span>
                     <span style={{ textAlign: 'right', maxWidth: 220, display: 'inline-block', color: 'var(--text-mid)', fontSize: '.95rem' }}>{formatShippingString(shippingAddress)}</span>

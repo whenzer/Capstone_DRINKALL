@@ -10,10 +10,11 @@ import '../styles/purchases-luxury.css';
 import '../styles/purchases-luxury-mobile.css';
 import '../styles/purchases-modals.css';
 import { formatDatePH } from '../utils/formatDatePH';
+import canCancelOrderStatus from '../utils/orderHelpers';
 
 // Stripe handled on Checkout page; here we initiate payment intent and redirect
 
-type OrderStatus = 'Pending' | 'Processing' | 'Paid' | 'Payment Failed' | 'Shipped' | 'Out For Delivery' | 'In Transit' | 'Delivered' | 'Cancelled' | 'Refunded';
+type OrderStatus = 'Pending' | 'Processing' | 'Paid' | 'Payment Failed' | 'Shipped' | 'Out For Delivery' | 'In Transit' | 'Delivered' | 'Cancelled' | 'Refunded' | 'For Pickup' | 'Picked Up';
 
 interface OrderItem {
   productId: {
@@ -33,13 +34,14 @@ interface Order {
   totalAmount: number;
   shippingFee: number;
   status: OrderStatus;
-  paymentMethod: 'Card' | 'Cash on Delivery';
+  paymentMethod: 'Card' | 'Cash on Delivery' | 'Pick Up';
   createdAt: string;
 }
 
-type TabKey = 'All' | 'To Pay' | 'To Ship' | 'To Receive' | 'Completed' | 'Cancelled';
+type TabKey = 'All' | 'To Pay' | 'To Ship' | 'To Pickup' | 'To Receive' | 'Picked Up' | 'Completed' | 'Cancelled';
 
-const tabs: TabKey[] = ['All', 'To Pay', 'To Ship', 'To Receive', 'Completed', 'Cancelled'];
+// Add To Pickup for orders that are awaiting in-store pickup and Picked Up for orders which were collected
+const tabs: TabKey[] = ['All', 'To Pay', 'To Ship', 'To Pickup', 'To Receive', 'Picked Up', 'Completed', 'Cancelled'];
 
 function mapToTab(status: OrderStatus): TabKey {
   switch (status) {
@@ -53,6 +55,10 @@ function mapToTab(status: OrderStatus): TabKey {
     case 'Out For Delivery':
     case 'In Transit':
       return 'To Receive';
+    case 'Ready For Pickup':
+      return 'To Pickup';
+    case 'Picked Up':
+      return 'Picked Up';
     case 'Delivered':
       return 'Completed';
     case 'Cancelled':
@@ -204,7 +210,7 @@ const PurchasesPage: React.FC = () => {
   }, [recentPayment]);
 
   const counts = useMemo(() => {
-    const c: Record<TabKey, number> = { All: orders.length, 'To Pay': 0, 'To Ship': 0, 'To Receive': 0, Completed: 0, Cancelled: 0 };
+    const c: Record<TabKey, number> = { All: orders.length, 'To Pay': 0, 'To Ship': 0, 'To Pickup': 0, 'To Receive': 0, 'Picked Up': 0, Completed: 0, Cancelled: 0 };
     orders.forEach(o => { const t = mapToTab((o.status as OrderStatus) || 'Pending'); c[t] = (c[t] || 0) + 1; });
     return c;
   }, [orders]);
@@ -579,7 +585,7 @@ const PurchasesPage: React.FC = () => {
                               <div className="purchase-footer-actions">
                                 {/* Payment Method Badge */}
                                 <div className="payment-method-badge">
-                                  {order.paymentMethod === 'Card' ? '💳 Card' : '💵 COD'}
+                                  {order.paymentMethod === 'Card' ? '💳 Card' : order.paymentMethod === 'Pick Up' ? '📦 Pick Up' : '💵 COD'}
                                 </div>
                                 <div style={{ display: 'flex', gap: '8px', flexDirection: 'row' }}>
                                 {/* Pay Now button for pending card payments */}
@@ -594,10 +600,10 @@ const PurchasesPage: React.FC = () => {
                                 )}
                                 
                                 {/* View Receipt removed from purchase card — moved into order modal to avoid layout issues */}
-                                {/* Cancel button - show when status is Pending or Paid */}
+                                {/* Cancel button - show when status is Pending, Paid, or For Pickup */}
                                 {(() => {
-                                  const s = String(order.status || '').toLowerCase();
-                                  return (s === 'pending' || s === 'paid') ? (
+                                  // Use helper so logic is shared and easily testable
+                                  return canCancelOrderStatus(order.status) ? (
                                     <button
                                       className="po-button danger"
                                       onClick={(e) => { e.stopPropagation(); setCancelConfirmOrderId(order._id); }}

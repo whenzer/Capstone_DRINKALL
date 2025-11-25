@@ -38,18 +38,19 @@ const orderSchema = new mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ['Pending', 'Processing', 'Paid', 'Payment Failed', 'Shipped','Out For Delivery', 'In Transit', 'Delivered', 'Cancelled'],
+        enum: ['Pending', 'Processing', 'Paid', 'Payment Failed', 'Shipped','Out For Delivery', 'In Transit', 'Delivered', 'Cancelled', 'For Pickup', 'Ready For Pickup', 'Picked Up'],
         default: 'Pending'
     },
     slug: {
         type: String,
     },
     shippingAddress: {
-        street: { type: String, required: true },
-        city: { type: String, required: true },
-        province: { type: String, required: true },
-        region: { type: String, enum: ['Luzon', 'Visayas', 'Mindanao'], required: true },
-        zipcode: { type: String, required: true },
+        // Shipping address fields are optional to support pickup orders which don't use delivery addresses
+        street: { type: String },
+        city: { type: String },
+        province: { type: String },
+        region: { type: String, enum: ['Luzon', 'Visayas', 'Mindanao'] },
+        zipcode: { type: String },
         country: { type: String, default: 'Philippines' },
         latitude: { type: Number },
         longitude: { type: Number }
@@ -67,7 +68,7 @@ const orderSchema = new mongoose.Schema({
     },
     paymentMethod: {
         type: String,
-        enum: ['Card', 'Cash on Delivery'],
+        enum: ['Card', 'Cash on Delivery', 'Pick Up'],
         default: 'Card'
     },
     paymentIntentId: {

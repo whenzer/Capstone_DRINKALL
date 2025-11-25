@@ -25,6 +25,100 @@ const stripe = new Stripe(process.env.STRIPE_API_KEY);
 export const adminController = (req, res) => {
     res.status(200).json({ success: true, message: "welcome to Admin Panel!", user: req.user });
 }
+export const handlePickupOrder = async (req, res) => {
+    const { orderId } = req.params;
+    try {
+        // Find the order by ID
+        const order = await Order.findById(orderId).populate('user', 'firstname middlename lastname email');
+        if (!order) {
+            return res.status(404).json({ success: false, message: "Order not found" });
+        }
+        if ( order.status === "Ready For Pickup") {
+            // Update the order status to Picked Up
+            order.status = "Picked Up";
+            await order.save();
+            const fullName = `${order.user.firstname} ${order.user.middlename} ${order.user.lastname}`;
+            // Send pickup confirmation email
+            const emailContent = `<!DOCTYPE html>
+            <html>
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>Order Pickup Confirmation</title>
+                <style>
+                    body { font-family: Arial, sans-serif; background-color: #f4f4f4; margin: 0; padding: 0; }
+                    .container { max-width: 600px; margin: 20px auto; background-color: #ffffff; padding: 20px; border-radius: 8px; }
+                    .header { text-align: center; padding-bottom: 20px; }
+                    .header h1 { color: #333333; }
+                    .content { line-height: 1.6; color: #555555; }
+                    .footer { text-align: center; padding-top: 20px; font-size: 12px; color: #999999; }
+                    </style>
+                    </head>
+                    <body>
+                    <div class="container">
+                        <div class="header">
+                            <h1>Thank You for Picking Up Your Order!</h1>
+                            </div>
+                            <div class="content">
+                                <p>Dear ${fullName},</p>
+                                <p>We are pleased to inform you that your order with Order ID: <strong>${order._id}</strong> has been successfully picked up.</p>
+                                <p>We appreciate your business and hope you enjoy your purchase!</p>
+                                <p>If you have any questions or need further assistance, please do not hesitate to contact our support team.</p>
+                                <p>Best regards,<br/>DRINKALL Team</p>
+                                </div>
+                                <div class="footer">
+                                    <p>&copy; ${new Date().getFullYear()} DRINKALL. All rights reserved.</p>
+                                    </div>
+                                    </div>
+                                    </body>
+                                    </html>`;
+            // Here you would send the email using your preferred email service
+            await transporter.sendMail({
+                from: "DRINKALL - Order Pickup Confirmation <no-reply@drinkall.vercel.app>",
+                to: order.user.email,
+                subject: 'Your Order Has Been Picked Up!',
+                html: emailContent
+            });
+            return res.status(200).json({ success: true, message: "Order marked as picked up and confirmation email sent." });
+        } else {
+            return res.status(400).json({ success: false, message: "Order cannot be marked as picked up." });
+        }
+    } catch (error) {
+        console.error("Error handling pickup order:", error);
+        res.status(500).json({ success: false, message: "Internal server error" });
+    }
+}
+
+export const markAsReadyForPickup = async (req, res) => {
+    const { id } = req.params;
+    try {
+        // Find the order by ID
+        const order = await Order.findById(id).populate('user', 'firstname middlename lastname email');
+        if (!order) {
+            return res.status(404).json({ success: false, message: "Order not found" });
+        }
+        if ( order.status === "For Pickup") {
+            // Update the order status to Ready for Pickup
+            order.status = "Ready For Pickup";
+            await order.save();
+            const fullName = `${order.user.firstname} ${order.user.middlename} ${order.user.lastname}`;
+            // Send ready for pickup email
+            // Here you would send the email using your preferred email service
+            await transporter.sendMail({
+                from: "DRINKALL - Order Ready for Pickup <no-reply@drinkall.vercel.app>",
+                to: order.user.email,
+                subject: 'Your Order is Ready for Pickup!',
+                html: `hello, your order ${order._id} is now ready for pickup. Please visit our store to collect your items. Thank you for choosing DRINKALL!`
+            });
+            return res.status(200).json({ success: true, message: "Order marked as ready for pickup and confirmation email sent." });
+        } else {
+            return res.status(400).json({ success: false, message: "Order cannot be marked as ready for pickup." });
+        }
+    } catch (error) {
+        console.error("Error handling ready for pickup order:", error);
+        res.status(500).json({ success: false, message: "Internal server error" });
+    }
+}
 
 export const shipOrder = async (req, res) => {
     const { id } = req.params;

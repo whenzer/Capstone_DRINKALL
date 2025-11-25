@@ -5,6 +5,7 @@ import AdminOrderModal from './AdminOrderModal';
 import ShipModal from './ShipModal';
 import ConfirmModal from './ConfirmModal';
 import parseMeasurementToMl from '../utils/volume';
+import { canMarkReadyForPickup, canMarkPickedUp } from '../utils/adminOrderHelpers';
 import { formatDatePH } from '../utils/formatDatePH';
 
 import { 
@@ -20,6 +21,7 @@ import {
   FiEye,
   FiPlay,
   FiSend,
+  FiCheckSquare,
   FiCalendar,
   FiInfo,
   FiChevronLeft,
@@ -243,6 +245,8 @@ const AdminOrders: React.FC = () => {
   const [viewOrderId, setViewOrderId] = useState<string | null>(null);
   const [infoModal, setInfoModal] = useState<{ title: string; content: string } | null>(null);
   const [processConfirm, setProcessConfirm] = useState<{ orderId: string; orderData: any } | null>(null);
+  const [readyConfirm, setReadyConfirm] = useState<{ orderId: string; orderData: any } | null>(null);
+  const [pickedUpConfirm, setPickedUpConfirm] = useState<{ orderId: string; orderData: any } | null>(null);
   const [reevaluateConfirm, setReevaluateConfirm] = useState(false);
   const [cancelConfirm, setCancelConfirm] = useState<{ orderId: string; orderData: any } | null>(null);
 
@@ -272,6 +276,63 @@ const AdminOrders: React.FC = () => {
     
     // Show confirmation modal instead of browser confirm
     setProcessConfirm({ orderId, orderData: o });
+  };
+
+  const handleMarkReady = async (orderId: string, o: any) => {
+    // Only proceed when allowed; this will be double-checked on backend
+    const status = String(o.status || '').toLowerCase();
+    const payment = String(o.paymentMethod || '').toLowerCase();
+    if (!(status === 'for pickup' && (payment.includes('pick') || payment.includes('pickup')))) {
+      showToast('Order cannot be marked ready for pickup at this time');
+      return;
+    }
+    setReadyConfirm({ orderId, orderData: o });
+  };
+
+  const confirmMarkReady = async () => {
+    if (!readyConfirm) return;
+    const { orderId } = readyConfirm;
+    setReadyConfirm(null);
+    try {
+      const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/order/${orderId}/ready-for-pickup`, { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.message || `Failed to mark ready (${res.status})`);
+      showToast(data?.message || 'Order marked Ready For Pickup');
+      // reload orders
+      const r = await fetchWithRefresh(`${API_BASE_URL}/api/admin/orders`, { method: 'GET' });
+      const d = await r.json().catch(() => ({}));
+      setOrders(Array.isArray(d?.orders) ? d.orders : orders);
+    } catch (err) {
+      showToast((err as Error).message || 'Failed to mark order ready');
+    }
+  };
+
+  const handleMarkPickedUp = async (orderId: string, o: any) => {
+    const status = String(o.status || '').toLowerCase();
+    const payment = String(o.paymentMethod || '').toLowerCase();
+    if (!(status === 'ready for pickup' && (payment.includes('pick') || payment.includes('pickup')))) {
+      showToast('Order cannot be marked picked up at this time');
+      return;
+    }
+    setPickedUpConfirm({ orderId, orderData: o });
+  };
+
+  const confirmMarkPickedUp = async () => {
+    if (!pickedUpConfirm) return;
+    const { orderId } = pickedUpConfirm;
+    setPickedUpConfirm(null);
+    try {
+      const res = await fetchWithRefresh(`${API_BASE_URL}/api/admin/handle-pickup-order/${orderId}`, { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.message || `Failed to mark picked up (${res.status})`);
+      showToast(data?.message || 'Order marked Picked Up');
+      // reload orders
+      const r = await fetchWithRefresh(`${API_BASE_URL}/api/admin/orders`, { method: 'GET' });
+      const d = await r.json().catch(() => ({}));
+      setOrders(Array.isArray(d?.orders) ? d.orders : orders);
+    } catch (err) {
+      showToast((err as Error).message || 'Failed to mark order picked up');
+    }
   };
 
   const confirmProcessOrder = async () => {
@@ -732,6 +793,38 @@ const AdminOrders: React.FC = () => {
                 ) : null;
               })()}
 
+              {/* Mark as Ready - show when For Pickup + Pick Up payment method */}
+              {(() => {
+                if (canMarkReadyForPickup(o.status, (o as any).paymentMethod)) {
+                  return (
+                    <button
+                      className="ador-card-btn ador-card-btn-secondary"
+                      onClick={(e) => { e.stopPropagation(); handleMarkReady(o._id, o); }}
+                    >
+                      <FiCheckSquare size={16} />
+                      Mark as Ready
+                    </button>
+                  );
+                }
+                return null;
+              })()}
+
+              {/* Mark as Picked Up - show when Ready For Pickup + Pick Up payment method */}
+              {(() => {
+                if (canMarkPickedUp(o.status, (o as any).paymentMethod)) {
+                  return (
+                    <button
+                      className="ador-card-btn ador-card-btn-primary"
+                      onClick={(e) => { e.stopPropagation(); handleMarkPickedUp(o._id, o); }}
+                    >
+                      <FiSend size={16} />
+                      Mark as Picked Up
+                    </button>
+                  );
+                }
+                return null;
+              })()}
+
               {/* Ship Button - Show only when status is Processing */}
               {(() => {
                 const status = (o.status || '').toLowerCase();
@@ -839,6 +932,34 @@ const AdminOrders: React.FC = () => {
           cancelText="Cancel"
           onConfirm={confirmProcessOrder}
           onCancel={() => setProcessConfirm(null)}
+        />
+      )}
+
+      {/* Ready for Pickup Confirmation Modal */}
+      {readyConfirm && (
+        <ConfirmModal
+          isOpen={!!readyConfirm}
+          title="Mark as Ready for Pickup"
+          message="Mark this order as ready for pickup? This will notify the customer that their order is ready to collect."
+          icon={<FiCheckSquare size={32} strokeWidth={2.5} />}
+          confirmText="Mark as Ready"
+          cancelText="Cancel"
+          onConfirm={confirmMarkReady}
+          onCancel={() => setReadyConfirm(null)}
+        />
+      )}
+
+      {/* Picked Up Confirmation Modal */}
+      {pickedUpConfirm && (
+        <ConfirmModal
+          isOpen={!!pickedUpConfirm}
+          title="Mark as Picked Up"
+          message="Mark this order as picked up? This confirms the customer has collected their items."
+          icon={<FiCheckSquare size={32} strokeWidth={2.5} />}
+          confirmText="Mark Picked Up"
+          cancelText="Cancel"
+          onConfirm={confirmMarkPickedUp}
+          onCancel={() => setPickedUpConfirm(null)}
         />
       )}
 

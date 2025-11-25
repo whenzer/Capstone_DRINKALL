@@ -300,6 +300,118 @@ export const checkout = async (req, res) => {
     }
 }
 
+export const checkoutPickup = async (req, res) => {
+    // Similar to checkout but without shipping fee and address
+    try {
+        const user = await User.findById(req.user._id, 'cart age orders idcard idVerified').populate('cart.item', 'name price measurement image meta.category');
+        // check stock availability
+        if (!user.idcard) {
+            return res.status(400).json({ success: false, message: "Please upload a valid ID in your profile to proceed with the order." });
+        }
+        if (!user.idVerified) {
+            return res.status(400).json({ success: false, message: "Your ID is pending verification. Please wait until your ID is verified to proceed with the order." });
+        }
+        for (const selected of req.body.selectedItems) {
+            const cartItem = user.cart.find(ci => ci._id.toString() === selected.cartId);
+            if (!cartItem) {
+                return res.status(400).json({ success: false, message: `Cart item with ID ${selected.cartId} not found` });
+            }
+            const product = await Product.findById(cartItem.item._id);
+            if (!product) {
+                return res.status(404).json({ success: false, message: `Product for cart item ID ${selected.cartId} not found` });
+            }
+            if (product.stock < cartItem.quantity) {
+                return res.status(400).json({ success: false, message: `Insufficient stock for product ${product.name}` });
+            }
+        }
+        // age verification for alcohol products
+        const userDetails = await User.findById(req.user._id, 'age');
+        const hasAlcohol = user.cart.some(cartItem => {
+            const cat = cartItem?.item?.meta?.category || cartItem?.item?.category;
+            return ['beer', 'wine', 'spirits'].includes(String(cat).toLowerCase()) &&
+                req.body.selectedItems.some(selected => selected.cartId === cartItem._id.toString());
+        });
+        if (hasAlcohol && userDetails.age < 18) {
+            return res.status(403).json({ success: false, message: "You must be at least 18 years old to purchase alcoholic products." });
+        }
+        if (!user) {
+            return res.status(404).json({ success: false, message: "User not found" });
+        }
+        if (!user.cart || user.cart.length === 0) {
+            return res.status(400).json({ success: false, message: "Cart is empty" });
+        }
+        const selectedCartItems = user.cart.filter(cartItem => 
+            req.body.selectedItems.some(selected => selected.cartId === cartItem._id.toString())
+        );
+        if (selectedCartItems.length === 0) {
+            return res.status(400).json({ success: false, message: "No valid cart items selected" });
+        }
+        // calculate total amount and prepare order items
+        let totalAmount = selectedCartItems.reduce((acc, cartItem) => {
+            return acc + (cartItem.item.price * cartItem.quantity);
+        }, 0);
+
+        // calculate total weight for the order (same units logic as checkout)
+        let totalWeight = 0;
+        for (const cartItem of selectedCartItems) {
+            const measurement = cartItem.item.measurement;
+            if (!measurement || typeof measurement === 'string') continue;
+            const unit = String(measurement.unit || '').toLowerCase();
+            const num = parseFloat(measurement.num || 0) || 0;
+            let weightInGrams = 0;
+            if (unit.endsWith('ml') || unit === 'milliliter' || unit === 'milliliters') {
+                weightInGrams = num * 1;
+            } else if (unit.endsWith('l') || unit === 'liter' || unit === 'liters') {
+                weightInGrams = num * 1000;
+            } else if (unit.endsWith('cl') || unit === 'centiliter' || unit === 'centiliters') {
+                weightInGrams = num * 10;
+            } else if (unit === 'oz' || unit === 'fl oz') {
+                weightInGrams = num * 29.5735;
+            }
+            totalWeight += weightInGrams * cartItem.quantity;
+        }
+        let orderPayload = {
+            user: req.user._id,
+            items: selectedCartItems.map(cartItem => ({
+                productId: cartItem.item._id,
+                quantity: cartItem.quantity,
+                price: cartItem.item.price,
+            })),
+            shippingFee: 0,
+            totalAmount: totalAmount,
+            paymentMethod: 'Pick Up',
+            totalWeight,
+        };
+        // Mark this order as for in-store pickup
+        orderPayload.status = 'For Pickup';
+        const order = new Order(orderPayload);
+        await order.save();
+        // stock update (same as delivery flow)
+        for (const cartItem of selectedCartItems) {
+            const product = await Product.findById(cartItem.item._id);
+            if (product) {
+                product.stock = (product.stock || 0) - cartItem.quantity;
+                await product.save();
+            }
+        }
+
+        // Remove purchased items from cart
+        user.cart = user.cart.filter(cartItem => 
+            !req.body.selectedItems.some(selected => selected.cartId === cartItem._id.toString())
+        );
+        // push order id into user's orders
+        user.orders = user.orders || [];
+        user.orders.push(order._id);
+        await user.save();
+
+        // Return minimal payload similar to checkout
+        res.status(201).json({ success: true, orderId: order._id, order });
+    } catch (error) {
+        console.error("Error during pickup checkout:", error);
+        res.status(500).json({ success: false, message: "Internal server error" });
+    }
+}
+
 export const payExistingOrder = async (req, res) => {
     const { orderId } = req.params;
     try {
@@ -492,7 +604,7 @@ export const cancelOrder = async (req, res) => {
             });
         }
         }
-        else if (order.status === 'Pending') {
+        else if (order.status === 'Pending' || order.status === 'For Pickup') {
             if (raffle) {
                 // Remove participant from raffle
                 raffle.participants = raffle.participants.filter(p => p.order.toString() !== orderId);

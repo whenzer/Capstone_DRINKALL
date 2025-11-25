@@ -18,6 +18,7 @@ export const API_BASE_URL = "https://backend-lively-resonance-7984.fly.dev";
 // Age-protected endpoints (checkout)
 const AGE_PROTECTED_PATTERNS = [
   "/protected/checkout",
+  "/protected/checkout-pickup",
   "/checkout",
 ];
 

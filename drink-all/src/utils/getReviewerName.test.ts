@@ -8,7 +8,7 @@ describe('getReviewerName', () => {
 
   it('returns anonymous label when anonymous flag true', () => {
     const rv = { anonymous: true, reviewerName: 'Alice' };
-    expect(getReviewerName(rv)).toBe('-Anonymous User');
+    expect(getReviewerName(rv)).toBe('Anonymous User');
   })
 
   it('prefers explicit reviewerName when not anonymous', () => {

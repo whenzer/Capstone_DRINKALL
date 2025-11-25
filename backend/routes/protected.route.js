@@ -2,7 +2,7 @@ import express from 'express';
 import authenticateToken from '../middleware/auth.token.js';
 import { protectedController, dashboardController} from '../controllers/protected.controller.js';
 import { addToCart, removeFromCart, viewCart, updateCartItem, deleteCart} from '../controllers/cart.controller.js';
-import { checkout, getUserOrders, trackShipment, payExistingOrder, getOrderReceipt, cancelOrder } from '../controllers/order.controller.js';
+import { checkout,checkoutPickup, getUserOrders, trackShipment, payExistingOrder, getOrderReceipt, cancelOrder } from '../controllers/order.controller.js';
 import { rateProduct } from '../controllers/product.controller.js';
 import { createBlog, deleteBlog, addComment, likeBlog, dislikeBlog, undislikeBlog, unlikeBlog, deleteComment, editBlog } from '../controllers/blog.controller.js';
 import { uploadIDCard } from '../controllers/user.controller.js';
@@ -22,6 +22,7 @@ router.get('/view-cart', viewCart);
 router.put('/update-cart-item/:id', updateCartItem);
 
 router.post('/checkout', checkout);
+router.post('/checkout-pickup', checkoutPickup);
 router.get('/orders', getUserOrders);
 router.get('/track-shipment/:orderId', trackShipment);
 router.get('/order-receipt/:orderId', getOrderReceipt);
