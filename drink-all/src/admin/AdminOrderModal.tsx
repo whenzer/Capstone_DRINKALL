@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FiX, FiPackage, FiUser, FiTruck, FiClock, FiChevronDown, FiChevronUp, FiCopy, FiCheck, FiInfo, FiPlay } from 'react-icons/fi';
+import { FiX, FiPackage, FiUser, FiTruck, FiClock, FiChevronDown, FiChevronUp, FiCopy, FiCheck, FiInfo, FiPlay, FiPrinter } from 'react-icons/fi';
 import fetchWithRefresh, { API_BASE_URL } from '../utils/apiService';
 import ShipModal from './ShipModal';
 import ConfirmModal from './ConfirmModal';
@@ -67,6 +67,139 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
     } catch { 
       return `₱${n.toFixed(2)}`; 
     } 
+  };
+
+  // Render a printable receipt in a new window
+  const printReceipt = (o: any) => {
+    if (!o) return;
+    try {
+      // Open a writable popup window — avoid noopener/noreferrer here because
+      // some browsers will return a non-writable window when those features are used.
+      const win = window.open('', '_blank', 'width=800,height=900');
+      if (!win) {
+        alert('Please allow popups for this site so receipt printing can work.');
+        return;
+      }
+
+      const created = o.createdAt ? new Date(o.createdAt).toLocaleString() : '';
+
+      const itemsHtml = Array.isArray(o.items) && o.items.length > 0 ? o.items.map((item: any) => {
+        const name = item.productId?.name || item.name || 'Unnamed product';
+        const qty = item.quantity || 1;
+        const unit = formatPrice(item.price || 0);
+        const line = formatPrice((item.price || 0) * qty);
+        return `<tr><td>${qty} × ${name}</td><td style="text-align:right">${unit}</td><td style="text-align:right">${line}</td></tr>`;
+      }).join('\n') : '<tr><td colspan="3">No items</td></tr>';
+
+      // Payment method logic: hide transaction id for COD, and hide shipping for pickup
+      const pm = String(o.paymentMethod || '').toLowerCase();
+      const isCOD = pm.includes('cash') || pm.includes('cod');
+      const isPickup = pm.includes('pickup') || pm.includes('pick up');
+
+      const html = `<!doctype html>
+      <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>Receipt - ${o._id || ''}</title>
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <style>
+          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; color:#111827; padding:20px; }
+          .r-card { max-width:800px; margin:0 auto; border:1px solid #e5e7eb; padding:18px; }
+          .r-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:12px }
+          .r-brand { font-weight:700; font-size:20px }
+          .r-meta { text-align:right; font-size:12px; color:#4b5563 }
+          .r-section { margin-top:14px; }
+          table { width:100%; border-collapse:collapse; font-size:14px }
+          table thead th { text-align:left; border-bottom:1px dashed #d1d5db; padding:8px 0 }
+          table tbody td { padding:8px 0; border-bottom:1px solid rgba(0,0,0,0.03) }
+          .totals { margin-top:10px; float:right; width:320px }
+          .totals .row { display:flex; justify-content:space-between; padding:6px 0 }
+          .note { margin-top:26px; font-size:12px; color:#6b7280 }
+          @media print {
+            body { padding:0 }
+            .r-card { border:none; box-shadow:none; }
+            .noprint { display:none }
+            table thead th, table tbody td { font-size:12px }
+            .r-header { margin-bottom:4px }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="r-card">
+          <div class="r-header">
+            <div>
+              <div class="r-brand">Drink‑All</div>
+              <div style="font-size:12px;color:#6b7280">www.drinkall.example • support@drinkall.example</div>
+            </div>
+            <div class="r-meta">
+              <div>Receipt</div>
+              <div style="font-weight:600">Order: ${o._id || ''}</div>
+              <div>${created}</div>
+              <div style="margin-top:8px">Status: ${o.status || ''}</div>
+            </div>
+          </div>
+
+          <div class="r-section">
+            <strong>Customer</strong>
+            <div style="font-size:13px;margin-top:6px">${(o.user?.firstname || '') + ' ' + (o.user?.lastname || '')}</div>
+            <div style="font-size:12px;color:#374151">${o.user?.email || '—'} • ${o.user?.contact || '—'}</div>
+          </div>
+
+          ${isPickup ? '' : `
+          <div class="r-section">
+            <strong>Shipping</strong>
+            <div style="font-size:13px;margin-top:6px">${formatShippingAddress(o.shippingAddress)}</div>
+          </div>
+          `}
+
+          <div class="r-section">
+            <table>
+              <thead><tr><th>Item</th><th style="text-align:right">Unit</th><th style="text-align:right">Line</th></tr></thead>
+              <tbody>
+                ${itemsHtml}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="totals">
+            <div class="row"><div>Subtotal</div><div>${formatPrice((o.totalAmount || 0) - (o.shippingFee || 0))}</div></div>
+            <div class="row"><div>Shipping</div><div>${formatPrice(o.shippingFee || 0)}</div></div>
+            <div class="row" style="font-weight:700;border-top:1px solid #e5e7eb;padding-top:8px"><div>Total</div><div>${formatPrice(o.totalAmount || 0)}</div></div>
+          </div>
+
+          <div style="clear:both"></div>
+          <div class="note">Payment method: ${o.paymentMethod || '—'}${o.payment ? ` • ${o.payment}` : ''}</div>
+          ${(!isCOD && !isPickup) ? `<div class="note">Transaction ID: ${o.transactionId || o.paymentIntentId || ''}</div>` : ''}
+          <div class="note">Thank you for shopping with Drink‑All! This is an official receipt for your purchase.</div>
+
+          <div style="margin-top:18px;font-size:11px;color:#9ca3af">Return/exchange policy: Items may be returned within 7 days with proof of purchase. Subject to terms and stock availability.</div>
+        </div>
+        <script>
+          // Wait a tick so browser renders, then print
+          setTimeout(() => { window.print(); }, 200);
+          // Close after printing (some browsers prevent this)
+          window.onafterprint = () => { try { window.close(); } catch(e){} };
+        </script>
+      </body>
+      </html>`;
+
+      // Write to the new window's document. Some browsers may still restrict
+      // access — wrap in try/catch and show an informative alert on failure.
+      try {
+        win.document.open();
+        win.document.write(html);
+        win.document.close();
+        win.focus();
+      } catch (e) {
+        console.error('Unable to write printable content to popup:', e);
+        alert('The browser blocked the print preview. Please allow popups or use a dedicated print route.');
+        // If writing failed, close the window to avoid leaving a blank popup.
+        try { win.close(); } catch (ignored) {}
+      }
+    } catch (err) {
+      console.error('Print failed', err);
+      alert('Failed to prepare receipt for printing.');
+    }
   };
 
   const handleProcess = async () => {
@@ -636,6 +769,14 @@ const AdminOrderModal: React.FC<Props> = ({ orderId, onClose, onUpdated }) => {
               Close
             </button>
             <div className="aom-footer-actions">
+              <button
+                className="aom-btn aom-btn-ghost"
+                onClick={() => printReceipt(order)}
+                title="Print receipt"
+              >
+                <FiPrinter size={16} />
+                Print
+              </button>
               {/* Process Button - Show only when: Pending+COD OR Paid+Card */}
               {(() => {
                 const status = (order.status || '').toLowerCase();

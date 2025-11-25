@@ -14,7 +14,7 @@ import canCancelOrderStatus from '../utils/orderHelpers';
 
 // Stripe handled on Checkout page; here we initiate payment intent and redirect
 
-type OrderStatus = 'Pending' | 'Processing' | 'Paid' | 'Payment Failed' | 'Shipped' | 'Out For Delivery' | 'In Transit' | 'Delivered' | 'Cancelled' | 'Refunded' | 'For Pickup' | 'Picked Up';
+type OrderStatus = 'Pending' | 'Processing' | 'Paid' | 'Payment Failed' | 'Shipped' | 'Out For Delivery' | 'In Transit' | 'Delivered' | 'Cancelled' | 'Refunded' | 'For Pickup' | 'Ready For Pickup' | 'Picked Up';
 
 interface OrderItem {
   productId: {
