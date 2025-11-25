@@ -522,7 +522,7 @@ const PurchasesPage: React.FC = () => {
                                             <div className="purchase-meta">Qty: {it.quantity}</div>
                                           </div>
                                           <div className="purchase-price">₱{lineTotal.toFixed(2)}</div>
-                                          {mapToTab(order.status) === 'Completed' && (
+                                          {(['Completed','Picked Up'] as TabKey[]).includes(mapToTab(order.status)) && (
                                             <div className="purchase-rate">
                                               {(() => {
                                                 const already = !!(it as any).rated;

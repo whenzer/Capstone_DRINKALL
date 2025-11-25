@@ -164,7 +164,7 @@ export const rateProduct = async (req, res) => {
         if (order.user.toString() !== req.user._id.toString()) {
             return res.status(403).json({ success: false, message: "You can only rate products from your own orders" });
         }
-        if (order.status !== 'Delivered') {
+        if (order.status !== 'Delivered' && order.status !== 'Picked Up') {
             return res.status(400).json({ success: false, message: "You can only rate products from delivered orders" });
         }
         // check if the product was part of the order
